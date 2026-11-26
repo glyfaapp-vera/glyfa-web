@@ -179,9 +179,140 @@ export const signInCopy = {
   },
 } as const;
 
+export const recoveryCopy = {
+  cantGetCode: {
+    title: "Can't get the code?",
+    description: 'Pick what fits.',
+    whatsApp: { title: 'Try WhatsApp again', description: 'We send a new code on WhatsApp.' },
+    sms: { title: 'Text me the code', description: 'Get it by text message instead.' },
+    lost: { title: 'I lost this number', description: 'Get back in with proof that it is you.', pill: 'Recovery' },
+  },
+
+  overview: {
+    title: 'Lost your number?',
+    description:
+      'You can get back in with proof that it is you. Our team checks it, so it takes a little time.',
+    safe: {
+      title: 'Your records are safe',
+      body: 'Jobs, customers and confirmations stay exactly as they are while we check.',
+    },
+    steps: [
+      { title: 'Add your proof', description: 'An ID, a selfie and one more thing.' },
+      { title: 'We check it', description: 'Our team reviews what you send.' },
+      { title: 'You get back in', description: 'We message your new number.' },
+    ],
+    start: 'Start recovery',
+    goBack: 'Go back',
+  },
+
+  newNumber: {
+    title: 'Your new number',
+    description: 'Once we approve, we send a code here.',
+    oldLabel: 'Old number',
+    oldHelper: 'The number you lost access to.',
+    newLabel: 'New number',
+    placeholder: '0800 000 0000',
+    submit: 'Continue',
+    // Not in the design.
+    sameAsOld: 'This is the number you lost. Enter a number you can use now.',
+  },
+
+  proof: {
+    title: 'Add your proof',
+    description: 'Add at least two. The more you add, the faster we can decide.',
+    items: [
+      { id: 'id-photo', title: 'Photo of your ID', description: "NIN slip, licence or voter's card" },
+      { id: 'selfie-id', title: 'Selfie with your ID', description: 'Hold it next to your face' },
+      { id: 'workplace', title: 'Your workplace', description: 'A photo of your shop, chair or workshop' },
+      { id: 'customer', title: 'A customer who can confirm', description: 'We message someone you have worked for' },
+    ],
+    add: 'Add',
+    added: 'Added',
+    uploading: 'Adding…',
+    retry: 'Try again',
+    submit: 'Send for review',
+    // Not in the design.
+    customerLabel: "Customer's phone number",
+    customerSave: 'Save',
+    customerCancel: 'Cancel',
+    needTwo: (count: number) => `Add ${2 - count} more to send for review.`,
+    tooBig: 'That photo is too large. Use one under 10 MB.',
+    notImage: 'That file is not a photo. Use a JPG, PNG or HEIC image.',
+    uploadFailed: 'That photo did not upload. Try again.',
+  },
+
+  review: {
+    title: 'We are checking it',
+    description: (phone: string, reference: string) =>
+      `We will message ${phone} when we decide. Usually within 1 working day. Reference: ${reference}.`,
+    onHold: { title: 'Your old number is on hold', body: 'Nobody can sign in with it while we check.' },
+    timeline: {
+      sent: { title: 'Proof sent', pill: 'Done' },
+      checking: { title: 'Being checked', description: 'Our team is looking at it', pill: 'Now' },
+      decision: { title: 'Decision', description: 'You get a message', pill: 'Next' },
+    },
+    addMore: 'Add more proof',
+    cancel: 'Cancel recovery',
+  },
+
+  moreProof: {
+    title: 'We need one more thing',
+    description: 'Your review is still open. Nothing else changes.',
+    retake: 'Retake',
+    submit: 'Send new photo',
+    talkToUs: 'Talk to us',
+  },
+
+  confirm: {
+    approved: {
+      title: 'Approved',
+      body: 'We checked your proof. Confirm your new number to get back in.',
+    },
+    submit: 'Confirm number',
+  },
+
+  backIn: {
+    title: (name: string) => (name ? `You are back in, ${name}` : 'You are back in'),
+    description: (phone: string) => `Your number is now ${phone}.`,
+    devices: (count: number) => ({
+      title: 'Other devices signed out',
+      description:
+        count === 0
+          ? 'No other devices were signed in'
+          : `${count} ${count === 1 ? 'device was' : 'devices were'} signed out for your safety`,
+      pill: 'Done',
+    }),
+    oldNumber: { title: 'Old number removed', description: 'It can no longer be used to sign in', pill: 'Done' },
+    records: { title: 'Your records', description: 'Jobs and confirmations are unchanged', pill: 'Safe' },
+    open: 'Open my business',
+    seeDecision: 'See how this was decided',
+  },
+
+  decision: {
+    title: 'How this was decided',
+    description: 'Only you can see this record.',
+    decision: 'Decision',
+    proof: 'Proof reviewed',
+    reviewer: 'Reviewed by',
+    why: 'Why',
+    devices: 'Devices signed out',
+    approved: 'Approved',
+    notApproved: 'Not approved',
+    footnote: 'We keep this so you can always see what happened and why.',
+  },
+
+  notApproved: {
+    title: 'We could not confirm it is you',
+    description: 'Your account is unchanged. You can try again with new proof.',
+    noticeTitle: 'Recovery was not approved',
+    tryAgain: 'Try again with new proof',
+    contact: 'Contact glyfa support',
+    seeDecision: 'See how this was decided',
+  },
+} as const;
+
 /**
- * PLACEHOLDER list for "What do you do?"
- * will need to be replaced later once i get the list from the PM 
+ * PLACEHOLDER list for "What do you do?". Replace with the real list from the PM,
  * or load it from the backend once there is an endpoint for it.
  */
 export const TRADES = [

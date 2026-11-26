@@ -9,7 +9,7 @@ export function formatDateTime(iso: string): string {
   return `${dayMonth.format(date)}, ${clock.format(date).toLowerCase()}`;
 }
 
-/** "just now", "5 minutes ago", "3 hours ago", "yesterday", "2 days ago" or "18 Nov" after a week. */
+/** "just now", "5 minutes ago", "3 hours ago", "yesterday", "2 days ago", or "18 Nov" after a week. */
 export function formatRelative(iso: string, now: number = Date.now()): string {
   const seconds = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   const minutes = Math.floor(seconds / 60);
@@ -22,4 +22,9 @@ export function formatRelative(iso: string, now: number = Date.now()): string {
   if (days === 1) return 'yesterday';
   if (days < 7) return `${days} days ago`;
   return dayMonth.format(new Date(iso));
+}
+
+/** "4:41 pm" */
+export function formatTime(iso: string): string {
+  return clock.format(new Date(iso)).toLowerCase();
 }

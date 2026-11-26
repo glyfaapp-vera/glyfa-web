@@ -171,3 +171,148 @@ export async function signOutOtherSessions(): Promise<void> {
   await wait(800);
   mockSessions = mockSessions.filter((session) => session.isCurrent);
 }
+
+// ---------------------------------------------------------------------------
+// Recovery (lost number)
+// ---------------------------------------------------------------------------
+
+/** "Try WhatsApp again" / "Text me the code" on the "Can't get the code?" screen. */
+export async function resendOtpByChannel(phone: string, channel: OtpChannel): Promise<SendOtpResult> {
+  await wait(700);
+  if (phone.endsWith('0000')) {
+    throw new AuthApiError('send-failed', 'Could not deliver code');
+  }
+  return { channel, resendAvailableAt: Date.now() + OTP_RESEND_COOLDOWN_SECONDS * 1000 };
+}
+
+export const PROOF_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Uploads one proof photo and returns the server's id for it. */
+export async function uploadProofPhoto(file: File): Promise<{ fileId: string }> {
+  await wait(900);
+  // Mock: a file whose name contains "fail" simulates a failed upload.
+  if (file.name.toLowerCase().includes('fail')) {
+    throw new AuthApiError('network', 'Upload failed');
+  }
+  return { fileId: `file_${Math.random().toString(36).slice(2, 10)}` };
+}
+
+export interface RecoverySubmission {
+  oldPhone: string;
+  newPhone: string;
+  /** Uploaded proof photo ids, keyed by proof item. */
+  photos: Partial<Record<'id-photo' | 'selfie-id' | 'workplace', string>>;
+  /** E.164 number of a customer who can vouch for the owner. */
+  customerPhone?: string;
+}
+
+export interface RecoveryCase {
+  reference: string;
+  submittedAt: string;
+}
+
+export async function submitRecovery(submission: RecoverySubmission): Promise<RecoveryCase> {
+  await wait(1000);
+  void submission;
+  return { reference: 'REC-4821', submittedAt: new Date().toISOString() };
+}
+
+/**
+ * Where a recovery case stands. In the real app this comes from the backend
+ * (the user may close the app and come back hours later). The mock lets you
+ * pick the outcome with the dev-only buttons on the "We are checking it" screen.
+ */
+export type RecoveryStatus =
+  | { status: 'in-review' }
+  | { status: 'needs-more'; item: 'id-photo' | 'selfie-id' | 'workplace'; title: string; body: string }
+  | { status: 'approved' }
+  | { status: 'not-approved'; reason: string };
+
+export async function getRecoveryStatus(
+  reference: string,
+  mockOutcome: RecoveryStatus['status'] = 'in-review',
+): Promise<RecoveryStatus> {
+  await wait(500);
+  void reference;
+  switch (mockOutcome) {
+    case 'needs-more':
+      return {
+        status: 'needs-more',
+        item: 'id-photo',
+        title: 'Your ID photo is too dark',
+        body: 'We could not read the details. Take it again in good light, with all four corners showing.',
+      };
+    case 'approved':
+      return { status: 'approved' };
+    case 'not-approved':
+      return {
+        status: 'not-approved',
+        reason: 'The selfie did not match the ID, and we could not reach a customer to confirm.',
+      };
+    default:
+      return { status: 'in-review' };
+  }
+}
+
+export async function resubmitProofPhoto(reference: string, fileId: string): Promise<void> {
+  await wait(800);
+  void reference;
+  void fileId;
+}
+
+/** Sends the confirmation code to the new number once recovery is approved. */
+export async function sendRecoveryConfirmOtp(newPhone: string): Promise<SendOtpResult> {
+  await wait(700);
+  void newPhone;
+  return { channel: 'whatsapp', resendAvailableAt: Date.now() + OTP_RESEND_COOLDOWN_SECONDS * 1000 };
+}
+
+export interface RecoveryResult {
+  displayName: string;
+  devicesSignedOut: number;
+}
+
+/** Called after the new number's code is verified: swaps the number and signs out other devices. */
+export async function completeRecovery(reference: string): Promise<RecoveryResult> {
+  await wait(800);
+  void reference;
+  return { displayName: 'Ngozi', devicesSignedOut: 2 };
+}
+
+export interface RecoveryDecision {
+  outcome: 'approved' | 'not-approved';
+  decidedAt: string;
+  proofReviewed: string;
+  reviewer: string;
+  why: string;
+  /** Only for approved cases. */
+  devicesSignedOut?: { count: number; at: string };
+}
+
+export async function getRecoveryDecision(reference: string): Promise<RecoveryDecision> {
+  await wait(500);
+  void reference;
+  const decidedAt = new Date(Date.now() - 60 * 1000).toISOString();
+  return mockDecisionOutcome === 'approved'
+    ? {
+        outcome: 'approved',
+        decidedAt,
+        proofReviewed: 'ID photo, selfie, workplace photo',
+        reviewer: 'glyfa team member, ID ending 07',
+        why: 'Selfie matched the ID. Workplace matched your booking link.',
+        devicesSignedOut: { count: 2, at: new Date().toISOString() },
+      }
+    : {
+        outcome: 'not-approved',
+        decidedAt,
+        proofReviewed: 'ID photo, selfie',
+        reviewer: 'glyfa team member, ID ending 07',
+        why: 'The selfie did not match the ID, and we could not reach a customer to confirm.',
+      };
+}
+
+let mockDecisionOutcome: RecoveryDecision['outcome'] = 'approved';
+/** Mock only: remembers which outcome the dev buttons picked, for the decision record. */
+export function setMockDecisionOutcome(outcome: RecoveryDecision['outcome']) {
+  mockDecisionOutcome = outcome;
+}

@@ -1,5 +1,6 @@
 // UI / flow state types for the auth screens.
-
+// API request/response types will live separately (e.g. types/api.ts)
+// once the backend contract is agreed.
 
 export type FlowName = 'signup' | 'signin' | 'recovery';
 
@@ -30,7 +31,7 @@ export type RecoveryStep =
   | 'not-approved';
 
 /**
- * The active flow and current step tied together so impossible
+ * The active flow and its current step, tied together so impossible
  * combinations (e.g. signin + 'business') can't be represented.
  */
 export type FlowState =
@@ -40,19 +41,26 @@ export type FlowState =
 
 export type OtpChannel = 'whatsapp' | 'sms';
 
+/** How a flow hands over to recovery: the number in trouble, and which recovery screen to open. */
+export interface RecoveryEntry {
+  /** E.164 number the user can't get codes on. */
+  phone: string;
+  startAt: 'cant-get-code' | 'overview';
+}
+
 /**
- * 'send failed' covers the code never being delivered (provider/network error),
+ * 'send-failed' covers the code never being delivered (provider/network error),
  * which is different from the user entering a wrong code.
  */
 export type OtpErrorState = 'none' | 'wrong' | 'locked' | 'expired' | 'send-failed';
 
 export interface SignUpFormData {
-  /** E.164 format e.g +2348012345678 */
+  /** E.164 format, e.g. +2348012345678 */
   phone: string;
   fullName: string;
   displayName: string;
   businessName: string;
-  /** Category free text for now; may become a list later. */
+  /** Called "trade" in GBO-15. Free text for now; may become a list later. */
   trade: string;
   location: string;
 }
@@ -62,14 +70,14 @@ export interface DeviceSession {
   deviceName: string;
   /** null when the server can't resolve a location */
   location: string | null;
-  /** ISO 8601 timestamp from the server  */
+  /** ISO 8601 timestamp from the server; format it in the UI */
   lastActiveAt: string;
   isCurrent: boolean;
 }
 
 export type ProofItemId = 'id-photo' | 'selfie-id' | 'workplace' | 'customer';
 
-/** Static content for a proof item, got in data/copy.ts */
+/** Static content for a proof item. The list itself belongs in data/copy.ts. */
 export interface ProofItemDefinition {
   id: ProofItemId;
   title: string;
@@ -78,12 +86,12 @@ export interface ProofItemDefinition {
 
 export type ProofStatus = 'empty' | 'uploading' | 'added' | 'failed';
 
-/** Per item upload status kept in component state separately from the static content. */
+/** Per-item upload status, kept in component state separately from the static content. */
 export type ProofState = Record<ProofItemId, ProofStatus>;
 
 /**
- * Closed state carries no data
- * Field names match FeedbackModal's props (description, primaryLabel)
+ * Closed state carries no data, so you never need placeholder titles.
+ * Field names match FeedbackModal's props (description, primaryLabel).
  */
 export type FeedbackState =
   | { open: false }

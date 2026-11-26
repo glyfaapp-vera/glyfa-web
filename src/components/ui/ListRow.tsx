@@ -26,11 +26,13 @@ export interface ListRowProps {
   description?: string;
   /** Right-hand slot: usually a <Pill>, or a small button such as "Sign out". */
   trailing?: ReactNode;
+  /** Shows the description in red, e.g. an upload error. */
+  descriptionIsError?: boolean;
   className?: string;
 }
 
 /** Bordered row used for checklists, device lists and status timelines. */
-export function ListRow({ title, description, trailing, className }: ListRowProps) {
+export function ListRow({ title, description, trailing, descriptionIsError, className }: ListRowProps) {
   return (
     <div
       className={cn(
@@ -41,7 +43,14 @@ export function ListRow({ title, description, trailing, className }: ListRowProp
       <div className="min-w-0">
         <p className="font-body text-[15px] font-medium text-[#0b0f19] lg:text-[13.5px]">{title}</p>
         {description && (
-          <p className="font-body mt-0.5 text-[13px] leading-[1.45] text-[#5b6475] lg:text-[12px]">{description}</p>
+          <p
+            className={cn(
+              'font-body mt-0.5 text-[13px] leading-[1.45] lg:text-[12px]',
+              descriptionIsError ? 'text-[#d92d20]' : 'text-[#5b6475]',
+            )}
+          >
+            {description}
+          </p>
         )}
       </div>
       {trailing}
@@ -66,5 +75,37 @@ export function PillButton({
       )}
       {...rest}
     />
+  );
+}
+
+export interface ActionRowProps extends ListRowProps {
+  onClick: () => void;
+  disabled?: boolean;
+}
+
+/** A ListRow you can click, e.g. the choices on "Can't get the code?". */
+export function ActionRow({ title, description, trailing, className, onClick, disabled }: ActionRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        'flex w-full items-center justify-between gap-3 rounded-[12px] border border-[#e4e7ec] bg-white px-[15px] py-3 text-left transition lg:px-3.5',
+        'hover:border-[#0b0f19] hover:bg-[#f9fafb] disabled:cursor-wait disabled:opacity-60',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
+        className,
+      )}
+    >
+      <span className="min-w-0">
+        <span className="font-body block text-[15px] font-medium text-[#0b0f19] lg:text-[13.5px]">{title}</span>
+        {description && (
+          <span className="font-body mt-0.5 block text-[13px] leading-[1.45] text-[#5b6475] lg:text-[12px]">
+            {description}
+          </span>
+        )}
+      </span>
+      {trailing}
+    </button>
   );
 }

@@ -4,7 +4,7 @@ import { AUTH_HERO_IMAGE_URL } from '@/data/assets';
 import { heroCopy, signInCopy } from '@/data/authCopy';
 import { formatPhoneForDisplay } from '@/lib/phone';
 import { getSignInSummary, sendSignInOtp, type SignInSummary } from '@/services/authApi';
-import type { OtpChannel, SignInStep } from '@/types/auth';
+import type { OtpChannel, RecoveryEntry, SignInStep } from '@/types/auth';
 import { OtpStep } from '../shared/OtpStep';
 import { DevicesStep } from './DevicesStep';
 import { SignedInStep } from './SignedInStep';
@@ -15,7 +15,7 @@ interface SignInFlowProps {
   onBack: () => void;
   onCreateAccount: () => void;
   /** "Can't get the code?", "I lost access" and "I changed my phone number" → recovery. */
-  onStartRecovery: () => void;
+  onStartRecovery: (entry: RecoveryEntry) => void;
   /** "Open my business". */
   onComplete: () => void;
 }
@@ -52,7 +52,7 @@ export function SignInFlow({ onBack, onCreateAccount, onStartRecovery, onComplet
           <SignInPhoneStep
             initialValue={phoneInput}
             onCreateAccount={onCreateAccount}
-            onChangedNumber={onStartRecovery}
+            onChangedNumber={(phone) => onStartRecovery({ phone, startAt: 'overview' })}
             onCodeSent={({ phoneInput: typed, e164: phone, result }) => {
               setPhoneInput(typed);
               setE164(phone);
@@ -75,8 +75,8 @@ export function SignInFlow({ onBack, onCreateAccount, onStartRecovery, onComplet
             onResend={() => sendSignInOtp(e164)}
             onVerified={() => void handleVerified()}
             onChangeNumber={() => setStep('phone')}
-            onCantGetCode={onStartRecovery}
-            onLostNumber={onStartRecovery}
+            onCantGetCode={() => onStartRecovery({ phone: e164, startAt: 'cant-get-code' })}
+            onLostNumber={() => onStartRecovery({ phone: e164, startAt: 'overview' })}
           />
         );
 

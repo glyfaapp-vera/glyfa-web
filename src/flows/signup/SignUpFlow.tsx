@@ -4,7 +4,7 @@ import { AUTH_HERO_IMAGE_URL } from '@/data/assets';
 import { heroCopy } from '@/data/authCopy';
 import { formatPhoneForDisplay } from '@/lib/phone';
 import { createAccount, sendSignUpOtp } from '@/services/authApi';
-import type { OtpChannel, SignUpFormData, SignUpStep } from '@/types/auth';
+import type { OtpChannel, RecoveryEntry, SignUpFormData, SignUpStep } from '@/types/auth';
 import { AboutStep } from './AboutStep';
 import { BusinessStep } from './BusinessStep';
 import { PhoneStep } from './PhoneStep';
@@ -45,7 +45,7 @@ const BACK_TO: Partial<Record<SignUpStep, SignUpStep>> = {
 interface SignUpFlowProps {
   onSwitchToSignIn: () => void;
   /** "Can't get the code?" / "I lost access to this number" → recovery flow. */
-  onStartRecovery: () => void;
+  onStartRecovery: (entry: RecoveryEntry) => void;
   /** "Go to my business" on the final screen. */
   onComplete: () => void;
 }
@@ -96,8 +96,8 @@ export function SignUpFlow({ onSwitchToSignIn, onStartRecovery, onComplete }: Si
             onResend={() => sendSignUpOtp(form.phone)}
             onVerified={() => setStep('about')}
             onChangeNumber={() => setStep('phone')}
-            onCantGetCode={onStartRecovery}
-            onLostNumber={onStartRecovery}
+            onCantGetCode={() => onStartRecovery({ phone: form.phone, startAt: 'cant-get-code' })}
+            onLostNumber={() => onStartRecovery({ phone: form.phone, startAt: 'overview' })}
           />
         );
 

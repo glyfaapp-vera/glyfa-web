@@ -22,7 +22,7 @@ const variantClasses: Record<ButtonVariant, string> = {
     'bg-white text-[#0b0f19] border-[1.5px] border-[#0b0f19] hover:bg-[#f9fafb] active:translate-y-0.5',
 };
 
-
+// Matches the design: flat grey, no border, no shadow.
 const disabledClasses = 'bg-[#eef1f5] text-[#667085] border-0 shadow-none cursor-not-allowed';
 
 export function Button({

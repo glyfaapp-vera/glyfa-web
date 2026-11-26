@@ -18,7 +18,7 @@ function describe(session: DeviceSession) {
   return parts.filter(Boolean).join(' · ');
 }
 
-/** "Where you are signed in" every active session with a way to end the others. */
+/** "Where you are signed in": every active session, with a way to end the others. */
 export function DevicesStep() {
   const [sessions, setSessions] = useState<DeviceSession[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);

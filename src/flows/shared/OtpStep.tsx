@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
@@ -21,18 +21,24 @@ export interface OtpStepProps {
   phoneDisplay: string;
   initialChannel: OtpChannel;
   initialResendAt: number;
-  /** Main button label: "Check code" in sign up, "Sign in" in sign in */
+  /** Main button label: "Check code" in sign up, "Sign in" in sign in. */
   submitLabel?: string;
   /** Requests a new code for the same number (sign up and sign in use different endpoints). */
   onResend: () => Promise<SendOtpResult>;
   onVerified: () => void;
-  onChangeNumber: () => void;
-  /** "Can't get the code?" and "I lost access to this number" lead into recovery */
-  onCantGetCode: () => void;
-  onLostNumber: () => void;
+  /** "Change my number" on the expired state. Hidden when not given. */
+  onChangeNumber?: () => void;
+  /** "Can't get the code?" and "I lost access to this number" lead into recovery. Hidden when not given. */
+  onCantGetCode?: () => void;
+  onLostNumber?: () => void;
+  /**
+   * Replaces the usual "Sent on WhatsApp" / "We texted you" notice, e.g. the green
+   * "Approved" notice when confirming a new number after recovery.
+   */
+  idleNotice?: ReactNode;
 }
 
-/** "Enter the code" screen with all its states: WhatsApp, SMS, wrong, locked and expired */
+/** "Enter the code" screen with all its states: WhatsApp, SMS, wrong, locked and expired. */
 export function OtpStep({
   e164,
   phoneDisplay,
@@ -44,6 +50,7 @@ export function OtpStep({
   onChangeNumber,
   onCantGetCode,
   onLostNumber,
+  idleNotice,
 }: OtpStepProps) {
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OtpStatus>({ kind: 'idle' });
@@ -89,7 +96,7 @@ export function OtpStep({
   }
 
   async function handleResend() {
-    // An expired code can always be replaced otherwise respect the cooldown.
+    // An expired code can always be replaced; otherwise respect the cooldown.
     if (isResending || (resendSecondsLeft > 0 && !isExpired)) return;
 
     setIsResending(true);
@@ -120,7 +127,7 @@ export function OtpStep({
     <form noValidate onSubmit={(event) => void handleSubmit(event)}>
       <AuthHeading title={copy.title} description={copy.description(phoneDisplay)} />
 
-      {/* Status notice: none while showing a wrong code error*/}
+      {/* Status notice: none while showing a wrong-code error, as in the design */}
       {isLocked ? (
         <Callout tone="error" title={copy.locked.title} live className="mb-5">
           {copy.locked.body}
@@ -129,7 +136,9 @@ export function OtpStep({
         <Callout tone="notice" title={copy.expired.title} live className="mb-5">
           {copy.expired.body}
         </Callout>
-      ) : isWrong ? null : channel === 'sms' ? (
+      ) : isWrong ? null : idleNotice ? (
+        <div className="mb-5">{idleNotice}</div>
+      ) : channel === 'sms' ? (
         <Callout tone="notice" title={copy.sentSms.title} live className="mb-5">
           {copy.sentSms.body}
         </Callout>
@@ -167,14 +176,14 @@ export function OtpStep({
             <Button fullWidth disabled>
               {lockLabel}
             </Button>
-            <TextLink onClick={onLostNumber}>{copy.lostNumber}</TextLink>
+            {onLostNumber && <TextLink onClick={onLostNumber}>{copy.lostNumber}</TextLink>}
           </>
         ) : isExpired ? (
           <>
             <Button fullWidth loading={isResending} onClick={() => void handleResend()}>
               {copy.resend}
             </Button>
-            <TextLink onClick={onChangeNumber}>{copy.changeNumber}</TextLink>
+            {onChangeNumber && <TextLink onClick={onChangeNumber}>{copy.changeNumber}</TextLink>}
           </>
         ) : (
           <>
@@ -187,7 +196,7 @@ export function OtpStep({
             >
               {resendLabel}
             </TextLink>
-            <TextLink onClick={onCantGetCode}>{copy.cantGetCode}</TextLink>
+            {onCantGetCode && <TextLink onClick={onCantGetCode}>{copy.cantGetCode}</TextLink>}
           </>
         )}
       </div>

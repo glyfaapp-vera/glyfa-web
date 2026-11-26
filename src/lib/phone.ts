@@ -35,3 +35,11 @@ export function formatCountdown(totalSeconds: number): string {
   const seconds = safe % 60;
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
+
+/** Masks an E.164 Nigerian number for display: 0801 ••• ••78 */
+export function maskPhone(e164: string): string {
+  const match = /^\+234(\d{3})\d{5}(\d{2})$/.exec(e164);
+  if (!match) return e164;
+  const [, start, end] = match;
+  return `0${start} ••• ••${end}`;
+}

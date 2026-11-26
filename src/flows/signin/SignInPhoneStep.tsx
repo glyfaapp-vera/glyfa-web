@@ -9,15 +9,15 @@ import { checkNigerianPhone } from '@/lib/phone';
 import { AuthApiError, sendSignInOtp, type SendOtpResult } from '@/services/authApi';
 
 const copy = signInCopy.phone;
-// Number format errors are the same as in sign up.
+// Number-format errors are the same as in sign up.
 const formatErrors = signUpCopy.phone.errors;
 
 interface SignInPhoneStepProps {
   initialValue: string;
   onCodeSent: (input: { phoneInput: string; e164: string; result: SendOtpResult }) => void;
   onCreateAccount: () => void;
-  /** "I changed my phone number" → recovery. */
-  onChangedNumber: () => void;
+  /** "I changed my phone number" → recovery, with the number that wasn't found. */
+  onChangedNumber: (e164: string) => void;
 }
 
 export function SignInPhoneStep({
@@ -30,6 +30,7 @@ export function SignInPhoneStep({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [lastChecked, setLastChecked] = useState('');
   const [isSending, setIsSending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -42,6 +43,7 @@ export function SignInPhoneStep({
       return;
     }
 
+    setLastChecked(check.e164);
     setSendError(null);
     setIsSending(true);
     try {
@@ -107,7 +109,7 @@ export function SignInPhoneStep({
               {copy.notFound.tryAnother}
             </Button>
           </div>
-          <TextLink className="mt-6" onClick={onChangedNumber}>
+          <TextLink className="mt-6" onClick={() => onChangedNumber(lastChecked)}>
             {copy.notFound.changedNumber}
           </TextLink>
         </>
