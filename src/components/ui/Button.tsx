@@ -11,7 +11,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const baseClasses =
-  'font-head inline-flex h-12 items-center justify-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold ' +
+  'font-head inline-flex h-12 items-center justify-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold lg:h-[50px] lg:text-[14px] ' +
   'transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2';
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -19,11 +19,11 @@ const variantClasses: Record<ButtonVariant, string> = {
     'bg-[#eeff00] text-[#0b0f19] border-2 border-[#0b0f19] shadow-[0_4px_0_#0b0f19] ' +
     'hover:brightness-95 active:translate-y-0.5 active:shadow-[0_2px_0_#0b0f19]',
   outline:
-    'bg-white text-[#0b0f19] border-2 border-[#0b0f19] hover:bg-[#f9fafb] active:translate-y-0.5',
+    'bg-white text-[#0b0f19] border-[1.5px] border-[#0b0f19] hover:bg-[#f9fafb] active:translate-y-0.5',
 };
 
-const disabledClasses =
-  'bg-[#eef1f5] text-[#667085] border-2 border-[#e4e7ec] shadow-none cursor-not-allowed';
+
+const disabledClasses = 'bg-[#eef1f5] text-[#667085] border-0 shadow-none cursor-not-allowed';
 
 export function Button({
   variant = 'primary',
@@ -44,7 +44,6 @@ export function Button({
       aria-busy={loading || undefined}
       className={cn(
         baseClasses,
-        // Only a real `disabled` gets the grey look; loading keeps the variant's colours.
         disabled ? disabledClasses : variantClasses[variant],
         loading && 'cursor-wait opacity-75 shadow-none active:translate-y-0',
         fullWidth && 'w-full',

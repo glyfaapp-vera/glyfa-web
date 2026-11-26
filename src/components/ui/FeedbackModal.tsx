@@ -29,8 +29,7 @@ export function FeedbackModal({
   className,
 }: FeedbackModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  // Tracks whether the current press started on the backdrop, so a drag that
-  // starts inside the content and ends on the backdrop doesn't close the modal.
+  // Tracks whether the current press started on the backdrop.
   const pressStartedOnBackdropRef = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
@@ -53,7 +52,7 @@ export function FeedbackModal({
         onClose();
       }}
       onPointerDown={(event) => {
-        // The dialog has no padding, so a press targeting it directly is on the backdrop.
+     
         pressStartedOnBackdropRef.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {

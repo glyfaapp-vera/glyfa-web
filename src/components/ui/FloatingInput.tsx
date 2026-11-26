@@ -74,7 +74,7 @@ export function FloatingInput({
               ? '-top-2.5 text-[12px] font-semibold'
               : cn(
                   'top-1/2 -translate-y-1/2 text-[15px] font-medium',
-                  // Keep red/disabled colours when the field is empty.
+                  // this Keeps red/disabled colours when the field is empty.
                   !hasError && !disabled && 'text-[#5b6475]',
                 ),
           )}
