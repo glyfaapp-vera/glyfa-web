@@ -10,7 +10,8 @@ export const OTP_LENGTH = 4;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_LOCK_MINUTES = 15;
 export const OTP_EXPIRY_MINUTES = 10;
-/** Not specified anywhere; the design shows "Send again in 0:45". Confirm with the PM. */
+
+
 export const OTP_RESEND_COOLDOWN_SECONDS = 60;
 
 export type AuthErrorCode = 'already-registered' | 'not-found' | 'send-failed' | 'network';
@@ -44,9 +45,9 @@ export type VerifyOtpResult =
   | { status: 'locked'; lockedUntil: number }
   | { status: 'expired' };
 
-// ---------------------------------------------------------------------------
+
 // Mock implementation
-// ---------------------------------------------------------------------------
+
 //
 // Test numbers (last 4 digits):
 //   …5678  has an account ("already registered" in sign up; signs in normally)
@@ -143,9 +144,9 @@ export async function getSignInSummary(): Promise<SignInSummary> {
   };
 }
 
-// ---------------------------------------------------------------------------
+
 // Sessions ("Where you are signed in")
-// ---------------------------------------------------------------------------
+
 
 function hoursAgo(hours: number) {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
@@ -172,9 +173,9 @@ export async function signOutOtherSessions(): Promise<void> {
   mockSessions = mockSessions.filter((session) => session.isCurrent);
 }
 
-// ---------------------------------------------------------------------------
+
 // Recovery (lost number)
-// ---------------------------------------------------------------------------
+
 
 /** "Try WhatsApp again" / "Text me the code" on the "Can't get the code?" screen. */
 export async function resendOtpByChannel(phone: string, channel: OtpChannel): Promise<SendOtpResult> {

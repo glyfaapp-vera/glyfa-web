@@ -16,16 +16,16 @@ import {
 import { PhotoTrailing } from './ProofStep';
 import { useProofPicker } from './useProofPicker';
 
-// ---------------------------------------------------------------------------
+
 // M-03.5 Under review
-// ---------------------------------------------------------------------------
+
 
 interface ReviewStepProps {
   recoveryCase: RecoveryCase;
   newPhoneDisplay: string;
   onAddMore: () => void;
   onCancel: () => void;
-  /** Mock only: lets you jump to each review outcome. Not shown in production builds. */
+  /** Mock only */
   onMockOutcome?: (outcome: RecoveryStatus['status']) => void;
 }
 
@@ -88,13 +88,13 @@ export function ReviewStep({ recoveryCase, newPhoneDisplay, onAddMore, onCancel,
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // M-03.6 Needs one more thing
-// ---------------------------------------------------------------------------
+
 
 interface MoreProofStepProps {
   request: Extract<RecoveryStatus, { status: 'needs-more' }>;
-  /** Sends the replacement photo. Should throw if it fails. */
+  /** Sends the replacement photo, Should throw if it fails */
   onSubmit: (fileId: string) => Promise<void>;
   onContactSupport: () => void;
 }
@@ -165,9 +165,9 @@ export function MoreProofStep({ request, onSubmit, onContactSupport }: MoreProof
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // M-03.8 You are back in
-// ---------------------------------------------------------------------------
+
 
 interface BackInStepProps {
   result: RecoveryResult;
@@ -208,9 +208,9 @@ export function BackInStep({ result, newPhoneDisplay, onOpenBusiness, onSeeDecis
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // M-03.9 How this was decided
-// ---------------------------------------------------------------------------
+
 
 export function DecisionStep({ reference }: { reference: string }) {
   const copy = recoveryCopy.decision;
@@ -280,9 +280,9 @@ export function DecisionStep({ reference }: { reference: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // M-03.10 Not approved
-// ---------------------------------------------------------------------------
+
 
 interface NotApprovedStepProps {
   reason: string;

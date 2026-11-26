@@ -23,21 +23,21 @@ import { BackInStep, DecisionStep, MoreProofStep, NotApprovedStep, ReviewStep } 
 import { ProofStep } from './ProofStep';
 
 export interface RecoveryFlowProps {
-  /** The number the user can't get codes on (E.164). */
+  /** The number the user can't get codes on (E.164) */
   oldPhone: string;
-  /** "Can't get the code?" starts at the choices; "I lost access" / "I changed my number" skip to the overview. */
+  /** "Can't get the code?" starts at the choices; "I lost access" / "I changed my number" skip to the overview */
   startAt: 'cant-get-code' | 'overview';
-  /** Back to the code screen the user came from (after asking for a new code, or pressing Back). */
+  /** Back to the code screen the user came from after asking for a new code or pressing Back*/
   onReturnToCode: () => void;
-  /** Leave recovery without finishing (Back from the first screen, "Go back", "Cancel recovery"). */
+  /** Leave recovery without finishing Back from the first screen, "Go back", "Cancel recovery" */
   onExit: () => void;
-  /** "Talk to us" / "Contact glyfa support". No screen designed yet. */
+  /** "Talk to us" / "Contact glyfa support" No screen designed yet */
   onContactSupport: () => void;
-  /** "Open my business" after getting back in. */
+  /** "Open my business" after getting back in */
   onComplete: () => void;
 }
 
-/** Position in the 5-dash progress bar, for the steps that show it. */
+/** Position in the 5 dash progress bar */
 const PROGRESS_INDEX: Partial<Record<RecoveryStep, number>> = {
   overview: 0,
   'new-number': 1,
