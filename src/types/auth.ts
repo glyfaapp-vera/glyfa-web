@@ -41,8 +41,15 @@ export type FlowState =
 
 export type OtpChannel = 'whatsapp' | 'sms';
 
+/** How a flow hands over to recovery: the number in trouble, and which recovery screen to open. */
+export interface RecoveryEntry {
+  /** E.164 number the user can't get codes on. */
+  phone: string;
+  startAt: 'cant-get-code' | 'overview';
+}
+
 /**
- * 'send failed' covers the code never being delivered (provider/network error),
+ * 'send-failed' covers the code never being delivered (provider/network error),
  * which is different from the user entering a wrong code.
  */
 export type OtpErrorState = 'none' | 'wrong' | 'locked' | 'expired' | 'send-failed';

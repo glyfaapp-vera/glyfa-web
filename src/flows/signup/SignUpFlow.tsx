@@ -1,18 +1,16 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/Button';
+import { AuthLayout } from '@/components/auth/AuthLayout';
+import { AUTH_HERO_IMAGE_URL } from '@/data/assets';
+import { heroCopy } from '@/data/authCopy';
 import { formatPhoneForDisplay } from '@/lib/phone';
-import type { OtpChannel, SignUpFormData, SignUpStep } from '@/types/auth';
+import { createAccount, sendSignUpOtp } from '@/services/authApi';
+import type { OtpChannel, RecoveryEntry, SignUpFormData, SignUpStep } from '@/types/auth';
+import { AboutStep } from './AboutStep';
+import { BusinessStep } from './BusinessStep';
 import { PhoneStep } from './PhoneStep';
+import { ReadyStep } from './ReadyStep';
 import { WelcomeStep } from './WelcomeStep';
-
-const STEP_ORDER: readonly SignUpStep[] = [
-  'welcome',
-  'phone',
-  'otp',
-  'about',
-  'business',
-  'ready',
-];
+import { OtpStep } from '../shared/OtpStep';
 
 const EMPTY_FORM: SignUpFormData = {
   phone: '',
@@ -23,62 +21,120 @@ const EMPTY_FORM: SignUpFormData = {
   location: '',
 };
 
+/** Position of each step in the 5-dash progress bar. "ready" shows every dash filled. */
+const PROGRESS_INDEX: Record<SignUpStep, number> = {
+  welcome: 0,
+  phone: 1,
+  otp: 2,
+  about: 3,
+  business: 4,
+  ready: 4,
+};
+
+/**
+ * Where "Back" goes from each step. Welcome and Ready have no back link in the design.
+ * From "about" it returns to the phone step, because the code has already been used.
+ */
+const BACK_TO: Partial<Record<SignUpStep, SignUpStep>> = {
+  phone: 'welcome',
+  otp: 'phone',
+  about: 'phone',
+  business: 'about',
+};
+
 interface SignUpFlowProps {
-  /** Lets the welcome screen link to sign-in. Wired up in App.tsx. */
-  onSwitchToSignIn?: () => void;
+  onSwitchToSignIn: () => void;
+  /** "Can't get the code?" / "I lost access to this number" → recovery flow. */
+  onStartRecovery: (entry: RecoveryEntry) => void;
+  /** "Go to my business" on the final screen. */
+  onComplete: () => void;
 }
 
-export function SignUpFlow({ onSwitchToSignIn }: SignUpFlowProps) {
+export function SignUpFlow({ onSwitchToSignIn, onStartRecovery, onComplete }: SignUpFlowProps) {
   const [step, setStep] = useState<SignUpStep>('welcome');
   const [form, setForm] = useState<SignUpFormData>(EMPTY_FORM);
-  const [otpChannel, setOtpChannel] = useState<OtpChannel>('whatsapp');
+  // What the user typed, so the phone field shows it unchanged if they go back.
+  const [phoneInput, setPhoneInput] = useState('');
+  const [otpSession, setOtpSession] = useState<{ channel: OtpChannel; resendAt: number } | null>(null);
 
   const updateForm = (patch: Partial<SignUpFormData>) =>
     setForm((previous) => ({ ...previous, ...patch }));
 
-  const goBack = () => {
-    const previousStep = STEP_ORDER[STEP_ORDER.indexOf(step) - 1];
-    if (previousStep) setStep(previousStep);
-  };
+  const backTarget = BACK_TO[step];
 
   function renderStep() {
     switch (step) {
       case 'welcome':
-        return <WelcomeStep onStart={() => setStep('phone')} onSignIn={onSwitchToSignIn} />;
+        return (
+          <WelcomeStep onCreateAccount={() => setStep('phone')} onSignIn={onSwitchToSignIn} />
+        );
 
       case 'phone':
         return (
           <PhoneStep
-            initialPhone={form.phone}
-            onBack={goBack}
-            onCodeSent={(phone, channel) => {
-              updateForm({ phone });
-              setOtpChannel(channel);
+            initialValue={phoneInput}
+            onSignInInstead={onSwitchToSignIn}
+            onCodeSent={({ phoneInput: typed, e164, result }) => {
+              setPhoneInput(typed);
+              updateForm({ phone: e164 });
+              setOtpSession({ channel: result.channel, resendAt: result.resendAvailableAt });
               setStep('otp');
             }}
           />
         );
 
-      // Placeholders until each step is built.
       case 'otp':
+        if (!otpSession) return null;
         return (
-          <StepPlaceholder
-            title="Enter your code"
-            note={`Code sent to ${formatPhoneForDisplay(form.phone)} by ${
-              otpChannel === 'whatsapp' ? 'WhatsApp' : 'SMS'
-            }.`}
-            onBack={goBack}
+          <OtpStep
+            // Remount with fresh state whenever a new code is requested from the phone step.
+            key={otpSession.resendAt}
+            e164={form.phone}
+            phoneDisplay={formatPhoneForDisplay(form.phone)}
+            initialChannel={otpSession.channel}
+            initialResendAt={otpSession.resendAt}
+            onResend={() => sendSignUpOtp(form.phone)}
+            onVerified={() => setStep('about')}
+            onChangeNumber={() => setStep('phone')}
+            onCantGetCode={() => onStartRecovery({ phone: form.phone, startAt: 'cant-get-code' })}
+            onLostNumber={() => onStartRecovery({ phone: form.phone, startAt: 'overview' })}
           />
         );
+
       case 'about':
-        return <StepPlaceholder title="About you" onBack={goBack} />;
+        return (
+          <AboutStep
+            initialFullName={form.fullName}
+            initialDisplayName={form.displayName}
+            onContinue={(values) => {
+              updateForm(values);
+              setStep('business');
+            }}
+          />
+        );
+
       case 'business':
-        return <StepPlaceholder title="Your business" onBack={goBack} />;
+        return (
+          <BusinessStep
+            initialValues={{
+              businessName: form.businessName,
+              trade: form.trade,
+              location: form.location,
+            }}
+            onSubmit={async (values) => {
+              const completed = { ...form, ...values };
+              await createAccount(completed);
+              setForm(completed);
+              setStep('ready');
+            }}
+          />
+        );
+
       case 'ready':
-        return <StepPlaceholder title="You're all set" onBack={goBack} />;
+        return <ReadyStep displayName={form.displayName} onFinish={onComplete} />;
 
       default: {
-        // If a new step is added to SignUpStep and not handled above, this line errors.
+        // Errors at compile time if a new step is added to SignUpStep but not handled here.
         const unhandled: never = step;
         return unhandled;
       }
@@ -86,33 +142,14 @@ export function SignUpFlow({ onSwitchToSignIn }: SignUpFlowProps) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f9fafb] px-4 py-10">
-      <div className="w-full max-w-[440px] rounded-[16px] border-2 border-[#0b0f19] bg-white p-8 shadow-[0_6px_0_#0b0f19]">
+    <AuthLayout
+      hero={{ ...heroCopy.main, imageUrl: AUTH_HERO_IMAGE_URL }}
+      onBack={backTarget ? () => setStep(backTarget) : undefined}
+      progress={{ current: PROGRESS_INDEX[step], total: 5 }}
+    >
+      <div key={step} className="animate-step">
         {renderStep()}
       </div>
-    </main>
-  );
-}
-
-interface StepPlaceholderProps {
-  title: string;
-  note?: string;
-  onBack: () => void;
-}
-
-function StepPlaceholder({ title, note, onBack }: StepPlaceholderProps) {
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-head text-[26px] font-bold leading-tight text-[#0b0f19]">{title}</h1>
-        {note && (
-          <p className="font-body mt-2 text-[15px] leading-[1.5] text-[#5b6475]">{note}</p>
-        )}
-        <p className="font-body mt-2 text-[13px] text-[#98a2b3]">This step isn't built yet.</p>
-      </div>
-      <Button variant="outline" fullWidth onClick={onBack}>
-        Back
-      </Button>
-    </div>
+    </AuthLayout>
   );
 }

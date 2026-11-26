@@ -1,98 +1,117 @@
 import { useState, type FormEvent } from 'react';
+import { AuthFootnote, AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
-import { FloatingInput } from '@/components/ui/FloatingInput';
-import { toE164NG } from '@/lib/phone';
-import { AuthApiError, sendOtp } from '@/services/authApi';
-import type { OtpChannel } from '@/types/auth';
+import { TextField } from '@/components/ui/TextField';
+import { commonCopy, signUpCopy } from '@/data/authCopy';
+import { checkNigerianPhone } from '@/lib/phone';
+import { AuthApiError, sendSignUpOtp, type SendOtpResult } from '@/services/authApi';
+
+const copy = signUpCopy.phone;
 
 interface PhoneStepProps {
   /** Pre-fills the field when the user comes back to this step. */
-  initialPhone: string;
-  onBack: () => void;
-  onCodeSent: (phone: string, channel: OtpChannel) => void;
+  initialValue: string;
+  onCodeSent: (input: { phoneInput: string; e164: string; result: SendOtpResult }) => void;
+  onSignInInstead: () => void;
 }
 
-// TODO: move the text into data/copy.ts
-export function PhoneStep({ initialPhone, onBack, onCodeSent }: PhoneStepProps) {
-  const [phoneInput, setPhoneInput] = useState(initialPhone);
+export function PhoneStep({ initialValue, onCodeSent, onSignInInstead }: PhoneStepProps) {
+  const [phoneInput, setPhoneInput] = useState(initialValue);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [isRegistered, setIsRegistered] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSending) return;
 
-    const phone = toE164NG(phoneInput);
-    if (!phone) {
-      setFieldError('Enter a valid Nigerian mobile number, e.g. 0803 123 4567');
+    const check = checkNigerianPhone(phoneInput);
+    if (!check.ok) {
+      setFieldError(check.reason === 'too-short' ? copy.errors.tooShort : copy.errors.invalid);
       return;
     }
 
-    setFieldError(null);
     setSendError(null);
     setIsSending(true);
-
     try {
-      const { channel } = await sendOtp(phone);
-      onCodeSent(phone, channel);
+      const result = await sendSignUpOtp(check.e164);
+      onCodeSent({ phoneInput, e164: check.e164, result });
     } catch (error) {
-      setSendError(
-        error instanceof AuthApiError && error.code === 'send-failed'
-          ? "We couldn't send a code by WhatsApp or SMS. Check the number and try again."
-          : 'Something went wrong. Check your connection and try again.',
-      );
+      if (error instanceof AuthApiError && error.code === 'already-registered') {
+        setIsRegistered(true);
+      } else if (error instanceof AuthApiError && error.code === 'send-failed') {
+        setSendError(copy.errors.sendFailed);
+      } else {
+        setSendError(commonCopy.network);
+      }
     } finally {
       setIsSending(false);
     }
   }
 
-  return (
-    <form
-      noValidate
-      onSubmit={(event) => void handleSubmit(event)}
-      className="flex flex-col gap-6"
-    >
-      <div>
-        <h1 className="font-head text-[26px] font-bold leading-tight text-[#0b0f19]">
-          What's your phone number?
-        </h1>
-        <p className="font-body mt-2 text-[15px] leading-[1.5] text-[#5b6475]">
-          We'll send you a code on WhatsApp. If that doesn't work, we'll send it by SMS.
-        </p>
-      </div>
+  function handleDifferentNumber() {
+    setIsRegistered(false);
+    setPhoneInput('');
+  }
 
-      <FloatingInput
-        label="Phone number"
+  return (
+    <form noValidate onSubmit={(event) => void handleSubmit(event)}>
+      <AuthHeading title={copy.title} description={copy.description} />
+
+      <TextField
+        label={copy.label}
         type="tel"
         inputMode="tel"
         autoComplete="tel"
         autoFocus
+        placeholder={copy.placeholder}
         value={phoneInput}
         onChange={(event) => {
           setPhoneInput(event.target.value);
-          if (fieldError) setFieldError(null);
+          setFieldError(null);
+          setIsRegistered(false);
         }}
-        disabled={isSending}
+        readOnly={isRegistered}
         hasError={fieldError !== null}
-        helperText={fieldError ?? 'Nigerian mobile numbers only'}
+        helperText={fieldError ?? undefined}
       />
 
       {sendError && (
-        <Callout tone="error" live>
+        <Callout tone="error" live className="mt-5">
           {sendError}
         </Callout>
       )}
 
-      <div className="flex flex-col gap-3">
-        <Button type="submit" fullWidth loading={isSending}>
-          Send code
-        </Button>
-        <Button variant="outline" fullWidth onClick={onBack} disabled={isSending}>
-          Back
-        </Button>
-      </div>
+      {isRegistered ? (
+        <>
+          <Callout tone="notice" title={copy.alreadyRegistered.title} live className="mt-5">
+            {copy.alreadyRegistered.body}
+          </Callout>
+          <div className="mt-6 flex flex-col gap-3">
+            <Button fullWidth onClick={onSignInInstead}>
+              {copy.alreadyRegistered.signIn}
+            </Button>
+            <Button variant="outline" fullWidth onClick={handleDifferentNumber}>
+              {copy.alreadyRegistered.differentNumber}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <Button
+            type="submit"
+            fullWidth
+            loading={isSending}
+            disabled={fieldError !== null}
+            className="mt-6"
+          >
+            {copy.submit}
+          </Button>
+          {!fieldError && <AuthFootnote>{copy.footnote}</AuthFootnote>}
+        </>
+      )}
     </form>
   );
 }
