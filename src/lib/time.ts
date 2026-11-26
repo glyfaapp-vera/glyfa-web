@@ -1,0 +1,25 @@
+// Date and time formatting for the auth screens. Times show in the user's own time zone.
+
+const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const clock = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+/** "18 Nov, 9:12 am" */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  return `${dayMonth.format(date)}, ${clock.format(date).toLowerCase()}`;
+}
+
+/** "just now", "5 minutes ago", "3 hours ago", "yesterday", "2 days ago" or "18 Nov" after a week. */
+export function formatRelative(iso: string, now: number = Date.now()): string {
+  const seconds = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`;
+  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
+  return dayMonth.format(new Date(iso));
+}

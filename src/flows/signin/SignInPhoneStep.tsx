@@ -1,0 +1,132 @@
+import { useState, type FormEvent } from 'react';
+import { AuthHeading } from '@/components/auth/AuthHeading';
+import { Button } from '@/components/ui/Button';
+import { Callout } from '@/components/ui/Callout';
+import { TextField } from '@/components/ui/TextField';
+import { TextLink } from '@/components/ui/TextLink';
+import { commonCopy, signInCopy, signUpCopy } from '@/data/authCopy';
+import { checkNigerianPhone } from '@/lib/phone';
+import { AuthApiError, sendSignInOtp, type SendOtpResult } from '@/services/authApi';
+
+const copy = signInCopy.phone;
+// Number format errors are the same as in sign up.
+const formatErrors = signUpCopy.phone.errors;
+
+interface SignInPhoneStepProps {
+  initialValue: string;
+  onCodeSent: (input: { phoneInput: string; e164: string; result: SendOtpResult }) => void;
+  onCreateAccount: () => void;
+  /** "I changed my phone number" → recovery. */
+  onChangedNumber: () => void;
+}
+
+export function SignInPhoneStep({
+  initialValue,
+  onCodeSent,
+  onCreateAccount,
+  onChangedNumber,
+}: SignInPhoneStepProps) {
+  const [phoneInput, setPhoneInput] = useState(initialValue);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSending) return;
+
+    const check = checkNigerianPhone(phoneInput);
+    if (!check.ok) {
+      setFieldError(check.reason === 'too-short' ? formatErrors.tooShort : formatErrors.invalid);
+      return;
+    }
+
+    setSendError(null);
+    setIsSending(true);
+    try {
+      const result = await sendSignInOtp(check.e164);
+      onCodeSent({ phoneInput, e164: check.e164, result });
+    } catch (error) {
+      if (error instanceof AuthApiError && error.code === 'not-found') {
+        setNotFound(true);
+      } else if (error instanceof AuthApiError && error.code === 'send-failed') {
+        setSendError(formatErrors.sendFailed);
+      } else {
+        setSendError(commonCopy.network);
+      }
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  function handleTryAnother() {
+    setNotFound(false);
+    setPhoneInput('');
+  }
+
+  const errorText = fieldError ?? (notFound ? copy.notFound.fieldError : null);
+
+  return (
+    <form noValidate onSubmit={(event) => void handleSubmit(event)}>
+      <AuthHeading title={copy.title} description={copy.description} />
+
+      <TextField
+        label={copy.label}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        autoFocus
+        placeholder={copy.placeholder}
+        value={phoneInput}
+        onChange={(event) => {
+          setPhoneInput(event.target.value);
+          setFieldError(null);
+          setNotFound(false);
+        }}
+        hasError={errorText !== null}
+        helperText={errorText ?? copy.helper}
+      />
+
+      {sendError && (
+        <Callout tone="error" live className="mt-5">
+          {sendError}
+        </Callout>
+      )}
+
+      {notFound ? (
+        <>
+          <Callout tone="notice" title={copy.notFound.title} live className="mt-5">
+            {copy.notFound.body}
+          </Callout>
+          <div className="mt-6 flex flex-col gap-3">
+            <Button fullWidth onClick={onCreateAccount}>
+              {copy.notFound.createAccount}
+            </Button>
+            <Button variant="outline" fullWidth onClick={handleTryAnother}>
+              {copy.notFound.tryAnother}
+            </Button>
+          </div>
+          <TextLink className="mt-6" onClick={onChangedNumber}>
+            {copy.notFound.changedNumber}
+          </TextLink>
+        </>
+      ) : (
+        <>
+          <Button
+            type="submit"
+            fullWidth
+            loading={isSending}
+            disabled={fieldError !== null}
+            className="mt-6"
+          >
+            {copy.submit}
+          </Button>
+          <TextLink className="mt-6" onClick={onCreateAccount}>
+            {copy.createAccount}
+          </TextLink>
+        </>
+      )}
+    </form>
+  );
+}

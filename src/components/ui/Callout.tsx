@@ -3,10 +3,10 @@ import { cn } from '@/lib/cn';
 
 /**
  * Tones match the auth designs:
- *  info    : cyan    ("Sent on WhatsApp", "Not you?")
- *  notice  : cream   ("We texted you the code", "That code has expired")
- *  success : green   ("Approved")
- *  error   : red     ("Too many wrong tries", "Recovery was not approved")
+ *  info    – cyan    ("Sent on WhatsApp", "Not you?")
+ *  notice  – cream   ("We texted you the code", "That code has expired")
+ *  success – green   ("Approved")
+ *  error   – red     ("Too many wrong tries", "Recovery was not approved")
  */
 export type CalloutTone = 'info' | 'notice' | 'success' | 'error';
 
@@ -15,7 +15,7 @@ export interface CalloutProps {
   title?: string;
   /**
    * Set to true when the callout appears in response to an action
-   * so screen readers announce it leave false for static callouts.
+   * so screen readers announce it. Leave false for static callouts.
    */
   live?: boolean;
   children: ReactNode;
@@ -23,7 +23,7 @@ export interface CalloutProps {
 }
 
 const toneClasses: Record<CalloutTone, string> = {
-  
+  // Mobile uses the brighter glowing cyan from the HTML mockup.
   info: 'border-[#00a0af]/25 bg-[#00f0ff] shadow-[0_4px_14px_rgba(0,220,235,0.45)] lg:border-[#22d3ee]/60 lg:bg-[#67e8f9] lg:shadow-none',
   notice: 'border-[#1d2939]/70 bg-[#fefde8]',
   success: 'border-[#32d583]/60 bg-[#f0fdf6]',

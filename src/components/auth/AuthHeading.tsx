@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 interface AuthHeadingProps {
   title: string;
   description?: ReactNode;
-  /** Different wording on phones e.g the welcome screen. Defaults to title/description. */
+  /** Different wording on phones, e.g. the welcome screen. Defaults to title/description. */
   mobileTitle?: string;
   mobileDescription?: ReactNode;
 }

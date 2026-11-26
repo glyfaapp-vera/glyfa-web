@@ -5,11 +5,11 @@ export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   helperText?: string;
   hasError?: boolean;
-  /** Centred spaced out digits for one time codes. */
+  /** Centred, spaced-out digits for one-time codes. */
   isCodeInput?: boolean;
 }
 
-/** Label above text field as used on every desktop auth screen. */
+/** Label-above text field, as used on every desktop auth screen. */
 export function TextField({
   label,
   helperText,

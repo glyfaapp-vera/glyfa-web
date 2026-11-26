@@ -1,13 +1,15 @@
 import { cn } from '@/lib/cn';
 
 export interface AuthProgressProps {
-  /** Zero based index of the current step. */
+  /** Zero-based index of the current step. */
   current: number;
   total: number;
 }
 
 /**
- * Dashed progress bar
+ * Dashed progress bar: finished steps are short dark dashes, the current step is a
+ * longer dark dash, and upcoming steps are short light dashes (white on the mobile
+ * gradient, light grey on desktop).
  */
 export function AuthProgress({ current, total }: AuthProgressProps) {
   return (

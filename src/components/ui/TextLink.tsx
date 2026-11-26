@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
-/** Teal text only action e.g. "Can't get the code?" or "Send again in 0:45". */
+/** Teal text only action, e.g. "Can't get the code?" or "Send again in 0:45". */
 export function TextLink({
   className,
   type = 'button',

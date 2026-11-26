@@ -3,7 +3,7 @@ import { AuthFootnote, AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { TextField } from '@/components/ui/TextField';
-import { signUpCopy, TRADES } from '@/data/authCopy';
+import { commonCopy, signUpCopy, TRADES } from '@/data/authCopy';
 
 const copy = signUpCopy.business;
 
@@ -56,7 +56,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
     try {
       await onSubmit({
         businessName: values.businessName.trim(),
-        trade, 
+        trade, // the exact list value, with its proper capitalisation
         location: values.location.trim(),
       });
     } catch {
@@ -80,7 +80,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
           helperText={errors.businessName}
         />
 
-        {/* Typeahead over the trade list */}
+        {/* Typeahead over the trade list. Swap for a full combobox later if needed. */}
         <TextField
           label={copy.trade.label}
           list={tradeListId}
@@ -108,7 +108,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
 
       {submitFailed && (
         <Callout tone="error" live className="mt-5">
-          {signUpCopy.phone.errors.network}
+          {commonCopy.network}
         </Callout>
       )}
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Seconds left until `endsAt` (a timestamp in ms) updated every second.
- * Returns 0 once the time has passed or when `endsAt` is null.
+ * Seconds left until `endsAt` (a timestamp in ms), updated every second.
+ * Returns 0 once the time has passed, or when `endsAt` is null.
  */
 export function useCountdown(endsAt: number | null): number {
   const [now, setNow] = useState(() => Date.now());

@@ -5,7 +5,7 @@ import { AuthProgress, type AuthProgressProps } from './AuthProgress';
 
 export interface AuthLayoutProps {
   hero: AuthHeroProps;
-  /** Shows "‹ Back" at the top left when provided. */
+  /** Shows "‹ Back" at the top-left when provided. */
   onBack?: () => void;
   /** Shows the dashed progress bar when provided. */
   progress?: AuthProgressProps;
@@ -14,25 +14,24 @@ export interface AuthLayoutProps {
 
 const mobileHeroUrl = AUTH_HERO_MOBILE_IMAGE_URL || AUTH_HERO_IMAGE_URL;
 
-// Mobile header strip
+// Mobile header strip: the hero image, or a matching gradient until the URL is set.
 const mobileHeaderStyle: CSSProperties = mobileHeroUrl
   ? { backgroundImage: `url(${mobileHeroUrl})` }
   : { backgroundImage: 'linear-gradient(120deg, #fde047 0%, #fef9c3 45%, #7dd3fc 100%)' };
 
-// Mobile card: frosted glass from its top edge, both progress bar and back link sit on it
+// Mobile card background from the HTML mockup: a yellow-to-cyan wash that fades to
+// white. It starts 58px down, where the header image ends behind the card.
 const mobileCardStyle: CSSProperties = {
   background: [
-    'linear-gradient(to bottom, rgba(255,255,255,.3) 0, rgba(255,255,255,.45) 110px, #fff 300px)',
-    'linear-gradient(90deg, rgba(243,234,182,.7) 0%, rgba(241,227,154,.7) 26%, rgba(206,227,182,.7) 50%, rgba(156,221,219,.7) 76%, rgba(201,240,244,.7) 100%)',
+    'linear-gradient(to bottom, rgba(255,255,255,0) 0, rgba(255,255,255,.35) 90px, #fff 230px) 0 58px / 100% calc(100% - 58px) no-repeat',
+    'linear-gradient(90deg, #f3eab6 0%, #f1e39a 26%, #cee3b6 50%, #9cdddb 76%, #c9f0f4 100%) 0 58px / 100% calc(100% - 58px) no-repeat',
   ].join(', '),
-  backdropFilter: 'blur(18px) saturate(140%)',
-  WebkitBackdropFilter: 'blur(18px) saturate(140%)',
 };
 
 /**
  * Responsive auth layout.
- *  - Desktop (lg and up): hero image on the left form on the right.
- *  - Mobile: hero image as a header strip.
+ *  - Desktop (lg and up): hero image on the left, form on the right.
+ *  - Mobile: hero image as a header strip, form in a rounded card that overlaps it.
  */
 export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps) {
   return (
@@ -48,14 +47,10 @@ export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps
 
       <main className="relative flex min-h-[calc(100vh-172px)] justify-center lg:min-h-0">
         {/* Mobile card background */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 rounded-t-[40px] border-t border-white/70 shadow-[0_-8px_24px_rgba(16,24,40,0.06)] lg:hidden"
-          style={mobileCardStyle}
-        />
+        <div aria-hidden="true" className="absolute inset-0 rounded-t-[40px] lg:hidden" style={mobileCardStyle} />
 
         <div className="relative w-full max-w-[400px] px-[38px] pt-[22px] pb-[34px] lg:px-0 lg:pt-12 lg:pb-12">
-          {/* Top row: back on the left progress centred */}
+          {/* Top row: back on the left, progress centred */}
           <div className="relative flex h-[30px] items-center justify-center lg:h-6">
             {onBack && (
               <button
