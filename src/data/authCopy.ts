@@ -108,14 +108,20 @@ export const signUpCopy = {
     description: 'Tell us what you do. You can change this later.',
     businessName: { label: 'Business name' },
     trade: { label: 'What do you do?', helper: 'Pick the closest match.' },
-    location: { label: 'Where do you work?', helper: 'Town or area.' },
+    location: { label: 'Where do you work?', helper: 'Pick your state. Type to search.' },
     submit: 'Create my account',
-    footnote: 'By continuing you agree to the Terms and Privacy Notice. Your records stay yours.',
+    footnote: {
+      before: 'By continuing you agree to the ',
+      terms: 'Terms',
+      and: ' and ',
+      privacy: 'Privacy Notice',
+      after: '. Your records stay yours.',
+    },
     // Not in the design.
     errors: {
       businessName: 'Enter your business name.',
       trade: 'Pick the closest match from the list.',
-      location: 'Enter the town or area you work in.',
+      location: 'Pick your state from the list.',
     },
   },
 
@@ -156,7 +162,11 @@ export const signInCopy = {
     title: (name: string) => (name ? `Welcome back, ${name}` : 'Welcome back'),
     lastSignIn: (when: string, device: string) => `Last sign-in: ${when} on a ${device}.`,
     firstSignIn: 'This is your first sign-in on record.',
-    thisPhone: { title: 'This phone', description: 'Signed in just now', pill: 'Active' },
+    thisDevice: {
+      title: (type: 'phone' | 'tablet' | 'computer') => `This ${type}`,
+      description: 'Signed in just now',
+      pill: 'Active',
+    },
     notYou: {
       title: 'Not you?',
       body: 'If you did not just sign in, sign out of all devices now.',
@@ -168,7 +178,7 @@ export const signInCopy = {
   devices: {
     title: 'Where you are signed in',
     description: 'If you do not know a device, sign it out.',
-    thisDevice: 'This phone',
+    thisDevice: (type: 'phone' | 'tablet' | 'computer') => `This ${type}`,
     activeNow: 'Active now',
     signOut: 'Sign out',
     signOutAll: 'Sign out of all other devices',
@@ -311,6 +321,49 @@ export const recoveryCopy = {
   },
 } as const;
 
+/** Pages outside the auth flows. No designs yet: wording is a placeholder. */
+export const pageCopy = {
+  notFound: {
+    title: 'We could not find that page',
+    description: 'The link may be old or typed wrong. Your account and records are not affected.',
+    home: 'Go to the start',
+    documentTitle: 'Page not found',
+  },
+  error: {
+    title: 'Something went wrong',
+    description: 'This is on our side. Reload the page to try again. Your account and records are not affected.',
+    reload: 'Reload the page',
+    home: 'Go to the start',
+    documentTitle: 'Something went wrong',
+  },
+  app: {
+    title: (name: string) => (name ? `Hi ${name}` : 'You are signed in'),
+    description: 'Your business dashboard is on its way. For now, you are signed in and your account is ready.',
+    devices: 'See where I am signed in',
+    signOut: 'Sign out',
+  },
+  legal: {
+    terms: { title: 'Terms of Service' },
+    privacy: { title: 'Privacy Notice' },
+    comingSoon: 'The full text is being prepared and will appear here soon.',
+    back: 'Go back',
+  },
+} as const;
+
+/** Short pop-up messages. */
+export const toastCopy = {
+  codeResent: (channel: 'whatsapp' | 'sms') => ({
+    title: channel === 'sms' ? 'New code sent by text' : 'New code sent on WhatsApp',
+    description: 'Use the newest code. Older codes no longer work.',
+  }),
+  deviceSignedOut: (deviceName: string) => ({ title: `Signed out of ${deviceName}` }),
+  allDevicesSignedOut: { title: 'Signed out of all other devices', description: 'Only this device is signed in now.' },
+  photoSent: { title: 'New photo sent', description: 'We added it to your review.' },
+  recoveryCancelled: { title: 'Recovery cancelled', description: 'Your account and records are unchanged.' },
+  signedOut: { title: 'You are signed out' },
+  sessionExpired: { title: 'Your session ended', description: 'Sign in again to carry on.' },
+} as const;
+
 /**
  * PLACEHOLDER list for "What do you do?". Replace with the real list from the PM,
  * or load it from the backend once there is an endpoint for it.
@@ -331,4 +384,16 @@ export const TRADES = [
   'Photographer',
   'Plumber',
   'Tailor',
+] as const;
+
+/**
+ * Placeholder list for "Where do you work?": the 36 states and the FCT.
+ * Confirm with the backend whether it wants states, LGAs or towns, and the exact values.
+ */
+export const LOCATIONS = [
+  'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue',
+  'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo',
+  'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa',
+  'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe',
+  'Zamfara',
 ] as const;

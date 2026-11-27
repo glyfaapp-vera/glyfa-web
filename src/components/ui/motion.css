@@ -1,0 +1,138 @@
+/*
+ * Keyframes for the UI components and effects. Imported by those components directly.
+ * Timings are deliberately unhurried: long, soft ease-outs read as calm and premium.
+ */
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/*
+ * Skeleton shimmer: every piece paints the same gradient, fixed to the viewport, and
+ * only its background position moves. Because the gradient is shared, one angled band
+ * of light crosses all the pieces together and never the gaps between them.
+ */
+@keyframes skeleton-sweep {
+  from {
+    background-position: 100vw 0;
+  }
+  to {
+    background-position: -100vw 0;
+  }
+}
+
+.skeleton-piece {
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(
+    105deg,
+    var(--skeleton-base) 40%,
+    var(--skeleton-highlight) 50%,
+    var(--skeleton-base) 60%
+  );
+  background-size: 200vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: skeleton-sweep var(--skeleton-duration) linear infinite;
+}
+
+.skeleton-paused .skeleton-piece {
+  animation: none;
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-piece {
+    animation: none;
+    background-image: none;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Gooey select: the background layer (under the SVG goo filter) drips open. */
+/* ------------------------------------------------------------------------ */
+
+/* Capsule that squeezes out of the field first. */
+@keyframes goo-capsule-in {
+  0% { transform: translateX(-50%) scale(0.2, 0.2); }
+  45% { transform: translateX(-50%) scale(1.1, 1.25); }
+  100% { transform: translateX(-50%) scale(1, 1); }
+}
+
+/* The menu oozes down from the capsule, overshoots a little, settles. */
+@keyframes goo-panel-in {
+  0% { transform: scaleY(0.02) scaleX(0.28); border-radius: 999px; }
+  35% { transform: scaleY(0.25) scaleX(0.55); border-radius: 40px; }
+  75% { transform: scaleY(1.04) scaleX(1.01); }
+  100% { transform: scaleY(1) scaleX(1); }
+}
+
+@keyframes goo-panel-out {
+  0% { transform: scaleY(1) scaleX(1); }
+  100% { transform: scaleY(0.02) scaleX(0.3); border-radius: 999px; }
+}
+
+/* Droplets stretch past the bottom edge, then snap back into the menu. */
+@keyframes goo-drop {
+  0% { transform: translateY(0) scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  65% { transform: translateY(calc(var(--goo-menu-h) + var(--goo-drop-far))) scale(1); }
+  100% { transform: translateY(calc(var(--goo-menu-h) - 18px)) scale(0.3); opacity: 0; }
+}
+
+/* Options (sharp text layer) fade in once the menu has mostly formed. */
+@keyframes goo-option-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes goo-text-out {
+  to { opacity: 0; }
+}
+
+.goo-capsule { animation: goo-capsule-in 440ms cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.goo-panel { transform-origin: 50% 0; animation: goo-panel-in 860ms cubic-bezier(0.25, 1, 0.35, 1) 100ms both; }
+.goo-closing .goo-panel { animation: goo-panel-out 340ms cubic-bezier(0.55, 0, 0.75, 0.4) both; }
+.goo-closing .goo-capsule,
+.goo-closing .goo-drop { opacity: 0; transition: opacity 200ms; }
+.goo-drop { animation: goo-drop 1200ms cubic-bezier(0.45, 0, 0.3, 1) 240ms both; }
+.goo-option { animation: goo-option-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.goo-from-right .goo-panel { transform-origin: 100% 0; }
+.goo-closing .goo-text { animation: goo-text-out 180ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .goo-capsule,
+  .goo-panel,
+  .goo-drop,
+  .goo-option,
+  .goo-closing .goo-panel,
+  .goo-closing .goo-text {
+    animation: none;
+  }
+  .goo-drop { display: none; }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Blur text: each word starts soft and resolves into focus.                */
+/* ------------------------------------------------------------------------ */
+@keyframes blur-word-in {
+  0% { opacity: 0; filter: blur(12px); transform: translateY(-0.25em); }
+  55% { opacity: 0.85; filter: blur(2px); transform: translateY(0.04em); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+
+.blur-word {
+  display: inline-block;
+  animation: blur-word-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: filter, opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blur-word { animation: none; }
+}

@@ -6,7 +6,7 @@ import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { commonCopy, signInCopy, signUpCopy } from '@/data/authCopy';
 import { checkNigerianPhone } from '@/lib/phone';
-import { AuthApiError, sendSignInOtp, type SendOtpResult } from '@/services/authApi';
+import { authApi, AuthApiError, type SendOtpResult } from '@/services/authApi';
 
 const copy = signInCopy.phone;
 // Number-format errors are the same as in sign up.
@@ -47,7 +47,7 @@ export function SignInPhoneStep({
     setSendError(null);
     setIsSending(true);
     try {
-      const result = await sendSignInOtp(check.e164);
+      const result = await authApi.sendSignInOtp(check.e164);
       onCodeSent({ phoneInput, e164: check.e164, result });
     } catch (error) {
       if (error instanceof AuthApiError && error.code === 'not-found') {

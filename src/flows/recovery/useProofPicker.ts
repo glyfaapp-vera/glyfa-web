@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { recoveryCopy } from '@/data/authCopy';
-import { PROOF_MAX_BYTES, uploadProofPhoto } from '@/services/authApi';
+import { authApi, PROOF_MAX_BYTES } from '@/services/authApi';
 import type { ProofItemId, ProofStatus } from '@/types/auth';
 
 export type PhotoItemId = Exclude<ProofItemId, 'customer'>;
@@ -48,7 +48,7 @@ export function useProofPicker(initial: Partial<Record<PhotoItemId, PhotoState>>
 
     update(id, { status: 'uploading', fileName: file.name });
     try {
-      const { fileId } = await uploadProofPhoto(file);
+      const { fileId } = await authApi.uploadProofPhoto(file);
       update(id, { status: 'added', fileId, fileName: file.name });
     } catch {
       update(id, { status: 'failed', fileName: file.name, error: copy.uploadFailed });

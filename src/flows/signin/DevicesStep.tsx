@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { AuthFootnote, AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
+import { DeviceIcon } from '@/components/ui/DeviceIcon';
 import { ListRow, Pill, PillButton } from '@/components/ui/ListRow';
-import { commonCopy, signInCopy } from '@/data/authCopy';
+import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
+import { commonCopy, signInCopy, toastCopy } from '@/data/authCopy';
 import { formatRelative } from '@/lib/time';
-import { listSessions, signOutOtherSessions, signOutSession } from '@/services/authApi';
+import { authApi } from '@/services/authApi';
 import type { DeviceSession } from '@/types/auth';
 
 const copy = signInCopy.devices;
@@ -20,6 +23,7 @@ function describe(session: DeviceSession) {
 
 /** "Where you are signed in": every active session, with a way to end the others. */
 export function DevicesStep() {
+  const toast = useToast();
   const [sessions, setSessions] = useState<DeviceSession[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -29,7 +33,8 @@ export function DevicesStep() {
 
   useEffect(() => {
     let cancelled = false;
-    listSessions()
+    authApi
+      .listSessions()
       .then((result) => {
         if (!cancelled) setSessions(result);
       })
@@ -41,12 +46,13 @@ export function DevicesStep() {
     };
   }, [reloadKey]);
 
-  async function handleSignOut(sessionId: string) {
+  async function handleSignOut(sessionId: string, deviceName: string) {
     setBusyId(sessionId);
     setActionFailed(false);
     try {
-      await signOutSession(sessionId);
+      await authApi.signOutSession(sessionId);
       setSessions((previous) => previous?.filter((session) => session.id !== sessionId) ?? null);
+      toast(toastCopy.deviceSignedOut(deviceName));
     } catch {
       setActionFailed(true);
     } finally {
@@ -58,8 +64,9 @@ export function DevicesStep() {
     setSigningOutAll(true);
     setActionFailed(false);
     try {
-      await signOutOtherSessions();
+      await authApi.signOutOtherSessions();
       setSessions((previous) => previous?.filter((session) => session.isCurrent) ?? null);
+      toast(toastCopy.allDevicesSignedOut);
     } catch {
       setActionFailed(true);
     } finally {
@@ -68,6 +75,7 @@ export function DevicesStep() {
   }
 
   const hasOthers = sessions?.some((session) => !session.isCurrent) ?? false;
+  const { showSkeleton, showContent } = useSkeletonTiming(sessions === null && !loadFailed);
 
   return (
     <div>
@@ -90,26 +98,25 @@ export function DevicesStep() {
             {copy.retry}
           </Button>
         </>
-      ) : sessions === null ? (
-        <p className="font-body text-[14px] text-[#5b6475]" role="status">
-          Loading your devices…
-        </p>
-      ) : (
-        <>
+      ) : showSkeleton ? (
+        <ListRowsSkeleton rows={3} withIcon />
+      ) : !showContent || sessions === null ? null : (
+        <SkeletonReveal>
           <ul className="flex flex-col gap-2.5">
             {sessions.map((session) => (
               <li key={session.id}>
                 <ListRow
-                  title={session.isCurrent ? copy.thisDevice : session.deviceName}
+                  title={session.isCurrent ? copy.thisDevice(session.deviceType) : session.deviceName}
+                  leading={<DeviceIcon type={session.deviceType} />}
                   description={describe(session)}
                   trailing={
                     session.isCurrent ? (
-                      <Pill tone="success">{copy.thisDevice}</Pill>
+                      <Pill tone="success">{copy.thisDevice(session.deviceType)}</Pill>
                     ) : (
                       <PillButton
                         disabled={busyId !== null || signingOutAll}
                         aria-label={`${copy.signOut} ${session.deviceName}`}
-                        onClick={() => void handleSignOut(session.id)}
+                        onClick={() => void handleSignOut(session.id, session.deviceName)}
                       >
                         {busyId === session.id ? '…' : copy.signOut}
                       </PillButton>
@@ -138,7 +145,7 @@ export function DevicesStep() {
           </Button>
 
           <AuthFootnote>{copy.footnote}</AuthFootnote>
-        </>
+        </SkeletonReveal>
       )}
     </div>
   );

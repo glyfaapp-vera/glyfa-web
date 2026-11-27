@@ -5,7 +5,7 @@ import { Callout } from '@/components/ui/Callout';
 import { TextField } from '@/components/ui/TextField';
 import { commonCopy, signUpCopy } from '@/data/authCopy';
 import { checkNigerianPhone } from '@/lib/phone';
-import { AuthApiError, sendSignUpOtp, type SendOtpResult } from '@/services/authApi';
+import { authApi, AuthApiError, type SendOtpResult } from '@/services/authApi';
 
 const copy = signUpCopy.phone;
 
@@ -36,7 +36,7 @@ export function PhoneStep({ initialValue, onCodeSent, onSignInInstead }: PhoneSt
     setSendError(null);
     setIsSending(true);
     try {
-      const result = await sendSignUpOtp(check.e164);
+      const result = await authApi.sendSignUpOtp(check.e164);
       onCodeSent({ phoneInput, e164: check.e164, result });
     } catch (error) {
       if (error instanceof AuthApiError && error.code === 'already-registered') {

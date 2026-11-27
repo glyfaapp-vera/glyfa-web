@@ -46,6 +46,8 @@ export interface RecoveryEntry {
   /** E.164 number the user can't get codes on. */
   phone: string;
   startAt: 'cant-get-code' | 'overview';
+  /** Address of the code screen to return to ("Back", "Try WhatsApp again"). */
+  returnTo: string;
 }
 
 /**
@@ -67,7 +69,10 @@ export interface SignUpFormData {
 
 export interface DeviceSession {
   id: string;
+  /** Friendly name, e.g. "iPhone", "Samsung Galaxy A14", "Chrome on Windows" */
   deviceName: string;
+  /** Picks the icon. Laptops and desktops are both "computer" (browsers can't tell them apart). */
+  deviceType: 'phone' | 'tablet' | 'computer';
   /** null when the server can't resolve a location */
   location: string | null;
   /** ISO 8601 timestamp from the server; format it in the UI */

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { AUTH_HERO_IMAGE_URL, AUTH_HERO_MOBILE_IMAGE_URL } from '@/data/assets';
+import { ProgressiveImage } from '@/components/effects/ProgressiveImage';
 import { AuthHero, type AuthHeroProps } from './AuthHero';
 import { AuthProgress, type AuthProgressProps } from './AuthProgress';
 import { LanguagePicker } from './LanguagePicker';
@@ -15,10 +16,6 @@ export interface AuthLayoutProps {
 
 const mobileHeroUrl = AUTH_HERO_MOBILE_IMAGE_URL || AUTH_HERO_IMAGE_URL;
 
-// Mobile header strip: the hero image, or a matching gradient until the URL is set.
-const mobileHeaderStyle: CSSProperties = mobileHeroUrl
-  ? { backgroundImage: `url(${mobileHeroUrl})` }
-  : { backgroundImage: 'linear-gradient(120deg, #fde047 0%, #fef9c3 45%, #7dd3fc 100%)' };
 
 // Mobile card: frosted glass from its top edge, so the progress bar and Back link sit on
 // glass over the header image. A translucent yellow-to-cyan wash (from the HTML mockup)
@@ -42,12 +39,13 @@ export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps
     <div className="relative min-h-screen bg-white pt-[172px] lg:grid lg:grid-cols-[minmax(0,725fr)_minmax(0,650fr)] lg:gap-8 lg:p-8">
       <AuthHero {...hero} />
 
-      {/* Mobile header strip */}
+      {/* Mobile header strip: hero image (blurred until loaded) over a matching gradient. */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[230px] bg-cover bg-center lg:hidden"
-        style={mobileHeaderStyle}
-      />
+        className="absolute inset-x-0 top-0 h-[230px] bg-linear-to-br from-[#fde047] via-[#fef9c3] to-[#7dd3fc] lg:hidden"
+      >
+        {mobileHeroUrl && <ProgressiveImage src={mobileHeroUrl} alt="" />}
+      </div>
 
       {/* Mobile only: the design has no language picker on desktop yet. */}
       <LanguagePicker className="absolute top-3 right-4 z-30 lg:hidden" />

@@ -1,4 +1,5 @@
 import { AuthHeading } from '@/components/auth/AuthHeading';
+import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { ListRow, Pill } from '@/components/ui/ListRow';
 import { signUpCopy } from '@/data/authCopy';
@@ -13,6 +14,7 @@ interface ReadyStepProps {
 export function ReadyStep({ displayName, onFinish }: ReadyStepProps) {
   return (
     <div>
+      <ConfettiCannon fireOnMount />
       <AuthHeading title={copy.title(displayName)} description={copy.description} />
 
       <ul className="flex flex-col gap-2.5">

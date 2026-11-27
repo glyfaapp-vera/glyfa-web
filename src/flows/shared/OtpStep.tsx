@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
-import { commonCopy, otpCopy as copy } from '@/data/authCopy';
+import { useToast } from '@/components/ui/Toast';
+import { commonCopy, otpCopy as copy, toastCopy } from '@/data/authCopy';
 import { useCountdown } from '@/hooks/useCountdown';
 import { formatCountdown } from '@/lib/phone';
-import { OTP_LENGTH, verifyOtp, type SendOtpResult } from '@/services/authApi';
+import { authApi, OTP_LENGTH, type SendOtpResult } from '@/services/authApi';
 import type { OtpChannel } from '@/types/auth';
 
 type OtpStatus =
@@ -21,24 +22,25 @@ export interface OtpStepProps {
   phoneDisplay: string;
   initialChannel: OtpChannel;
   initialResendAt: number;
-  /** Main button label: "Check code" in sign up, "Sign in" in sign in */
+  /** Main button label: "Check code" in sign up, "Sign in" in sign in. */
   submitLabel?: string;
-  /** Requests a new code for the same number (sign up and sign in use different endpoints) */
+  /** Requests a new code for the same number (sign up and sign in use different endpoints). */
   onResend: () => Promise<SendOtpResult>;
-  onVerified: () => void;
+  /** Gets the token proving the number was confirmed, for the next API call. */
+  onVerified: (verificationToken: string) => void | Promise<void>;
   /** "Change my number" on the expired state. Hidden when not given. */
   onChangeNumber?: () => void;
-  /** "Can't get the code?" and "I lost access to this number" lead into recovery Hidden when not given */
+  /** "Can't get the code?" and "I lost access to this number" lead into recovery. Hidden when not given. */
   onCantGetCode?: () => void;
   onLostNumber?: () => void;
   /**
-   * Replaces the usual "Sent on WhatsApp", "We texted you" notice
-   * "Approved" notice when confirming a new number after recovery
+   * Replaces the usual "Sent on WhatsApp" / "We texted you" notice, e.g. the green
+   * "Approved" notice when confirming a new number after recovery.
    */
   idleNotice?: ReactNode;
 }
 
-/** "Enter the code" screen with all its states: WhatsApp, SMS, wrong, locked and expired */
+/** "Enter the code" screen with all its states: WhatsApp, SMS, wrong, locked and expired. */
 export function OtpStep({
   e164,
   phoneDisplay,
@@ -52,6 +54,7 @@ export function OtpStep({
   onLostNumber,
   idleNotice,
 }: OtpStepProps) {
+  const toast = useToast();
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OtpStatus>({ kind: 'idle' });
   const [channel, setChannel] = useState<OtpChannel>(initialChannel);
@@ -63,7 +66,7 @@ export function OtpStep({
   const resendSecondsLeft = useCountdown(resendAt);
   const lockSecondsLeft = useCountdown(status.kind === 'locked' ? status.lockedUntil : null);
 
-  // The lock lifts by itself once its countdown reaches zero
+  // The lock lifts by itself once its countdown reaches zero.
   const isLocked = status.kind === 'locked' && lockSecondsLeft > 0;
   const isExpired = status.kind === 'expired';
   const isWrong = status.kind === 'wrong';
@@ -75,9 +78,10 @@ export function OtpStep({
     setIsChecking(true);
     setRequestError(false);
     try {
-      const result = await verifyOtp(e164, code);
+      const result = await authApi.verifyOtp(e164, code);
       if (result.status === 'verified') {
-        onVerified();
+        // Keep the button loading while the next step is prepared; a failure shows below.
+        await onVerified(result.verificationToken);
         return;
       }
       setStatus(
@@ -96,7 +100,7 @@ export function OtpStep({
   }
 
   async function handleResend() {
-    // An expired code can always be replaced otherwise wait for the cooldown
+    // An expired code can always be replaced; otherwise respect the cooldown.
     if (isResending || (resendSecondsLeft > 0 && !isExpired)) return;
 
     setIsResending(true);
@@ -107,6 +111,7 @@ export function OtpStep({
       setResendAt(result.resendAvailableAt);
       setStatus({ kind: 'idle' });
       setCode('');
+      toast(toastCopy.codeResent(result.channel));
     } catch {
       setRequestError(true);
     } finally {
@@ -127,7 +132,7 @@ export function OtpStep({
     <form noValidate onSubmit={(event) => void handleSubmit(event)}>
       <AuthHeading title={copy.title} description={copy.description(phoneDisplay)} />
 
-      {/* Status notice: none while showing a wrong code error */}
+      {/* Status notice: none while showing a wrong-code error, as in the design */}
       {isLocked ? (
         <Callout tone="error" title={copy.locked.title} live className="mb-5">
           {copy.locked.body}

@@ -1,3 +1,5 @@
+import { LiquidRipple } from '@/components/effects/LiquidRipple';
+import { ProgressiveImage } from '@/components/effects/ProgressiveImage';
 export interface AuthHeroProps {
   title: string;
   description: string;
@@ -19,13 +21,9 @@ const panelClasses =
 export function AuthHero({ title, description, imageUrl }: AuthHeroProps) {
   if (imageUrl) {
     return (
-      <aside className={panelClasses}>
-        <img
-          src={imageUrl}
-          alt={`glyfa. ${title}. ${description}`}
-          className="absolute inset-0 h-full w-full object-cover"
-          fetchPriority="high"
-        />
+      <aside className={`${panelClasses} bg-linear-to-br from-[#fde047] via-[#fef9c3] to-[#7dd3fc]`}>
+        <ProgressiveImage src={imageUrl} alt={`glyfa. ${title}. ${description}`} priority />
+        <LiquidRipple src={imageUrl} />
       </aside>
     );
   }

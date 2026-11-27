@@ -17,11 +17,11 @@ export interface ProofValues {
 }
 
 interface ProofStepProps {
-  /** Sends the proof for review. Should throw if it fails */
+  /** Sends the proof for review. Should throw if it fails. */
   onSubmit: (values: ProofValues) => Promise<void>;
 }
 
-/** M-03.4 Add your proof: pick photos from the computer plus an optional customer contact */
+/** M-03.4 Add your proof: pick photos from the computer, plus an optional customer contact. */
 export function ProofStep({ onSubmit }: ProofStepProps) {
   const { photos, pick, inputProps } = useProofPicker();
   const [customerPhone, setCustomerPhone] = useState<string | null>(null);
