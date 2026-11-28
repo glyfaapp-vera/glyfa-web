@@ -5,11 +5,12 @@ import { heroCopy, signInCopy } from '@/data/authCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { formatPhoneForDisplay } from '@/lib/phone';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { authApi, type SignInSummary } from '@/services/authApi';
+import { authApi } from '@/services/authApi';
 import { useSession } from '@/session/SessionProvider';
-import type { OtpChannel, SignInStep } from '@/types/auth';
+import type { SignInStep } from '@/types/auth';
 import { prepareRecovery } from '../recovery/startRecovery';
 import { OtpStep } from '../shared/OtpStep';
+import { DRAFT_KEY, EMPTY_DRAFT, missingRequirement, type SignInDraft } from './signInRules';
 import { useFlowStep } from '../useFlowStep';
 import { DevicesStep } from './DevicesStep';
 import { SignedInStep } from './SignedInStep';
@@ -23,16 +24,6 @@ const SLUGS: Record<SignInStep, string> = {
   devices: 'devices',
 };
 
-const DRAFT_KEY = 'glyfa.signin';
-
-interface SignInDraft {
-  phoneInput: string;
-  e164: string;
-  otpSession: { channel: OtpChannel; resendAt: number } | null;
-  summary: SignInSummary | null;
-}
-
-const EMPTY_DRAFT: SignInDraft = { phoneInput: '', e164: '', otpSession: null, summary: null };
 
 export function SignInFlow() {
   const navigate = useNavigate();
@@ -141,16 +132,4 @@ export function SignInFlow() {
       </div>
     </AuthLayout>
   );
-}
-
-function missingRequirement(step: SignInStep, draft: SignInDraft, signedIn: boolean): SignInStep | null {
-  switch (step) {
-    case 'otp':
-      return draft.otpSession && draft.e164 ? null : 'phone';
-    case 'signed-in':
-    case 'devices':
-      return signedIn ? null : 'phone';
-    default:
-      return null;
-  }
 }

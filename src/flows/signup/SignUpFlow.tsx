@@ -7,8 +7,9 @@ import { formatPhoneForDisplay } from '@/lib/phone';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { authApi } from '@/services/authApi';
 import { useSession } from '@/session/SessionProvider';
-import type { OtpChannel, SignUpFormData, SignUpStep } from '@/types/auth';
+import type { SignUpFormData, SignUpStep } from '@/types/auth';
 import { OtpStep } from '../shared/OtpStep';
+import { DRAFT_KEY, EMPTY_DRAFT, missingRequirement, type SignUpDraft } from './signUpRules';
 import { prepareRecovery } from '../recovery/startRecovery';
 import { useFlowStep } from '../useFlowStep';
 import { AboutStep } from './AboutStep';
@@ -48,23 +49,6 @@ const BACK_TO: Partial<Record<SignUpStep, SignUpStep>> = {
   business: 'about',
 };
 
-const DRAFT_KEY = 'glyfa.signup';
-
-interface SignUpDraft {
-  form: SignUpFormData;
-  /** What the user typed, so the phone field shows it unchanged if they go back. */
-  phoneInput: string;
-  otpSession: { channel: OtpChannel; resendAt: number } | null;
-  /** Proof the phone was confirmed; used once to create the account. */
-  verificationToken: string | null;
-}
-
-const EMPTY_DRAFT: SignUpDraft = {
-  form: { phone: '', fullName: '', displayName: '', businessName: '', trade: '', location: '' },
-  phoneInput: '',
-  otpSession: null,
-  verificationToken: null,
-};
 
 export function SignUpFlow() {
   const navigate = useNavigate();
@@ -200,21 +184,3 @@ export function SignUpFlow() {
  * Steps already completed send the user forward (a used code, an account already
  * created); steps missing earlier answers send them back.
  */
-function missingRequirement(step: SignUpStep, draft: SignUpDraft, signedIn: boolean): SignUpStep | null {
-  switch (step) {
-    case 'otp':
-      if (draft.verificationToken) return 'about';
-      return draft.otpSession && draft.form.phone ? null : 'phone';
-    case 'about':
-      if (signedIn) return 'ready';
-      return draft.verificationToken ? null : 'phone';
-    case 'business':
-      if (signedIn) return 'ready';
-      if (!draft.verificationToken) return 'phone';
-      return draft.form.fullName && draft.form.displayName ? null : 'about';
-    case 'ready':
-      return signedIn ? null : 'welcome';
-    default:
-      return null;
-  }
-}

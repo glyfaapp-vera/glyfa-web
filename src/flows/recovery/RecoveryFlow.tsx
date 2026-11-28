@@ -9,20 +9,15 @@ import { heroCopy, recoveryCopy, toastCopy } from '@/data/authCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { formatPhoneForDisplay } from '@/lib/phone';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import {
-  authApi,
-  mockControls,
-  type RecoveryCase,
-  type RecoveryResult,
-  type RecoveryStatus,
-} from '@/services/authApi';
+import { authApi, mockControls } from '@/services/authApi';
 import { useSession } from '@/session/SessionProvider';
-import type { OtpChannel, RecoveryEntry, RecoveryStep } from '@/types/auth';
+import type { RecoveryStep } from '@/types/auth';
 import { OtpStep } from '../shared/OtpStep';
 import { useFlowStep } from '../useFlowStep';
 import { CantGetCodeStep, NewNumberStep, OverviewStep } from './IntroSteps';
 import { BackInStep, DecisionStep, MoreProofStep, NotApprovedStep, ReviewStep } from './OutcomeSteps';
 import { ProofStep } from './ProofStep';
+import { EMPTY_DRAFT, missingRequirement, type RecoveryDraft } from './recoveryRules';
 import { RECOVERY_DRAFT_KEY } from './startRecovery';
 
 /** Address of each step: /recovery/lost-number, /recovery/proof, … */
@@ -52,33 +47,6 @@ const PROGRESS_INDEX: Partial<Record<RecoveryStep, number>> = {
 /** How often to ask the backend about a case under review (real API only). */
 const STATUS_POLL_MS = 30_000;
 
-interface RecoveryDraft {
-  /** Set by prepareRecovery() before navigating here. */
-  entry: RecoveryEntry | null;
-  newPhoneInput: string;
-  newPhone: string;
-  recoveryCase: RecoveryCase | null;
-  moreProofRequest: Extract<RecoveryStatus, { status: 'needs-more' }> | null;
-  notApprovedReason: string;
-  otpSession: { channel: OtpChannel; resendAt: number } | null;
-  result: RecoveryResult | null;
-  /** Where Back goes from screens reachable from more than one place. */
-  proofBackTo: RecoveryStep;
-  decisionBackTo: RecoveryStep;
-}
-
-const EMPTY_DRAFT: RecoveryDraft = {
-  entry: null,
-  newPhoneInput: '',
-  newPhone: '',
-  recoveryCase: null,
-  moreProofRequest: null,
-  notApprovedReason: '',
-  otpSession: null,
-  result: null,
-  proofBackTo: 'new-number',
-  decisionBackTo: 'back-in',
-};
 
 export function RecoveryFlow() {
   const navigate = useNavigate();
@@ -306,29 +274,4 @@ export function RecoveryFlow() {
       </div>
     </AuthLayout>
   );
-}
-
-/** The step to send the user to if `step` is missing data, or null if it can be shown. */
-function missingRequirement(step: RecoveryStep, draft: RecoveryDraft): RecoveryStep | null {
-  const hasCase = Boolean(draft.recoveryCase);
-  // Recovery finished: every earlier step now leads to "You are back in".
-  if (draft.result && step !== 'back-in' && step !== 'decision-log') return 'back-in';
-  switch (step) {
-    case 'proof':
-      return draft.newPhone ? null : 'new-number';
-    case 'under-review':
-      return hasCase ? null : 'overview';
-    case 'more-proof':
-      return hasCase && draft.moreProofRequest ? null : hasCase ? 'under-review' : 'overview';
-    case 'confirm-otp':
-      return hasCase && draft.otpSession ? null : hasCase ? 'under-review' : 'overview';
-    case 'back-in':
-      return draft.result ? null : 'overview';
-    case 'decision-log':
-      return hasCase ? null : 'overview';
-    case 'not-approved':
-      return hasCase && draft.notApprovedReason ? null : 'overview';
-    default:
-      return null;
-  }
 }
