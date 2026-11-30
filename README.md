@@ -112,7 +112,7 @@ Exact shapes for everything are in [authTypes.ts](src/services/authTypes.ts) and
 
 ### Still to agree
 
-- [ ] Error body. I'm expecting `{ error: { code, message, details? } }` and mapping `PHONE_ALREADY_REGISTERED`, `PHONE_NOT_FOUND`, `OTP_DELIVERY_FAILED`. Anything else shows a generic "something went wrong on our side".
+- [ ] Error body. I'm expecting `{ error: { code, message, details? } }` and mapping `PHONE_ALREADY_REGISTERED`, `PHONE_NOT_FOUND`, `OTP_DELIVERY_FAILED`. Anything else shows a generic "something went wrong on our side". Staging currently returns the NestJS default (`{ statusCode, message, error }`) with no code field. Either add a `code` or tell me what to map from.
 - [ ] Bearer token in localStorage or an httpOnly cookie? Cookie is safer; either works on this side.
 - [ ] Base path. Is everything under `/api/v1`?
 - [ ] OTP resend cooldown. Using 60s; the design shows 0:45. (PM)
