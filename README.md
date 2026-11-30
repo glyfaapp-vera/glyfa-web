@@ -131,7 +131,7 @@ src/
   lib/         phone, time, device helpers
 ```
 
-Copy lives in [src/data/authCopy.ts](src/data/authCopy.ts) rather than inline in components, so it's easy to hand over for translation later.
+All the text shown on screen (titles, labels, error messages) is in [src/data/authCopy.ts](src/data/authCopy.ts) instead of being written inside each component. That makes it easy to edit wording or translate later.
 
 ## Deploying
 
