@@ -14,11 +14,7 @@ export interface PhotoState {
 
 const copy = recoveryCopy.proof;
 
-/**
- * File picking and uploading for proof photos. One hidden <input type="file"> is
- * shared by every row: `pick(id)` opens it for that row, then the chosen photo is
- * checked and uploaded straight away.
- */
+/** One hidden file input shared by all rows; `pick(id)` opens it and the photo uploads on select. */
 export function useProofPicker(initial: Partial<Record<PhotoItemId, PhotoState>> = {}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const targetRef = useRef<PhotoItemId | null>(null);
@@ -64,7 +60,7 @@ export function useProofPicker(initial: Partial<Record<PhotoItemId, PhotoState>>
     'aria-hidden': true,
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
-      // Reset so picking the same file again still fires onChange.
+      // reset so picking the same file again still fires onChange
       event.target.value = '';
       if (file) void handleFile(file);
     },

@@ -1,11 +1,10 @@
-// Recovery draft (kept in sessionStorage) and the rule for which steps can be shown.
-// Kept apart from the screens so it can be unit tested.
+// Recovery draft (sessionStorage) and step guard, kept out of the screens for testing
 
 import type { RecoveryCase, RecoveryResult, RecoveryStatus } from '@/services/authApi';
 import type { OtpChannel, RecoveryEntry, RecoveryStep } from '@/types/auth';
 
 export interface RecoveryDraft {
-  /** Set by prepareRecovery() before navigating here. */
+  /** set by prepareRecovery() */
   entry: RecoveryEntry | null;
   newPhoneInput: string;
   newPhone: string;
@@ -32,10 +31,10 @@ export const EMPTY_DRAFT: RecoveryDraft = {
   decisionBackTo: 'back-in',
 };
 
-/** The step to send the user to if `step` is missing data, or null if it can be shown. */
+/** redirect target if `step` is missing data, else null */
 export function missingRequirement(step: RecoveryStep, draft: RecoveryDraft): RecoveryStep | null {
   const hasCase = Boolean(draft.recoveryCase);
-  // Recovery finished: every earlier step now leads to "You are back in".
+  // finished: every earlier step redirects to "You are back in"
   if (draft.result && step !== 'back-in' && step !== 'decision-log') return 'back-in';
   switch (step) {
     case 'proof':

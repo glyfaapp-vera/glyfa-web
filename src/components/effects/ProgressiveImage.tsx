@@ -5,32 +5,28 @@ import { cloudinaryPlaceholder } from '@/lib/cloudinary';
 interface ProgressiveImageProps {
   src: string;
   alt: string;
-  /** Classes for the wrapper; it fills its positioned parent by default. */
+  /** wrapper, fills its positioned parent by default */
   className?: string;
-  /** e.g. "object-top" to choose which part of the image stays in view. */
+  /** applied to both imgs, e.g. "object-top" */
   imageClassName?: string;
   priority?: boolean;
   onLoad?: () => void;
 }
 
-/**
- * Image that develops from a blur: a tiny blurred version shows straight away, then the
- * full image fades in over it and sharpens. The placeholder comes from Cloudinary, so
- * it costs a few hundred bytes. Non-Cloudinary images just fade in.
- */
+// Blur-up image. Placeholder is a tiny Cloudinary variant, other URLs just fade in
 export function ProgressiveImage({ src, alt, className, imageClassName, priority = false, onLoad }: ProgressiveImageProps) {
   const placeholder = cloudinaryPlaceholder(src);
   const [loaded, setLoaded] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
 
-  // A cached image can finish loading before React attaches onLoad.
+  // cached images can finish before React attaches onLoad
   useEffect(() => {
     const image = imageRef.current;
     if (image?.complete && image.naturalWidth > 0) {
       setLoaded(true);
       onLoad?.();
     }
-    // Only when the source changes.
+    // only re-check when src changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 

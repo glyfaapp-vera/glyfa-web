@@ -5,18 +5,14 @@ import { cn } from '@/lib/cn';
 export interface GooeySelectProps {
   label: string;
   options: readonly string[];
-  /** Text in the field: what was typed, or the picked option. */
+  /** field text, typed or picked */
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   helperText?: string;
   hasError?: boolean;
-  /** Shown in the menu when typing matches nothing. */
   emptyText?: string;
-  /**
-   * How far the goo blends, as the blur radius of the SVG filter. Higher = thicker,
-   * stickier drips; lower = tighter shapes. 6–12 looks best.
-   */
+  /** goo filter blur radius, higher = stickier. 6-12 looks right */
   viscosity?: number;
   autoFocus?: boolean;
   className?: string;
@@ -25,12 +21,11 @@ export interface GooeySelectProps {
 type MenuState = 'closed' | 'open' | 'closing';
 
 export const GOO_CLOSE_MS = 340;
-/** Options appear once the goo menu has reached full width, so highlights never poke out. */
+/** wait for the menu to reach full width or the highlights poke out */
 export const GOO_TEXT_DELAY_MS = 680;
-/** Gap between each option fading in. */
 export const GOO_OPTION_STAGGER_MS = 36;
 
-/** Options that start with the query first, then ones that contain it. */
+/** prefix matches first, then substring */
 function filterOptions(options: readonly string[], query: string) {
   const needle = query.trim().toLowerCase();
   if (!needle) return [...options];
@@ -41,14 +36,8 @@ function filterOptions(options: readonly string[], query: string) {
   return [...starts, ...contains];
 }
 
-/**
- * Type-to-filter dropdown whose menu drips out of the field with a liquid "goo" effect.
- *
- * How the goo works: the dark shapes (a capsule, the menu panel and two droplets) sit in
- * a background layer with an SVG filter that blurs them and then sharpens the alpha, so
- * nearby shapes melt together like liquid. The option text sits in a separate layer on
- * top, so it stays crisp. Follows the ARIA combobox pattern for keyboard and screen readers.
- */
+// Type-to-filter combobox (ARIA combobox pattern). Goo shapes are in their own filtered
+// layer (GooBackdrop) so the option text stays sharp
 export function GooeySelect({
   label,
   options,
@@ -69,7 +58,7 @@ export function GooeySelect({
   const filterId = `${id.replace(/:/g, '')}-goo`;
 
   const [menu, setMenu] = useState<MenuState>('closed');
-  // Filter text. Cleared after picking, so reopening shows every option.
+  // cleared after a pick so reopening shows everything
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
   const [menuHeight, setMenuHeight] = useState(0);
@@ -105,7 +94,7 @@ export function GooeySelect({
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
-  // Size the goo layer to the real menu so the droplets know where the bottom is.
+  // droplets need the real menu height
   useLayoutEffect(() => {
     const layer = textLayerRef.current;
     if (!layer || !isVisible) return;
@@ -114,7 +103,6 @@ export function GooeySelect({
     return () => observer.disconnect();
   }, [isVisible]);
 
-  // Keep the highlighted option in view while using the arrow keys.
   useEffect(() => {
     if (isOpen && activeIndex >= 0) optionRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
   }, [activeIndex, isOpen]);
@@ -134,7 +122,7 @@ export function GooeySelect({
       case 'Enter': {
         const option = filtered[activeIndex];
         if (isOpen && option) {
-          // Pick the option instead of submitting the form.
+          // don't submit the form
           event.preventDefault();
           pick(option);
         }
@@ -197,7 +185,7 @@ export function GooeySelect({
             hasError ? 'border-2 border-[#d92d20] pl-[13px] focus:border-[#d92d20] animate-shake' : 'border-[#1d2939]/60',
           )}
         />
-        {/* Chevron: mouse shortcut to open/close. Keyboard users use the arrow keys. */}
+        {/* mouse only, keyboard uses the arrows */}
         <button
           type="button"
           tabIndex={-1}
@@ -224,7 +212,6 @@ export function GooeySelect({
           >
             <GooBackdrop filterId={filterId} viscosity={viscosity} />
 
-            {/* Text layer: real options, crisp, on top of the goo. */}
             <div ref={textLayerRef} className="goo-text relative">
               <ul
                 id={listId}
@@ -249,9 +236,9 @@ export function GooeySelect({
                         }}
                         role="option"
                         aria-selected={selected}
-                        // Keep focus in the field so the menu doesn't close before the click lands.
+                        // keep focus in the input, otherwise blur closes the menu before the click
                         onMouseDown={(event) => event.preventDefault()}
-                        // Move, not enter: a menu opening under a resting pointer shouldn't steal the highlight.
+                        // mousemove not mouseenter, a menu opening under a still cursor shouldn't steal the highlight
                         onMouseMove={() => {
                           if (index !== activeIndex) setActiveIndex(index);
                         }}
@@ -296,16 +283,12 @@ export function GooeySelect({
 interface GooBackdropProps {
   filterId: string;
   viscosity?: number;
-  /** Where the capsule squeezes out, across the menu's width. Centre by default. */
+  /** CSS left for the capsule, centred by default */
   capsuleLeft?: string;
 }
 
-/**
- * The dark liquid shapes behind a goo menu: a capsule, the panel and two droplets,
- * blended by an SVG filter that blurs them and then sharpens the alpha, so nearby
- * shapes melt together. Purely decorative; the real options sit in a layer on top.
- * The parent sets `--goo-menu-h` so the droplets know where the bottom is.
- */
+// Decorative only. Blur + alpha threshold makes nearby shapes merge.
+// Parent has to set --goo-menu-h for the droplets
 export function GooBackdrop({ filterId, viscosity = 9, capsuleLeft = '50%' }: GooBackdropProps) {
   return (
     <>
@@ -313,7 +296,7 @@ export function GooBackdrop({ filterId, viscosity = 9, capsuleLeft = '50%' }: Go
         <defs>
           <filter id={filterId} x="-20%" y="-20%" width="140%" height="160%">
             <feGaussianBlur in="SourceGraphic" stdDeviation={viscosity} result="blur" />
-            {/* Push the blurred alpha to near on/off, so blurry overlaps become one liquid shape. */}
+            {/* threshold the blurred alpha so overlaps read as one blob */}
             <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo" />
             <feComposite in="SourceGraphic" in2="goo" operator="atop" />
           </filter>

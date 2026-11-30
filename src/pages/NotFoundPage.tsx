@@ -7,7 +7,6 @@ import { heroCopy, pageCopy } from '@/data/authCopy';
 
 const copy = pageCopy.notFound;
 
-/** Shown for any address that doesn't match a screen. */
 export function NotFoundPage() {
   const navigate = useNavigate();
   return (

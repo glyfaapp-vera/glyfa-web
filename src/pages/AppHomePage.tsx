@@ -10,7 +10,7 @@ import { useSession } from '@/session/SessionProvider';
 
 const copy = pageCopy.app;
 
-/** PLACEHOLDER for the dashboard (no design yet). Lets you check sign-in and sign-out. */
+// placeholder dashboard until there's a design, handy for testing sign-in/out
 export function AppHomePage() {
   const navigate = useNavigate();
   const { session, signOut } = useSession();

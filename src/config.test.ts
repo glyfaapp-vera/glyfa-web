@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// config.ts reads the environment once, when it loads, so each case loads it fresh.
+// config reads env at import time, so re-import per case
 async function loadConfig() {
   vi.resetModules();
   return import('./config');

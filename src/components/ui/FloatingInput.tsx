@@ -31,7 +31,7 @@ export function FloatingInput({
 
   const [isFocused, setIsFocused] = useState(false);
 
-  // Works for both controlled (value) and uncontrolled (defaultValue) usage.
+  // controlled or uncontrolled
   const isControlled = value !== undefined;
   const [typedHasValue, setTypedHasValue] = useState(
     () => String(defaultValue ?? '').length > 0,
@@ -74,7 +74,7 @@ export function FloatingInput({
               ? '-top-2.5 text-[12px] font-semibold'
               : cn(
                   'top-1/2 -translate-y-1/2 text-[15px] font-medium',
-                  // Keep red/disabled colours when the field is empty.
+                  // keep red/disabled colours when empty
                   !hasError && !disabled && 'text-[#5b6475]',
                 ),
           )}

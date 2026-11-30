@@ -15,13 +15,8 @@ export interface FeedbackModalProps {
   className?: string;
 }
 
-/**
- * Built on the native <dialog> element, which gives us focus trapping,
- * Escape-to-close, an inert background and top-layer rendering for free.
- *
- * To stop the page behind from scrolling, add this to index.css:
- *   html:has(dialog[open]) { overflow: hidden; }
- */
+// Native <dialog> so focus trap, Escape and inert background come for free.
+// Scroll lock needs `html:has(dialog[open]) { overflow: hidden; }` in index.css
 export function FeedbackModal({
   open,
   title,
@@ -35,8 +30,7 @@ export function FeedbackModal({
   className,
 }: FeedbackModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  // Tracks whether the current press started on the backdrop, so a drag that
-  // starts inside the content and ends on the backdrop doesn't close the modal.
+  // so dragging from the content out onto the backdrop doesn't close it
   const pressStartedOnBackdropRef = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
@@ -54,12 +48,12 @@ export function FeedbackModal({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
-        // Escape key: let the parent decide by flipping `open`.
+        // Escape: parent owns `open`
         event.preventDefault();
         onClose();
       }}
       onPointerDown={(event) => {
-        // The dialog has no padding, so a press targeting it directly is on the backdrop.
+        // dialog has no padding, so target === dialog means the backdrop
         pressStartedOnBackdropRef.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {

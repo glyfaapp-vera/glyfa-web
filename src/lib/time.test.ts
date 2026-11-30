@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatDateTime, formatRelative, formatTime } from './time';
 
-// Times show in the user's time zone; the test setup pins it to Africa/Lagos (UTC+1).
+// vitest config pins TZ to Africa/Lagos (UTC+1)
 const NOW = Date.parse('2026-11-27T12:00:00Z');
 const ago = (seconds: number) => new Date(NOW - seconds * 1000).toISOString();
 

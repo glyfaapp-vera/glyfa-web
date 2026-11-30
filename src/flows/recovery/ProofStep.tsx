@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { ListRow, Pill, PillButton } from '@/components/ui/ListRow';
 import { TextField } from '@/components/ui/TextField';
-import { commonCopy, recoveryCopy, signUpCopy } from '@/data/authCopy';
+import { recoveryCopy, signUpCopy } from '@/data/authCopy';
 import { checkNigerianPhone, formatPhoneForDisplay } from '@/lib/phone';
 import type { RecoverySubmission } from '@/services/authApi';
 import { useProofPicker, type PhotoItemId, type PhotoState } from './useProofPicker';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
 const copy = recoveryCopy.proof;
 
@@ -17,17 +18,17 @@ export interface ProofValues {
 }
 
 interface ProofStepProps {
-  /** Sends the proof for review. Should throw if it fails. */
+  /** should throw on failure */
   onSubmit: (values: ProofValues) => Promise<void>;
 }
 
-/** M-03.4 Add your proof: pick photos from the computer, plus an optional customer contact. */
+/** M-03.4 Add your proof */
 export function ProofStep({ onSubmit }: ProofStepProps) {
   const { photos, pick, inputProps } = useProofPicker();
   const [customerPhone, setCustomerPhone] = useState<string | null>(null);
   const [customerOpen, setCustomerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitFailed, setSubmitFailed] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState<string | null>(null);
 
   const addedCount =
     Object.values(photos).filter((photo) => photo?.status === 'added').length + (customerPhone ? 1 : 0);
@@ -37,7 +38,7 @@ export function ProofStep({ onSubmit }: ProofStepProps) {
   async function handleSubmit() {
     if (!canSubmit || isSubmitting) return;
     setIsSubmitting(true);
-    setSubmitFailed(false);
+    setSubmitFailed(null);
 
     const uploaded: ProofValues['photos'] = {};
     for (const [id, photo] of Object.entries(photos) as [PhotoItemId, PhotoState | undefined][]) {
@@ -46,8 +47,8 @@ export function ProofStep({ onSubmit }: ProofStepProps) {
 
     try {
       await onSubmit({ photos: uploaded, customerPhone: customerPhone ?? undefined });
-    } catch {
-      setSubmitFailed(true);
+    } catch (error) {
+      setSubmitFailed(requestErrorMessage(error));
       setIsSubmitting(false);
     }
   }
@@ -105,7 +106,7 @@ export function ProofStep({ onSubmit }: ProofStepProps) {
 
       {submitFailed && (
         <Callout tone="error" live className="mt-5">
-          {commonCopy.network}
+          {submitFailed}
         </Callout>
       )}
 

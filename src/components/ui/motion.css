@@ -1,7 +1,4 @@
-/*
- * Keyframes for the UI components and effects. Imported by those components directly.
- * Timings are deliberately unhurried: long, soft ease-outs read as calm and premium.
- */
+/* Keyframes for ui/ and effects/, imported by the components. Slow on purpose */
 
 @keyframes toast-in {
   from {
@@ -14,11 +11,8 @@
   }
 }
 
-/*
- * Skeleton shimmer: every piece paints the same gradient, fixed to the viewport, and
- * only its background position moves. Because the gradient is shared, one angled band
- * of light crosses all the pieces together and never the gaps between them.
- */
+/* Gradient is fixed to the viewport and shared by every piece, so one band of light
+ * crosses them all together and skips the gaps */
 @keyframes skeleton-sweep {
   from {
     background-position: 100vw 0;
@@ -54,18 +48,15 @@
   }
 }
 
-/* ------------------------------------------------------------------------ */
-/* Gooey select: the background layer (under the SVG goo filter) drips open. */
-/* ------------------------------------------------------------------------ */
+/* Goo menu. These shapes sit under the SVG filter */
 
-/* Capsule that squeezes out of the field first. */
+/* squeezes out of the field first */
 @keyframes goo-capsule-in {
   0% { transform: translateX(-50%) scale(0.2, 0.2); }
   45% { transform: translateX(-50%) scale(1.1, 1.25); }
   100% { transform: translateX(-50%) scale(1, 1); }
 }
 
-/* The menu oozes down from the capsule, overshoots a little, settles. */
 @keyframes goo-panel-in {
   0% { transform: scaleY(0.02) scaleX(0.28); border-radius: 999px; }
   35% { transform: scaleY(0.25) scaleX(0.55); border-radius: 40px; }
@@ -78,7 +69,7 @@
   100% { transform: scaleY(0.02) scaleX(0.3); border-radius: 999px; }
 }
 
-/* Droplets stretch past the bottom edge, then snap back into the menu. */
+/* past the bottom edge, then back into the menu */
 @keyframes goo-drop {
   0% { transform: translateY(0) scale(0.4); opacity: 0; }
   20% { opacity: 1; }
@@ -86,7 +77,6 @@
   100% { transform: translateY(calc(var(--goo-menu-h) - 18px)) scale(0.3); opacity: 0; }
 }
 
-/* Options (sharp text layer) fade in once the menu has mostly formed. */
 @keyframes goo-option-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -118,9 +108,6 @@
   .goo-drop { display: none; }
 }
 
-/* ------------------------------------------------------------------------ */
-/* Blur text: each word starts soft and resolves into focus.                */
-/* ------------------------------------------------------------------------ */
 @keyframes blur-word-in {
   0% { opacity: 0; filter: blur(12px); transform: translateY(-0.25em); }
   55% { opacity: 0.85; filter: blur(2px); transform: translateY(0.04em); }

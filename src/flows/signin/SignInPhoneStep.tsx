@@ -4,19 +4,20 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
-import { commonCopy, signInCopy, signUpCopy } from '@/data/authCopy';
+import { signInCopy, signUpCopy } from '@/data/authCopy';
 import { checkNigerianPhone } from '@/lib/phone';
 import { authApi, AuthApiError, type SendOtpResult } from '@/services/authApi';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
 const copy = signInCopy.phone;
-// Number-format errors are the same as in sign up.
+// same number-format errors as sign up
 const formatErrors = signUpCopy.phone.errors;
 
 interface SignInPhoneStepProps {
   initialValue: string;
   onCodeSent: (input: { phoneInput: string; e164: string; result: SendOtpResult }) => void;
   onCreateAccount: () => void;
-  /** "I changed my phone number" → recovery, with the number that wasn't found. */
+  /** "I changed my phone number" -> recovery, with the number that wasn't found */
   onChangedNumber: (e164: string) => void;
 }
 
@@ -55,7 +56,7 @@ export function SignInPhoneStep({
       } else if (error instanceof AuthApiError && error.code === 'send-failed') {
         setSendError(formatErrors.sendFailed);
       } else {
-        setSendError(commonCopy.network);
+        setSendError(requestErrorMessage(error));
       }
     } finally {
       setIsSending(false);

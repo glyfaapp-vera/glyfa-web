@@ -16,7 +16,7 @@ import { DevicesStep } from './DevicesStep';
 import { SignedInStep } from './SignedInStep';
 import { SignInPhoneStep } from './SignInPhoneStep';
 
-/** Address of each step. The first screen is /signin itself. */
+/** first screen is /signin itself */
 const SLUGS: Record<SignInStep, string> = {
   phone: '',
   otp: 'code',
@@ -33,8 +33,7 @@ export function SignInFlow() {
 
   if (step === null) return <NotFoundPage />;
 
-  // Already signed in: skip the phone and code screens. Straight after verifying a code,
-  // the summary is set too, so the code screen hands over to "Welcome back".
+  // signed in: skip phone/code. summary is also set right after verifying, which hands over to "Welcome back"
   if (session && step === 'phone') return <Navigate to="/app" replace />;
   if (session && step === 'otp') {
     return <Navigate to={draft.summary ? pathFor('signed-in') : '/app'} replace />;
@@ -47,11 +46,11 @@ export function SignInFlow() {
     const { session: newSession, summary } = await authApi.completeSignIn(verificationToken);
     setDraft((previous) => ({ ...previous, otpSession: null, summary }));
     startSession(newSession);
-    // Replace: Back from "Welcome back" shouldn't return to a used code.
+    // replace so Back from "Welcome back" skips the used code
     goTo('signed-in', { replace: true });
   }
 
-  // The design has no progress bar in sign in, only "‹ Back".
+  // no progress bar in sign in, just "‹ Back"
   const back: Record<SignInStep, (() => void) | undefined> = {
     phone: () => navigate('/signup/welcome'),
     otp: () => goTo('phone'),

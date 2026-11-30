@@ -1,16 +1,138 @@
-# React + Vite
+# glyfa web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend for glyfa. Right now it's the auth screens: sign up, sign in, "where you're signed in" and account recovery for when someone loses their number. Everything after sign-in (`/app`) is a placeholder until those screens are designed.
 
-Currently, two official plugins are available:
+React 19, TypeScript, Vite, Tailwind 4, React Router.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Running it
 
-## React Compiler
+Needs Node 20.19+ or 22.12+ (Vite 8).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```sh
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-## Expanding the ESLint configuration
+By default it runs against a mock API built into the app, so you don't need the backend to click through every screen.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Other scripts:
+
+```sh
+npm test        # vitest
+npm run lint
+npm run build   # output in dist/
+```
+
+## Env
+
+| Variable | What it does |
+| --- | --- |
+| `VITE_API_URL` | Backend base URL, no trailing slash |
+| `VITE_USE_MOCK_API` | `true` (default) uses the mock, `false` calls `VITE_API_URL` |
+
+## Testing with the mock
+
+The mock decides what happens based on the last 4 digits of the phone number:
+
+| Number ends in | What happens |
+| --- | --- |
+| `5678` | Has an account. Sign up says "already registered", sign in works |
+| `1111` | Has an account. WhatsApp fails so the code goes by SMS |
+| `0000` | WhatsApp and SMS both fail |
+| anything else | Sign up sends by WhatsApp, sign in says "number not found" |
+
+Codes: `1234` works, `0000` is expired, anything else is wrong. 5 wrong codes locks the number for 15 minutes.
+
+Recovery: put `fail` in a proof photo's filename to make the upload fail. The review outcome is picked with the "Dev only" buttons on the under-review screen.
+
+## For the backend
+
+All API calls go through one interface, `AuthApi` in [src/services/authTypes.ts](src/services/authTypes.ts). There are two versions of it. One is the mock. The other is [src/services/real/authReal.ts](src/services/real/authReal.ts) which makes the actual HTTP calls. Screens never call `fetch` directly, so when the real API differs from what's below, only `authReal.ts` should need to change.
+
+The paths and payloads below are what I've assumed. Change whatever doesn't fit and I'll update the client.
+
+**Codes**
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/auth/signup/otp` | `{ phone }` | `{ channel, resendAvailableAt }` |
+| POST | `/auth/signin/otp` | `{ phone }` | `{ channel, resendAvailableAt }` |
+| POST | `/auth/otp/resend` | `{ phone, channel }` | `{ channel, resendAvailableAt }` |
+| POST | `/auth/otp/verify` | `{ phone, code }` | see below |
+
+`channel` is `"whatsapp"` or `"sms"`, whichever the code actually went out on. Verify returns one of:
+
+```
+{ status: "verified", verificationToken }
+{ status: "wrong", attemptsRemaining }
+{ status: "locked", lockedUntil }
+{ status: "expired" }
+```
+
+**Accounts and sessions**
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/auth/signup` | `{ phone, fullName, displayName, businessName, trade, location, verificationToken, device }` | `{ token, user: { displayName } }` |
+| POST | `/auth/signin` | `{ verificationToken, device }` | `{ session, summary }` |
+| POST | `/auth/signout` | | 204 |
+| GET | `/auth/sessions` | | `DeviceSession[]` |
+| DELETE | `/auth/sessions/:id` | | 204 |
+| DELETE | `/auth/sessions/others` | | 204 |
+
+`device` is `{ type, os, browser, name }` worked out from the browser, used for the "where you're signed in" list. Please read the User-Agent on your side too rather than trusting it.
+
+**Recovery**
+
+None of these need a session, since the user can't sign in yet.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/recovery/uploads` | multipart `file` (max 10 MB) | `{ fileId }` |
+| POST | `/recovery` | `{ oldPhone, newPhone, photos, customerPhone? }` | `{ reference, submittedAt }` |
+| GET | `/recovery/:ref/status` | | `{ status, ... }` |
+| POST | `/recovery/:ref/proof` | `{ fileId }` | 204 |
+| DELETE | `/recovery/:ref` | | 204 |
+| POST | `/recovery/:ref/otp` | `{ phone }` | `{ channel, resendAvailableAt }` |
+| POST | `/recovery/:ref/complete` | `{ verificationToken, device }` | `{ session, result }` |
+| GET | `/recovery/:ref/decision` | | decision log (needs session) |
+
+While a case is under review the app polls `/status` every 30 seconds.
+
+Because these are open, `reference` needs to be long and random (not `REC-0001`). The endpoints should also be rate limited. Otherwise someone can guess references and check or cancel other people's cases.
+
+Exact shapes for everything are in [authTypes.ts](src/services/authTypes.ts) and [types/auth.ts](src/types/auth.ts). Phone numbers are E.164 (`+2348012345678`), dates are ISO 8601 strings.
+
+**Every request sends**
+
+- `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)
+- `Authorization: Bearer <token>` once signed in
+- cookies (`credentials: 'include'`), so cookie sessions work too
+
+### Still to agree
+
+- [ ] Error body. I'm expecting `{ error: { code, message, details? } }` and mapping `PHONE_ALREADY_REGISTERED`, `PHONE_NOT_FOUND`, `OTP_DELIVERY_FAILED`. Anything else shows a generic "something went wrong on our side". Staging currently returns the NestJS default (`{ statusCode, message, error }`) with no code field. Either add a `code` or tell me what to map from.
+- [ ] Bearer token in localStorage or an httpOnly cookie? Cookie is safer; either works on this side.
+- [ ] Base path. Is everything under `/api/v1`?
+- [ ] OTP resend cooldown. Using 60s; the design shows 0:45. (PM)
+- [ ] Trades list for "What do you do?" and the locations list (states only or LGAs too?). Both are hardcoded placeholders. Should they come from an endpoint?
+- [ ] Contact support. The button exists in recovery but there's no screen or address for it yet.
+
+## Where things are
+
+```
+src/
+  flows/       signup, signin, recovery: one folder per flow, one file per step
+  components/  ui/ (buttons, inputs, modals...), auth/ (layout, heading), effects/
+  services/    AuthApi interface, mock and real implementations, http client
+  session/     signed-in session storage
+  data/        copy and image URLs
+  lib/         phone, time, device helpers
+```
+
+Copy lives in [src/data/authCopy.ts](src/data/authCopy.ts) rather than inline in components, so it's easy to hand over for translation later.
+
+## Deploying
+
+It's a single-page app, so every path needs to serve `index.html`. [public/_redirects](public/_redirects) handles that on Netlify and Cloudflare Pages. Elsewhere you'll need the equivalent rewrite.

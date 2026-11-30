@@ -1,7 +1,6 @@
 import type { DeviceType } from '@/lib/device';
 import { cn } from '@/lib/cn';
 
-/** Small outline icon for a device type, in a rounded tile. */
 export function DeviceIcon({ type, className }: { type: DeviceType; className?: string }) {
   return (
     <span

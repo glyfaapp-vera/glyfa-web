@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthApiError, OTP_LOCK_MINUTES } from '../authTypes';
 import { mockAuthApi, mockControls } from './authMock';
 
-// The mock waits a little to feel like a network. Fake timers skip the waiting.
+// fake timers skip the mock's fake latency
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(Date.parse('2026-11-27T12:00:00Z'));
@@ -40,7 +40,7 @@ describe('sending codes (test numbers)', () => {
     const requestedAt = Date.now();
     const sent = await run(mockAuthApi.sendSignUpOtp('+2348033334444'));
     expect(sent.channel).toBe('whatsapp');
-    // 60s after the code went out (the mock's fake delay is 0.5s).
+    // 60s cooldown + 0.5s fake delay
     expect(sent.resendAvailableAt - requestedAt).toBe(60_500);
   });
 
@@ -84,10 +84,9 @@ describe('verifying codes', () => {
     const locked = await run(mockAuthApi.verifyOtp(phone, '9999'));
     expect(locked.status).toBe('locked');
 
-    // Even the right code is refused while locked.
+    // right code still refused while locked
     expect((await run(mockAuthApi.verifyOtp(phone, '1234'))).status).toBe('locked');
 
-    // After the lock ends, the user can try again.
     vi.advanceTimersByTime(OTP_LOCK_MINUTES * 60 * 1000);
     expect((await run(mockAuthApi.verifyOtp(phone, '1234'))).status).toBe('verified');
   });
@@ -147,7 +146,7 @@ describe('recovery', () => {
     mockControls.setNextRecoveryOutcome('needs-more');
     expect((await run(mockAuthApi.getRecoveryStatus('REC-4821'))).status).toBe('needs-more');
 
-    // Sending the requested photo puts the case back in review.
+    // resubmitting puts it back in review
     await run(mockAuthApi.resubmitProofPhoto('REC-4821', 'file_1'));
     expect((await run(mockAuthApi.getRecoveryStatus('REC-4821'))).status).toBe('in-review');
 

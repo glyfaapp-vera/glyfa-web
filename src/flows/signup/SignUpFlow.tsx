@@ -18,7 +18,6 @@ import { PhoneStep } from './PhoneStep';
 import { ReadyStep } from './ReadyStep';
 import { WelcomeStep } from './WelcomeStep';
 
-/** Address of each step: /signup/welcome, /signup/phone, … */
 const SLUGS: Record<SignUpStep, string> = {
   welcome: 'welcome',
   phone: 'phone',
@@ -28,7 +27,7 @@ const SLUGS: Record<SignUpStep, string> = {
   ready: 'ready',
 };
 
-/** Position of each step in the 5-dash progress bar. "ready" shows every dash filled. */
+/** 5-dash progress bar; ready fills all of them */
 const PROGRESS_INDEX: Record<SignUpStep, number> = {
   welcome: 0,
   phone: 1,
@@ -38,10 +37,7 @@ const PROGRESS_INDEX: Record<SignUpStep, number> = {
   ready: 4,
 };
 
-/**
- * Where "Back" goes from each step. Welcome and Ready have no back link in the design.
- * From "about" it returns to the phone step, because the code has already been used.
- */
+// welcome/ready have no back link; about goes back to phone since the code is used up
 const BACK_TO: Partial<Record<SignUpStep, SignUpStep>> = {
   phone: 'welcome',
   otp: 'phone',
@@ -63,11 +59,9 @@ export function SignUpFlow() {
 
   if (step === null) return <NotFoundPage />;
 
-  // Already signed in: no need to sign up again.
   if (session && (step === 'welcome' || step === 'phone')) return <Navigate to="/app" replace />;
 
-  // A step can't be shown without what earlier steps collected (e.g. after a refresh
-  // in a new tab, or a typed-in address). Send the user to the furthest step they can use.
+  // refresh / new tab / typed URL can land on a step without its data
   const fallback = missingRequirement(step, draft, Boolean(session));
   if (fallback) return <Navigate to={pathFor(fallback)} replace />;
 
@@ -111,7 +105,7 @@ export function SignUpFlow() {
             onResend={() => authApi.sendSignUpOtp(form.phone)}
             onVerified={(verificationToken) => {
               update({ verificationToken, otpSession: null });
-              // Replace: the code is used up, so Back from "about" shouldn't land on it.
+              // replace so Back from about skips the used code
               goTo('about', { replace: true });
             }}
             onChangeNumber={() => goTo('phone')}
@@ -159,7 +153,7 @@ export function SignUpFlow() {
         );
 
       default: {
-        // Errors at compile time if a new step is added to SignUpStep but not handled here.
+        // exhaustive check
         const unhandled: never = current;
         return unhandled;
       }
@@ -178,9 +172,3 @@ export function SignUpFlow() {
     </AuthLayout>
   );
 }
-
-/**
- * The step to send the user to if `step` can't be shown, or null if it can.
- * Steps already completed send the user forward (a used code, an account already
- * created); steps missing earlier answers send them back.
- */

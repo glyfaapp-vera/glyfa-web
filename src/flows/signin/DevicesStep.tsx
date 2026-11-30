@@ -6,10 +6,11 @@ import { DeviceIcon } from '@/components/ui/DeviceIcon';
 import { ListRow, Pill, PillButton } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
-import { commonCopy, signInCopy, toastCopy } from '@/data/authCopy';
+import { signInCopy, toastCopy } from '@/data/authCopy';
 import { formatRelative } from '@/lib/time';
 import { authApi } from '@/services/authApi';
 import type { DeviceSession } from '@/types/auth';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
 const copy = signInCopy.devices;
 
@@ -21,7 +22,7 @@ function describe(session: DeviceSession) {
   return parts.filter(Boolean).join(' · ');
 }
 
-/** "Where you are signed in": every active session, with a way to end the others. */
+/** "Where you are signed in": active sessions, can end the others */
 export function DevicesStep() {
   const toast = useToast();
   const [sessions, setSessions] = useState<DeviceSession[] | null>(null);
@@ -29,7 +30,7 @@ export function DevicesStep() {
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [signingOutAll, setSigningOutAll] = useState(false);
-  const [actionFailed, setActionFailed] = useState(false);
+  const [actionFailed, setActionFailed] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,13 +49,13 @@ export function DevicesStep() {
 
   async function handleSignOut(sessionId: string, deviceName: string) {
     setBusyId(sessionId);
-    setActionFailed(false);
+    setActionFailed(null);
     try {
       await authApi.signOutSession(sessionId);
       setSessions((previous) => previous?.filter((session) => session.id !== sessionId) ?? null);
       toast(toastCopy.deviceSignedOut(deviceName));
-    } catch {
-      setActionFailed(true);
+    } catch (error) {
+      setActionFailed(requestErrorMessage(error));
     } finally {
       setBusyId(null);
     }
@@ -62,13 +63,13 @@ export function DevicesStep() {
 
   async function handleSignOutAll() {
     setSigningOutAll(true);
-    setActionFailed(false);
+    setActionFailed(null);
     try {
       await authApi.signOutOtherSessions();
       setSessions((previous) => previous?.filter((session) => session.isCurrent) ?? null);
       toast(toastCopy.allDevicesSignedOut);
-    } catch {
-      setActionFailed(true);
+    } catch (error) {
+      setActionFailed(requestErrorMessage(error));
     } finally {
       setSigningOutAll(false);
     }
@@ -129,7 +130,7 @@ export function DevicesStep() {
 
           {actionFailed && (
             <Callout tone="error" live className="mt-5">
-              {commonCopy.network}
+              {actionFailed}
             </Callout>
           )}
 

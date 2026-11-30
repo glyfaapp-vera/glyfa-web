@@ -29,7 +29,8 @@ describe('real API: backend error codes become screen error codes', () => {
     ['PHONE_ALREADY_REGISTERED', 409, 'already-registered'],
     ['PHONE_NOT_FOUND', 404, 'not-found'],
     ['OTP_DELIVERY_FAILED', 502, 'send-failed'],
-    ['SOMETHING_NEW', 500, 'network'],
+    ['SOMETHING_NEW', 500, 'server'],
+    ['VALIDATION_FAILED', 400, 'server'],
   ])('%s → %s', async (code, status, expected) => {
     fetchMock.mockResolvedValue(jsonResponse(status, { error: { code, message: 'x' } }));
     expect(await errorCode(realAuthApi.sendSignUpOtp('+2348012345678'))).toBe(expected);

@@ -6,7 +6,7 @@ import { Callout } from '@/components/ui/Callout';
 import { ListRow, Pill } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
-import { commonCopy, recoveryCopy } from '@/data/authCopy';
+import { recoveryCopy } from '@/data/authCopy';
 import { formatDateTime, formatTime } from '@/lib/time';
 import {
   authApi,
@@ -17,17 +17,16 @@ import {
 } from '@/services/authApi';
 import { PhotoTrailing } from './ProofStep';
 import { useProofPicker } from './useProofPicker';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
-// ---------------------------------------------------------------------------
 // M-03.5 Under review
-// ---------------------------------------------------------------------------
 
 interface ReviewStepProps {
   recoveryCase: RecoveryCase;
   newPhoneDisplay: string;
   onAddMore: () => void;
   onCancel: () => void;
-  /** Mock API only: lets you jump to each review outcome. Not passed when using the real API. */
+  /** mock API only: buttons to jump to each review outcome */
   onMockOutcome?: (outcome: RecoveryStatus['status']) => void;
 }
 
@@ -90,13 +89,11 @@ export function ReviewStep({ recoveryCase, newPhoneDisplay, onAddMore, onCancel,
   );
 }
 
-// ---------------------------------------------------------------------------
 // M-03.6 Needs one more thing
-// ---------------------------------------------------------------------------
 
 interface MoreProofStepProps {
   request: Extract<RecoveryStatus, { status: 'needs-more' }>;
-  /** Sends the replacement photo. Should throw if it fails. */
+  /** should throw on failure */
   onSubmit: (fileId: string) => Promise<void>;
   onContactSupport: () => void;
 }
@@ -107,16 +104,16 @@ export function MoreProofStep({ request, onSubmit, onContactSupport }: MoreProof
   const { photos, pick, inputProps } = useProofPicker();
   const photo = photos[request.item];
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   async function handleSubmit() {
     if (!photo?.fileId || isSubmitting) return;
     setIsSubmitting(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await onSubmit(photo.fileId);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(requestErrorMessage(error));
       setIsSubmitting(false);
     }
   }
@@ -147,7 +144,7 @@ export function MoreProofStep({ request, onSubmit, onContactSupport }: MoreProof
 
       {failed && (
         <Callout tone="error" live className="mt-5">
-          {commonCopy.network}
+          {failed}
         </Callout>
       )}
 
@@ -167,9 +164,7 @@ export function MoreProofStep({ request, onSubmit, onContactSupport }: MoreProof
   );
 }
 
-// ---------------------------------------------------------------------------
 // M-03.8 You are back in
-// ---------------------------------------------------------------------------
 
 interface BackInStepProps {
   result: RecoveryResult;
@@ -211,14 +206,12 @@ export function BackInStep({ result, newPhoneDisplay, onOpenBusiness, onSeeDecis
   );
 }
 
-// ---------------------------------------------------------------------------
 // M-03.9 How this was decided
-// ---------------------------------------------------------------------------
 
 export function DecisionStep({ reference }: { reference: string }) {
   const copy = recoveryCopy.decision;
   const [decision, setDecision] = useState<RecoveryDecision | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const { showSkeleton, showContent } = useSkeletonTiming(decision === null && !failed);
 
   useEffect(() => {
@@ -228,8 +221,8 @@ export function DecisionStep({ reference }: { reference: string }) {
       .then((result) => {
         if (!cancelled) setDecision(result);
       })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
+      .catch((error: unknown) => {
+        if (!cancelled) setFailed(requestErrorMessage(error));
       });
     return () => {
       cancelled = true;
@@ -242,7 +235,7 @@ export function DecisionStep({ reference }: { reference: string }) {
 
       {failed ? (
         <Callout tone="error" live>
-          {commonCopy.network}
+          {failed}
         </Callout>
       ) : showSkeleton ? (
         <ListRowsSkeleton rows={5} withPill={false} />
@@ -283,9 +276,7 @@ export function DecisionStep({ reference }: { reference: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // M-03.10 Not approved
-// ---------------------------------------------------------------------------
 
 interface NotApprovedStepProps {
   reason: string;

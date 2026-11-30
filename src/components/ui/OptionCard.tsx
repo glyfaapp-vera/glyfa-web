@@ -25,7 +25,7 @@ export function OptionCard({
   return (
     <button
       type="button"
-      // Toggle-button semantics: honest without needing a radiogroup + arrow keys.
+      // aria-pressed rather than a radiogroup, so no arrow-key handling needed
       aria-pressed={selected}
       disabled={disabled}
       onClick={onSelect}

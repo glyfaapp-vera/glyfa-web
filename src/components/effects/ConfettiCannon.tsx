@@ -1,37 +1,33 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 
-// Hand-rolled canvas confetti: paper ribbons burst out in an arc, slow down under air
-// drag to a terminal velocity, fall under gravity, and flutter as they turn on two
-// axes. The animation loop only runs while pieces are still on screen.
-// With reduced motion turned on it fires nothing, so always pair it with a visible
-// success message.
+// Canvas confetti. Fires nothing under reduced motion, so always pair it with a
+// visible success message
 
 export interface FireOptions {
-  /** Launch point in page pixels. Defaults to bottom-centre. */
+  /** page px, bottom-centre by default */
   x?: number;
   y?: number;
-  /** Direction in degrees: -90 is straight up, 0 is right. */
+  /** degrees, -90 is straight up */
   angle?: number;
-  /** How wide the burst fans out, in degrees. */
+  /** degrees */
   spread?: number;
   count?: number;
-  /** Launch speed in px/second. */
+  /** px/s */
   velocity?: number;
 }
 
 export interface ConfettiApi {
   fire: (options?: FireOptions) => void;
-  /** Two cannons from the bottom corners, aimed up and inward. */
+  /** two cannons from the bottom corners */
   celebrate: () => void;
 }
 
 export interface ConfettiCannonProps {
-  /** Run celebrate() once when the component appears. */
+  /** celebrate() once on mount */
   fireOnMount?: boolean;
-  /** Optional handle to fire it yourself: apiRef.current?.fire({...}). */
   apiRef?: Ref<ConfettiApi>;
   colors?: string[];
-  /** Downward pull in px/s². */
+  /** px/s² */
   gravity?: number;
 }
 
@@ -43,16 +39,14 @@ interface Piece {
   width: number;
   height: number;
   color: string;
-  /** Spin around the facing axis. */
   rotation: number;
   spin: number;
-  /** Flip around the long axis: drives the "paper turning" squash. */
+  /** long-axis flip, drives the squash */
   flip: number;
   flipSpeed: number;
-  /** Side-to-side sway while falling. */
   sway: number;
   swaySpeed: number;
-  /** Each ribbon has its own top falling speed, so they spread out. */
+  /** per-piece terminal velocity so they spread out */
   terminal: number;
   age: number;
 }
@@ -60,10 +54,7 @@ interface Piece {
 const DEFAULT_COLORS = ['#eeff00', '#67e8f9', '#0e7c86', '#0b0f19', '#ffffff', '#f97066', '#a6f4c5'];
 const DRAG = 1.9; // per second
 const MAX_AGE = 7; // simulated seconds, safety cap
-/**
- * Plays the whole simulation slower than real time, like a gentle slow-motion shot.
- * 1 = real speed. Lower = floatier. Keeps the same arc and spread at any value.
- */
+// < 1 is slow motion. Doesn't change the arc or spread
 const TIME_SCALE = 0.62;
 
 const random = (min: number, max: number) => min + Math.random() * (max - min);
@@ -96,7 +87,7 @@ export function ConfettiCannon({
     const context = canvas?.getContext('2d');
     if (!canvas || !context) return;
 
-    // Clamp the step so a backgrounded tab doesn't make pieces teleport.
+    // clamp so a background tab doesn't teleport pieces
     const dt = Math.min((now - lastTime.current) / 1000, 1 / 30) * TIME_SCALE;
     lastTime.current = now;
     const width = window.innerWidth;
@@ -108,7 +99,7 @@ export function ConfettiCannon({
     for (const piece of pieces.current) {
       piece.age += dt;
 
-      // Air drag slows both directions; gravity pulls down until terminal velocity.
+      // drag on both axes, gravity capped at terminal
       const dragFactor = Math.exp(-DRAG * dt);
       piece.vx *= dragFactor;
       piece.vy = Math.min(piece.vy * dragFactor + gravity * dt, piece.terminal);
@@ -117,7 +108,7 @@ export function ConfettiCannon({
       piece.flip += piece.flipSpeed * dt;
       piece.rotation += piece.spin * dt;
 
-      // Flutter: sway grows as the ribbon slows, like paper catching the air.
+      // more sway as it slows down
       const flutter = Math.sin(piece.sway) * 45 * (1 - Math.min(Math.abs(piece.vy) / 900, 1) * 0.6);
       piece.x += (piece.vx + flutter) * dt;
       piece.y += piece.vy * dt;
@@ -125,7 +116,7 @@ export function ConfettiCannon({
       if (piece.y > height + 40 || piece.age > MAX_AGE) continue;
       alive.push(piece);
 
-      // Two-axis turn: squash the ribbon by the flip angle, darken its back side.
+      // squash by flip angle, darken the back side
       const squash = Math.cos(piece.flip);
       context.save();
       context.translate(piece.x, piece.y);
@@ -197,7 +188,7 @@ export function ConfettiCannon({
   useEffect(() => {
     resize();
     window.addEventListener('resize', resize);
-    // Small delay so the screen it celebrates has appeared first.
+    // let the screen appear first
     const timer = fireOnMount ? window.setTimeout(celebrate, 450) : undefined;
     return () => {
       window.removeEventListener('resize', resize);
@@ -206,7 +197,7 @@ export function ConfettiCannon({
       frame.current = null;
       pieces.current = [];
     };
-    // Mount-only: fire/celebrate read refs, not props that change.
+    // mount only, fire/celebrate just read refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

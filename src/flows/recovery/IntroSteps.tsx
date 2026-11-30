@@ -6,14 +6,13 @@ import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
 import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { useToast } from '@/components/ui/Toast';
-import { commonCopy, recoveryCopy, signUpCopy, toastCopy } from '@/data/authCopy';
+import { recoveryCopy, signUpCopy, toastCopy } from '@/data/authCopy';
 import { checkNigerianPhone, maskPhone } from '@/lib/phone';
 import { authApi } from '@/services/authApi';
 import type { OtpChannel } from '@/types/auth';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
-// ---------------------------------------------------------------------------
 // M-03.1 Can't get the code?
-// ---------------------------------------------------------------------------
 
 interface CantGetCodeStepProps {
   phone: string;
@@ -26,17 +25,17 @@ export function CantGetCodeStep({ phone, onCodeResent, onLostNumber }: CantGetCo
   const copy = recoveryCopy.cantGetCode;
   const toast = useToast();
   const [sending, setSending] = useState<OtpChannel | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   async function resend(channel: OtpChannel) {
     setSending(channel);
-    setFailed(false);
+    setFailed(null);
     try {
       const result = await authApi.resendOtpByChannel(phone, channel);
       toast(toastCopy.codeResent(result.channel));
       onCodeResent(channel);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(requestErrorMessage(error));
       setSending(null);
     }
   }
@@ -71,16 +70,14 @@ export function CantGetCodeStep({ phone, onCodeResent, onLostNumber }: CantGetCo
 
       {failed && (
         <Callout tone="error" live className="mt-5">
-          {commonCopy.network}
+          {failed}
         </Callout>
       )}
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
 // M-03.2 Lost your number?
-// ---------------------------------------------------------------------------
 
 export function OverviewStep({ onStart, onGoBack }: { onStart: () => void; onGoBack: () => void }) {
   const copy = recoveryCopy.overview;
@@ -107,9 +104,7 @@ export function OverviewStep({ onStart, onGoBack }: { onStart: () => void; onGoB
   );
 }
 
-// ---------------------------------------------------------------------------
 // M-03.3 Your new number
-// ---------------------------------------------------------------------------
 
 interface NewNumberStepProps {
   oldPhone: string;
