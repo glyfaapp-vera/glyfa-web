@@ -1,14 +1,13 @@
-// Shapes and rules shared by the mock and real auth APIs.
-// Both implementations must satisfy `AuthApi`, so TypeScript flags any drift.
+// shared by mock and real, both implement AuthApi so tsc catches drift
 
 import type { DeviceSession, OtpChannel, SignUpFormData } from '@/types/auth';
 
-// Rules from the M-01 acceptance criteria and the designs.
+// from the M-01 acceptance criteria and the designs
 export const OTP_LENGTH = 4;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_LOCK_MINUTES = 15;
 export const OTP_EXPIRY_MINUTES = 10;
-/** Not specified anywhere; the design shows "Send again in 0:45". Confirm with the PM. */
+// TODO(pm): cooldown isn't specified anywhere (design shows "Send again in 0:45"), 60s is a guess
 export const OTP_RESEND_COOLDOWN_SECONDS = 60;
 export const PROOF_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -18,9 +17,12 @@ export type AuthErrorCode =
   | 'send-failed'
   | 'unauthorized'
   | 'timeout'
-  | 'network';
+  /** no response at all (offline, DNS, CORS) */
+  | 'network'
+  /** any other 4xx/5xx */
+  | 'server';
 
-/** The one error type screens need to understand. HTTP details are mapped to a `code`. */
+/** the only error screens deal with, HTTP details get mapped to `code` */
 export class AuthApiError extends Error {
   readonly code: AuthErrorCode;
 
@@ -31,21 +33,21 @@ export class AuthApiError extends Error {
   }
 }
 
-/** A signed-in user. `token` is whatever the backend uses to identify the session. */
+/** token: whatever the backend uses to identify the session */
 export interface AuthSession {
   token: string;
   user: { displayName: string };
 }
 
 export interface SendOtpResult {
-  /** The channel the code was actually delivered on (SMS after a WhatsApp failure). */
+  /** channel actually used (SMS if WhatsApp failed) */
   channel: OtpChannel;
-  /** Earliest time (ms since epoch) the user may ask for another code. */
+  /** ms since epoch */
   resendAvailableAt: number;
 }
 
 export type VerifyOtpResult =
-  /** `verificationToken` proves the number was confirmed; pass it to the next call. */
+  /** pass verificationToken on to the next call */
   | { status: 'verified'; verificationToken: string }
   | { status: 'wrong'; attemptsRemaining: number }
   | { status: 'locked'; lockedUntil: number }
@@ -53,16 +55,16 @@ export type VerifyOtpResult =
 
 export interface SignInSummary {
   displayName: string;
-  /** The sign-in before this one, or null if this is the first. */
+  /** null on first sign-in */
   previousSignIn: { at: string; deviceName: string } | null;
 }
 
 export interface RecoverySubmission {
   oldPhone: string;
   newPhone: string;
-  /** Uploaded proof photo ids, keyed by proof item. */
+  /** uploaded file ids by proof item */
   photos: Partial<Record<'id-photo' | 'selfie-id' | 'workplace', string>>;
-  /** E.164 number of a customer who can vouch for the owner. */
+  /** E.164, a customer who can vouch for the owner */
   customerPhone?: string;
 }
 
@@ -88,19 +90,19 @@ export interface RecoveryDecision {
   proofReviewed: string;
   reviewer: string;
   why: string;
-  /** Only for approved cases. */
+  /** approved only */
   devicesSignedOut?: { count: number; at: string };
 }
 
 export interface AuthApi {
-  // Codes
+  // codes
   sendSignUpOtp(phone: string): Promise<SendOtpResult>;
   sendSignInOtp(phone: string): Promise<SendOtpResult>;
-  /** "Try WhatsApp again" / "Text me the code". */
+  /** "Try WhatsApp again" / "Text me the code" */
   resendOtpByChannel(phone: string, channel: OtpChannel): Promise<SendOtpResult>;
   verifyOtp(phone: string, code: string): Promise<VerifyOtpResult>;
 
-  // Accounts and sessions
+  // accounts and sessions
   createAccount(form: SignUpFormData, verificationToken: string): Promise<AuthSession>;
   completeSignIn(verificationToken: string): Promise<{ session: AuthSession; summary: SignInSummary }>;
   signOut(): Promise<void>;
@@ -108,7 +110,7 @@ export interface AuthApi {
   signOutSession(sessionId: string): Promise<void>;
   signOutOtherSessions(): Promise<void>;
 
-  // Recovery
+  // recovery
   uploadProofPhoto(file: File): Promise<{ fileId: string }>;
   submitRecovery(submission: RecoverySubmission): Promise<RecoveryCase>;
   getRecoveryStatus(reference: string): Promise<RecoveryStatus>;

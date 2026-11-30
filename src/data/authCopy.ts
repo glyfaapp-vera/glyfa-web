@@ -1,14 +1,13 @@
-// Text for the desktop auth screens, taken from the Figma designs.
-// Merge into data/copy.ts if you'd rather keep all copy in one file.
+// auth screen copy, from the Figma designs
 
 export const heroCopy = {
-  /** Sign up and sign in */
+  // sign up + sign in
   main: {
     title: 'Keep proof of your work',
     description:
       'Run your business on glyfa. Customers confirm each job, and you decide who sees your record.',
   },
-  /** Recovery */
+  // recovery
   recovery: {
     title: 'Your records stay yours',
     description:
@@ -16,12 +15,13 @@ export const heroCopy = {
   },
 } as const;
 
-/** Shared by every auth screen. */
 export const commonCopy = {
   network: 'Something went wrong. Check your connection and try again.',
+  timeout: 'This is taking too long. Check your connection and try again.',
+  server: 'Something went wrong on our side. Please try again in a moment.',
 } as const;
 
-/** "Enter the code" screen, shared by sign up, sign in and recovery. */
+// shared by sign up, sign in and recovery
 export const otpCopy = {
   title: 'Enter the code',
   description: (phone: string) => `We sent a 4-digit code to ${phone}.`,
@@ -78,7 +78,7 @@ export const signUpCopy = {
     footnote: 'We send the code on WhatsApp first. If it does not arrive, we text it.',
     errors: {
       tooShort: 'That looks too short. Nigerian numbers have 11 digits, like 0801 234 5678.',
-      // Not in the design; covers numbers with the right length but a wrong prefix.
+      // not in the design: right length, wrong prefix
       invalid: 'That does not look like a Nigerian mobile number. Check it and try again.',
       sendFailed: 'We could not send a code by WhatsApp or text. Check the number and try again.',
     },
@@ -96,7 +96,7 @@ export const signUpCopy = {
     fullName: { label: 'Your full name', helper: 'Use the name on your ID. We check it later.' },
     displayName: { label: 'Name customers see', helper: 'Shown on your booking link.' },
     submit: 'Continue',
-    // Not in the design.
+    // not in the design
     errors: {
       fullName: 'Enter your full name.',
       displayName: 'Enter the name customers will see.',
@@ -117,7 +117,7 @@ export const signUpCopy = {
       privacy: 'Privacy Notice',
       after: '. Your records stay yours.',
     },
-    // Not in the design.
+    // not in the design
     errors: {
       businessName: 'Enter your business name.',
       trade: 'Pick the closest match from the list.',
@@ -183,7 +183,7 @@ export const signInCopy = {
     signOut: 'Sign out',
     signOutAll: 'Sign out of all other devices',
     footnote: 'Signing out never deletes your records.',
-    // Not in the design.
+    // not in the design
     loadFailed: 'We could not load your devices. Check your connection and try again.',
     retry: 'Try again',
   },
@@ -223,7 +223,7 @@ export const recoveryCopy = {
     newLabel: 'New number',
     placeholder: '0800 000 0000',
     submit: 'Continue',
-    // Not in the design.
+    // not in the design
     sameAsOld: 'This is the number you lost. Enter a number you can use now.',
   },
 
@@ -241,7 +241,7 @@ export const recoveryCopy = {
     uploading: 'Adding…',
     retry: 'Try again',
     submit: 'Send for review',
-    // Not in the design.
+    // not in the design
     customerLabel: "Customer's phone number",
     customerSave: 'Save',
     customerCancel: 'Cancel',
@@ -321,7 +321,7 @@ export const recoveryCopy = {
   },
 } as const;
 
-/** Pages outside the auth flows. No designs yet: wording is a placeholder. */
+// no designs yet, placeholder wording
 export const pageCopy = {
   notFound: {
     title: 'We could not find that page',
@@ -350,7 +350,6 @@ export const pageCopy = {
   },
 } as const;
 
-/** Short pop-up messages. */
 export const toastCopy = {
   codeResent: (channel: 'whatsapp' | 'sms') => ({
     title: channel === 'sms' ? 'New code sent by text' : 'New code sent on WhatsApp',
@@ -364,10 +363,7 @@ export const toastCopy = {
   sessionExpired: { title: 'Your session ended', description: 'Sign in again to carry on.' },
 } as const;
 
-/**
- * PLACEHOLDER list for "What do you do?". Replace with the real list from the PM,
- * or load it from the backend once there is an endpoint for it.
- */
+// TODO(pm): placeholder list for "What do you do?". need the real one, or an endpoint for it
 export const TRADES = [
   'Barber',
   'Carpenter',
@@ -386,10 +382,7 @@ export const TRADES = [
   'Tailor',
 ] as const;
 
-/**
- * Placeholder list for "Where do you work?": the 36 states and the FCT.
- * Confirm with the backend whether it wants states, LGAs or towns, and the exact values.
- */
+// TODO(backend): placeholder (36 states + FCT). states, LGAs or towns? and the exact values
 export const LOCATIONS = [
   'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue',
   'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo',

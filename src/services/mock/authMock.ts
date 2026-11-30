@@ -1,15 +1,14 @@
-// MOCK auth API: fake data with realistic delays, so every screen works before the
-// backend exists. Switch to the real API with VITE_USE_MOCK_API=false.
+// fake backend with delays. off with VITE_USE_MOCK_API=false
 //
-// Test numbers (last 4 digits):
-//   …5678  has an account ("already registered" in sign up; signs in normally)
-//   …1111  has an account, and WhatsApp fails so the code goes by SMS
+// test numbers (last 4 digits):
+//   …5678  has an account ("already registered" on sign up, signs in fine)
+//   …1111  has an account, WhatsApp fails so the code goes by SMS
 //   …0000  WhatsApp and SMS both fail
-//   anything else: sign up sends by WhatsApp; sign in says "number not found"
+//   other  sign up sends by WhatsApp, sign in says "number not found"
 //
-// Test codes: 1234 correct · 0000 expired · anything else wrong (5 wrong = 15 min lock)
-// Proof photos: a file with "fail" in its name simulates a failed upload.
-// Recovery review: pick the outcome with the "Dev only" buttons (mockControls).
+// codes: 1234 ok, 0000 expired, anything else wrong (5 wrong = 15 min lock)
+// proof photos: "fail" in the filename fails the upload
+// recovery outcome: "Dev only" buttons (mockControls)
 
 import { detectDevice } from '@/lib/device';
 import type { DeviceSession } from '@/types/auth';
@@ -25,7 +24,6 @@ import {
   type SendOtpResult,
 } from '../authTypes';
 
-/** Fake network delay. Kept short so testing feels quick. */
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
@@ -42,7 +40,7 @@ const fakeSession = (displayName: string): AuthSession => ({
 
 const attempts = new Map<string, { wrongTries: number; lockedUntil: number | null }>();
 
-// The current session uses the device you're actually testing on.
+// current session = whatever device you're testing on
 const thisDevice = detectDevice();
 
 let sessions: DeviceSession[] = [
@@ -61,7 +59,7 @@ let sessions: DeviceSession[] = [
 
 let nextRecoveryOutcome: RecoveryStatus['status'] = 'in-review';
 
-/** Mock only: lets the "Dev only" buttons choose what the review returns next. */
+// backs the "Dev only" buttons
 export const mockControls = {
   setNextRecoveryOutcome(outcome: RecoveryStatus['status']) {
     nextRecoveryOutcome = outcome;

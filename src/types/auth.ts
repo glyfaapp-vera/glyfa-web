@@ -1,6 +1,4 @@
-// UI / flow state types for the auth screens.
-// API request/response types will live separately (e.g. types/api.ts)
-// once the backend contract is agreed.
+// UI and flow state for the auth screens
 
 export type FlowName = 'signup' | 'signin' | 'recovery';
 
@@ -30,10 +28,7 @@ export type RecoveryStep =
   | 'decision-log'
   | 'not-approved';
 
-/**
- * The active flow and its current step, tied together so impossible
- * combinations (e.g. signin + 'business') can't be represented.
- */
+// flow and step paired so combos like signin + 'business' can't exist
 export type FlowState =
   | { flow: 'signup'; step: SignUpStep }
   | { flow: 'signin'; step: SignInStep }
@@ -41,48 +36,44 @@ export type FlowState =
 
 export type OtpChannel = 'whatsapp' | 'sms';
 
-/** How a flow hands over to recovery: the number in trouble, and which recovery screen to open. */
+/** handoff from sign up / sign in into recovery */
 export interface RecoveryEntry {
-  /** E.164 number the user can't get codes on. */
+  /** E.164, the number the user can't get codes on */
   phone: string;
   startAt: 'cant-get-code' | 'overview';
-  /** Address of the code screen to return to ("Back", "Try WhatsApp again"). */
+  /** code screen path for "Back" / "Try WhatsApp again" */
   returnTo: string;
 }
 
-/**
- * 'send-failed' covers the code never being delivered (provider/network error),
- * which is different from the user entering a wrong code.
- */
+// send-failed = code never delivered (provider/network), not a wrong code
 export type OtpErrorState = 'none' | 'wrong' | 'locked' | 'expired' | 'send-failed';
 
 export interface SignUpFormData {
-  /** E.164 format, e.g. +2348012345678 */
+  /** E.164, e.g. +2348012345678 */
   phone: string;
   fullName: string;
   displayName: string;
   businessName: string;
-  /** Called "trade" in GBO-15. Free text for now; may become a list later. */
+  /** "trade" in GBO-15. free text for now, may become a list */
   trade: string;
   location: string;
 }
 
 export interface DeviceSession {
   id: string;
-  /** Friendly name, e.g. "iPhone", "Samsung Galaxy A14", "Chrome on Windows" */
+  /** e.g. "iPhone", "Chrome on Windows" */
   deviceName: string;
-  /** Picks the icon. Laptops and desktops are both "computer" (browsers can't tell them apart). */
+  /** laptops and desktops are both "computer", browsers can't tell them apart */
   deviceType: 'phone' | 'tablet' | 'computer';
-  /** null when the server can't resolve a location */
+  /** null if the server can't resolve it */
   location: string | null;
-  /** ISO 8601 timestamp from the server; format it in the UI */
+  /** ISO 8601 */
   lastActiveAt: string;
   isCurrent: boolean;
 }
 
 export type ProofItemId = 'id-photo' | 'selfie-id' | 'workplace' | 'customer';
 
-/** Static content for a proof item. The list itself belongs in data/copy.ts. */
 export interface ProofItemDefinition {
   id: ProofItemId;
   title: string;
@@ -91,13 +82,10 @@ export interface ProofItemDefinition {
 
 export type ProofStatus = 'empty' | 'uploading' | 'added' | 'failed';
 
-/** Per-item upload status, kept in component state separately from the static content. */
+// per-item upload status, lives in component state
 export type ProofState = Record<ProofItemId, ProofStatus>;
 
-/**
- * Closed state carries no data, so you never need placeholder titles.
- * Field names match FeedbackModal's props (description, primaryLabel).
- */
+// closed carries no data. field names match FeedbackModal's props
 export type FeedbackState =
   | { open: false }
   | {

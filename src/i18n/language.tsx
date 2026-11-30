@@ -4,14 +4,13 @@ export type LanguageCode = 'en' | 'ig' | 'yo' | 'ha';
 
 export interface Language {
   code: LanguageCode;
-  /** Short label on the picker button, e.g. "EN". */
+  /** picker button label */
   short: string;
-  /** Name in the language itself, shown in the menu. */
+  /** native name, shown in the menu */
   name: string;
   /**
-   * Whether translations exist yet. Languages without them show "Soon" in the menu and
-   * can't be picked, so nobody chooses Hausa and still sees English. Set to true once
-   * that language's copy is added.
+   * false = shows "Soon" and can't be picked, so nobody chooses Hausa and gets English.
+   * Flip once the copy exists.
    */
   available: boolean;
 }
@@ -31,7 +30,7 @@ function readSavedLanguage(): LanguageCode {
     const match = LANGUAGES.find((language) => language.code === saved && language.available);
     return match?.code ?? 'en';
   } catch {
-    // Storage can be blocked (private mode, some embedded browsers).
+    // can be blocked in private mode / some webviews
     return 'en';
   }
 }
@@ -47,12 +46,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [code, setCode] = useState<LanguageCode>(readSavedLanguage);
 
   useEffect(() => {
-    // Lets screen readers and the browser pronounce and hyphenate correctly.
+    // screen reader pronunciation + hyphenation
     document.documentElement.lang = code;
     try {
       window.localStorage.setItem(STORAGE_KEY, code);
     } catch {
-      // Not critical: the choice just won't be remembered next visit.
+      // fine, just won't be remembered next visit
     }
   }, [code]);
 

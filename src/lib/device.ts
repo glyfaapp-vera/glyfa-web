@@ -1,23 +1,19 @@
-// Works out what kind of device the app is running on, for "Where you are signed in".
-//
-// Browsers can tell phone, tablet and computer apart, plus the browser and system.
-// They can NOT tell a laptop from a desktop: both report "a computer". Phone models are
-// often hidden too (newer Android browsers report the model as "K" for privacy), so
-// names fall back to "Android phone" when the model isn't available.
+// For the "Where you are signed in" list. There's no way to tell laptop from desktop,
+// and newer Android browsers report the model as "K", hence the "Android phone" fallback.
 
 export type DeviceType = 'phone' | 'tablet' | 'computer';
 
 export interface DeviceInfo {
   type: DeviceType;
-  /** e.g. "iOS", "iPadOS", "Android", "Windows", "macOS" */
+  /** "iOS", "Android", "macOS"... */
   os: string;
-  /** e.g. "Chrome", "Safari", "Samsung Internet" */
+  /** "Chrome", "Safari", "Samsung Internet"... */
   browser: string;
-  /** Friendly name for lists, e.g. "iPhone", "SM-A145F", "Chrome on Windows" */
+  /** display name: "iPhone", "SM-A145F", "Chrome on Windows" */
   name: string;
 }
 
-// Not in TypeScript's built-in types yet (Chrome/Edge only).
+// not in TS's DOM types yet, Chromium only
 interface NavigatorUAData {
   mobile?: boolean;
 }
@@ -32,7 +28,7 @@ function detectBrowser(ua: string): string {
   return 'Browser';
 }
 
-/** Android model from the user agent, if the browser still shares it. */
+// null when the browser hides the model
 function androidModel(ua: string): string | null {
   const match = /Android [\d.]+;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?[;)]/.exec(ua);
   const model = match?.[1]?.trim();
@@ -51,13 +47,13 @@ export function detectDevice(
 
   if (/iPhone|iPod/.test(ua)) return { type: 'phone', os: 'iOS', browser, name: 'iPhone' };
 
-  // iPads on iPadOS 13+ pretend to be Macs; a touch screen gives them away.
+  // iPadOS 13+ reports as a Mac, touch points give it away
   if (/iPad/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1)) {
     return { type: 'tablet', os: 'iPadOS', browser, name: 'iPad' };
   }
 
   if (/Android/.test(ua)) {
-    // Android phones include "Mobile" in the user agent; tablets don't.
+    // phones have "Mobile" in the UA, tablets don't
     const isPhone = uaMobile ?? /Mobile/.test(ua);
     const model = androidModel(ua);
     return isPhone

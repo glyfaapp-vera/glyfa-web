@@ -1,5 +1,4 @@
-// Sign-up draft (kept in sessionStorage) and the rule for which steps can be shown.
-// Kept apart from the screens so it can be unit tested.
+// Sign-up draft (sessionStorage) and step guard, kept out of the screens for testing
 
 import type { OtpChannel, SignUpFormData, SignUpStep } from '@/types/auth';
 
@@ -7,10 +6,10 @@ export const DRAFT_KEY = 'glyfa.signup';
 
 export interface SignUpDraft {
   form: SignUpFormData;
-  /** What the user typed, so the phone field shows it unchanged if they go back. */
+  /** raw input, so the field shows it unchanged on Back */
   phoneInput: string;
   otpSession: { channel: OtpChannel; resendAt: number } | null;
-  /** Proof the phone was confirmed; used once to create the account. */
+  /** proof the phone was confirmed; single use, for creating the account */
   verificationToken: string | null;
 }
 
@@ -21,11 +20,7 @@ export const EMPTY_DRAFT: SignUpDraft = {
   verificationToken: null,
 };
 
-/**
- * A step can't be shown without what earlier steps collected (e.g. after a refresh in a
- * new tab, or a typed-in address). Returns the furthest step the user can use instead,
- * or null if `step` can be shown. Completed steps send the user forward, not back.
- */
+/** Furthest usable step if `step` is missing data, else null. Completed steps redirect forward. */
 export function missingRequirement(step: SignUpStep, draft: SignUpDraft, signedIn: boolean): SignUpStep | null {
   switch (step) {
     case 'otp':

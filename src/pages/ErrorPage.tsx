@@ -8,28 +8,22 @@ import { NotFoundPage } from './NotFoundPage';
 
 const copy = pageCopy.error;
 
-/**
- * Clears saved flow drafts (phone, form answers) so a corrupted draft can't crash the
- * page again after reloading. The signed-in session is kept.
- */
+// so a bad draft can't crash it again after reload. session stays
 function clearDrafts() {
   try {
     ['glyfa.signup', 'glyfa.signin', 'glyfa.recovery'].forEach((key) => window.sessionStorage.removeItem(key));
   } catch {
-    // Storage blocked: nothing saved to clear.
+    // storage blocked, nothing to clear
   }
 }
 
-/**
- * Shown when a screen crashes, instead of a blank page. React Router catches the error
- * and renders this. Uses plain links/reloads so it works even if app state is broken.
- */
+// Route errorElement. Uses hard reloads/navigation since app state may be broken.
 export function ErrorPage() {
   const error = useRouteError();
 
   if (isRouteErrorResponse(error) && error.status === 404) return <NotFoundPage />;
 
-  // Visible in the browser console for debugging. Send to an error tracker here later.
+  // TODO: report to an error tracker
   console.error(error);
 
   return (

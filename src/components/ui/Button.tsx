@@ -22,19 +22,18 @@ const variantClasses: Record<ButtonVariant, string> = {
     'bg-white text-[#0b0f19] border-[1.5px] border-[#0b0f19] active:translate-y-0.5',
 };
 
-/** Colour that spreads from the cursor on hover: yellow buttons fill white, white buttons fill yellow. */
+// hover fill, opposite of the button bg
 const spotColors: Record<ButtonVariant, string> = {
   primary: '#ffffff',
   outline: '#eeff00',
 };
 
-// Matches the design: flat grey, no border, no shadow.
 const disabledClasses = 'bg-[#eef1f5] text-[#667085] border-0 shadow-none cursor-not-allowed';
 
 interface Spot {
   x: number;
   y: number;
-  /** Big enough to cover the button from the point the cursor entered. */
+  /** covers the whole button from the entry point */
   radius: number;
   visible: boolean;
 }
@@ -54,8 +53,7 @@ export function Button({
   const isBlocked = disabled || loading;
   const [spot, setSpot] = useState<Spot>({ x: 0, y: 0, radius: 0, visible: false });
 
-  // Spot fill: a circle grows from where the mouse came in, and shrinks back toward
-  // where it leaves. Mouse only, so taps on phones don't leave a stuck fill.
+  // mouse only, touch taps would leave the fill stuck on
   function moveSpot(event: PointerEvent<HTMLButtonElement>, visible: boolean) {
     if (event.pointerType !== 'mouse') return;
     const rect = event.currentTarget.getBoundingClientRect();

@@ -1,10 +1,9 @@
-// One place for every request to the glyfa API: base URL, JSON, auth header,
-// language, timeouts, and turning HTTP failures into errors screens understand.
+// every glyfa API request goes through apiRequest
 
 import { API_TIMEOUT_MS, API_URL } from '@/config';
 import { notifySessionExpired, readStoredSession } from '@/session/sessionStore';
 
-/** A failed request. `code` is the backend's error code when it sends one. */
+/** code is the backend's error code, if it sent one */
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string | undefined;
@@ -19,7 +18,7 @@ export class HttpError extends Error {
   }
 }
 
-/** No response at all (offline, DNS, CORS) or the request took too long. */
+/** no response (offline, DNS, CORS) or timed out */
 export class NetworkError extends Error {
   readonly timedOut: boolean;
 
@@ -32,11 +31,11 @@ export class NetworkError extends Error {
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** Sent as JSON, unless it's FormData (file uploads). */
+  /** JSON, or FormData for uploads */
   body?: unknown;
   signal?: AbortSignal;
   timeoutMs?: number;
-  /** Skip the Authorization header, e.g. for sign-in requests. */
+  /** no Authorization header, for calls made before there's a session */
   anonymous?: boolean;
 }
 
@@ -51,7 +50,7 @@ function savedLanguage() {
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signal, timeoutMs = API_TIMEOUT_MS, anonymous = false } = options;
 
-  // Abort on timeout, or when the caller's own signal aborts.
+  // abort on timeout or when the caller's signal aborts
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort('timeout'), timeoutMs);
   signal?.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
@@ -73,7 +72,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       headers,
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       signal: controller.signal,
-      // Sends cookies too, in case the backend uses cookie sessions.
+      // in case the backend goes with cookie sessions
       credentials: 'include',
     });
   } catch (error) {
@@ -88,7 +87,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!response.ok) {
     if (response.status === 401 && session) notifySessionExpired();
 
-    // Expected error body (to confirm with the backend): { error: { code, message, details? } }
+    // TODO(backend): confirm error body shape { error: { code, message, details? } }
     const error = (payload as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
     throw new HttpError(
       response.status,

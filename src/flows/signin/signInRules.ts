@@ -1,5 +1,4 @@
-// Sign-in draft (kept in sessionStorage) and the rule for which steps can be shown.
-// Kept apart from the screens so it can be unit tested.
+// Sign-in draft (sessionStorage) and step guard, kept out of the screens for testing
 
 import type { SignInSummary } from '@/services/authApi';
 import type { OtpChannel, SignInStep } from '@/types/auth';
@@ -15,7 +14,7 @@ export interface SignInDraft {
 
 export const EMPTY_DRAFT: SignInDraft = { phoneInput: '', e164: '', otpSession: null, summary: null };
 
-/** The step to send the user to if `step` is missing data, or null if it can be shown. */
+/** redirect target if `step` is missing data, else null */
 export function missingRequirement(step: SignInStep, draft: SignInDraft, signedIn: boolean): SignInStep | null {
   switch (step) {
     case 'otp':

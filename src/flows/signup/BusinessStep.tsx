@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { GooeySelect } from '@/components/ui/GooeySelect';
 import { TextField } from '@/components/ui/TextField';
-import { commonCopy, LOCATIONS, signUpCopy, TRADES } from '@/data/authCopy';
+import { LOCATIONS, signUpCopy, TRADES } from '@/data/authCopy';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
 const copy = signUpCopy.business;
 
@@ -17,13 +18,13 @@ export interface BusinessValues {
 
 interface BusinessStepProps {
   initialValues: BusinessValues;
-  /** Creates the account. Should throw if it fails. */
+  /** should throw on failure */
   onSubmit: (values: BusinessValues) => Promise<void>;
 }
 
 type BusinessErrors = Partial<Record<keyof BusinessValues, string>>;
 
-/** The list value the input matches, ignoring case and spaces, or undefined. */
+/** case/space-insensitive match against the list */
 function findOption<T extends string>(options: readonly T[], input: string) {
   const needle = input.trim().toLowerCase();
   return options.find((option) => option.toLowerCase() === needle);
@@ -33,7 +34,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
   const [values, setValues] = useState<BusinessValues>(initialValues);
   const [errors, setErrors] = useState<BusinessErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitFailed, setSubmitFailed] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState<string | null>(null);
 
   function update(field: keyof BusinessValues, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }));
@@ -55,16 +56,16 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
     if (nextErrors.businessName || !trade || !location) return;
 
     setIsSubmitting(true);
-    setSubmitFailed(false);
+    setSubmitFailed(null);
     try {
       await onSubmit({
         businessName: values.businessName.trim(),
-        // The exact list values, with their proper capitalisation.
+        // exact list values, with proper capitalisation
         trade,
         location,
       });
-    } catch {
-      setSubmitFailed(true);
+    } catch (error) {
+      setSubmitFailed(requestErrorMessage(error));
       setIsSubmitting(false);
     }
   }
@@ -105,7 +106,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
 
       {submitFailed && (
         <Callout tone="error" live className="mt-5">
-          {commonCopy.network}
+          {submitFailed}
         </Callout>
       )}
 
@@ -124,7 +125,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
   );
 }
 
-/** Opens in a new tab so the half-filled form isn't lost. */
+/** new tab so the half-filled form isn't lost */
 function LegalLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <Link

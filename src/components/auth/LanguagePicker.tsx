@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 
 type MenuState = 'closed' | 'open' | 'closing';
 
-/** "EN ⌄" pill in the mobile header. Its menu drips out with the same goo as the dropdowns. */
+/** "EN ⌄" pill in the mobile header, reuses the GooeySelect goo */
 export function LanguagePicker({ className }: { className?: string }) {
   const { language, setLanguage } = useLanguage();
   const [menu, setMenu] = useState<MenuState>('closed');
@@ -37,7 +37,7 @@ export function LanguagePicker({ className }: { className?: string }) {
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
-  // Close on a click outside or on Escape.
+  // outside click / Escape
   useEffect(() => {
     if (!isOpen) return;
 
@@ -54,11 +54,11 @@ export function LanguagePicker({ className }: { className?: string }) {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-    // close() only acts while open, and this re-subscribes whenever that changes.
+    // close() is a no-op unless open, and we resubscribe when that flips
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  // Size the goo to the real menu so the droplets know where the bottom is.
+  // droplets need the real menu height
   useLayoutEffect(() => {
     const layer = textLayerRef.current;
     if (!layer || !isVisible) return;
@@ -67,7 +67,7 @@ export function LanguagePicker({ className }: { className?: string }) {
     return () => observer.disconnect();
   }, [isVisible]);
 
-  /** Arrow keys move between the languages that can be picked. */
+  // arrow keys, skipping disabled languages
   function moveFocus(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
@@ -93,7 +93,7 @@ export function LanguagePicker({ className }: { className?: string }) {
           if (event.key === 'ArrowDown' && !isOpen) {
             event.preventDefault();
             open();
-            // Wait for the options to exist, then focus the first one.
+            // options aren't rendered yet
             requestAnimationFrame(() => itemRefs.current.find((item) => item && !item.disabled)?.focus());
           }
         }}
@@ -114,7 +114,7 @@ export function LanguagePicker({ className }: { className?: string }) {
           className={cn('goo-from-right absolute top-[42px] right-0 z-20 w-[164px]', menu === 'closing' && 'goo-closing')}
           style={{ '--goo-menu-h': `${menuHeight}px` } as CSSProperties}
         >
-          {/* Capsule sits under the pill, which is right-aligned with the menu. */}
+          {/* capsule under the pill, which is right-aligned */}
           <GooBackdrop filterId={filterId} viscosity={8} capsuleLeft="calc(100% - 30px)" />
 
           <div ref={textLayerRef} className="goo-text relative">

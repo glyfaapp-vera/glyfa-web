@@ -8,30 +8,30 @@ import { LegalPage } from '@/pages/LegalPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useSession } from '@/session/SessionProvider';
 
-/** Pages that need an account. Signed-out visitors go to sign in. */
+// signed-out users get sent to /signin
 function RequireSession() {
   const { session } = useSession();
   return session ? <Outlet /> : <Navigate to="/signin" replace />;
 }
 
-/** "/" sends signed-in users to the app, everyone else to the welcome screen. */
+// "/" -> /app if signed in, otherwise the welcome screen
 function StartRedirect() {
   const { session } = useSession();
   return <Navigate to={session ? '/app' : '/signup/welcome'} replace />;
 }
 
 /**
- * Every address in the app.
+ * Routes:
  *  /signup/:step    welcome, phone, code, about, business, ready
  *  /signin/:step?   (phone), code, welcome-back, devices
  *  /recovery/:step  cant-get-code, lost-number, new-number, proof, review,
  *                   more-proof, confirm, back-in, decision, not-approved
- *  /app             dashboard (placeholder, needs an account)
+ *  /app             dashboard (placeholder, signed in only)
  *  /terms, /privacy placeholders
  */
 export const router = createBrowserRouter([
   {
-    // Catches crashes in any screen below and shows the error page instead of a blank screen.
+    // catches render errors from any route below
     errorElement: <ErrorPage />,
     children: [
       { index: true, element: <StartRedirect /> },

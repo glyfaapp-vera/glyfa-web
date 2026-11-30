@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Liquid ripple over an image: as the cursor moves, it drops ripples that spread out
-// like water and bend the picture underneath, with a soft glassy highlight on the crests.
-//
-// Runs on the graphics card (WebGL). It only switches on where it makes sense:
-// a mouse or trackpad (not touch), reduced motion off, and WebGL available. Otherwise
-// nothing is drawn and the plain image underneath shows. The render loop only runs
-// while ripples are still moving.
+// WebGL water ripple that follows the mouse over the hero image.
+// Fine pointer only, off with reduced motion or no WebGL (the plain image shows instead)
 
 const MAX_DROPS = 24;
-/** Seconds a ripple lives. */
+/** seconds */
 const DROP_LIFE = 3.6;
-/** Minimum gap between drops, so fast moves don't flood the buffer. */
+/** throttle so fast moves don't flood the buffer */
 const DROP_INTERVAL_MS = 45;
 
 const VERTEX_SHADER = `
@@ -107,7 +102,7 @@ export function LiquidRipple({ src }: { src: string }) {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
     gl.useProgram(program);
 
-    // Full-screen quad.
+    // full-screen quad
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -134,7 +129,7 @@ export function LiquidRipple({ src }: { src: string }) {
       gl.uniform4fv(uDrops, drops);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-      // Keep animating only while some ripple is still alive.
+      // stop the loop once every ripple has died out
       let alive = false;
       for (let index = 0; index < MAX_DROPS; index += 1) {
         if (drops[index * 4 + 3]! > 0 && time - drops[index * 4 + 2]! < DROP_LIFE) alive = true;
@@ -161,15 +156,14 @@ export function LiquidRipple({ src }: { src: string }) {
       const rect = canvas.getBoundingClientRect();
       const x = (event.clientX - rect.left) / rect.width;
       const y = 1 - (event.clientY - rect.top) / rect.height; // WebGL's y points up
-      // Faster moves make stronger ripples, within limits.
+      // faster move = stronger ripple, capped at 1
       const strength = Math.min(1, 0.45 + Math.hypot(event.movementX, event.movementY) / 40);
       drops.set([x, y, now(), strength], nextDrop * 4);
       nextDrop = (nextDrop + 1) % MAX_DROPS;
       if (frame === null) frame = requestAnimationFrame(render);
     }
 
-    // Load the image as a texture. Cloudinary allows cross-origin use; if a host
-    // doesn't, loading fails quietly and the plain image stays visible.
+    // Needs CORS. Cloudinary is fine, other hosts may fail silently and the plain image just stays
     let texture: WebGLTexture | null = null;
     const image = new Image();
     image.crossOrigin = 'anonymous';
@@ -179,7 +173,7 @@ export function LiquidRipple({ src }: { src: string }) {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-      // Images may not be power-of-two sizes: no mipmaps, clamp the edges.
+      // NPOT texture: no mipmaps, clamp edges
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -199,9 +193,8 @@ export function LiquidRipple({ src }: { src: string }) {
       canvas.removeEventListener('pointermove', addDrop);
       if (frame !== null) cancelAnimationFrame(frame);
       image.onload = null;
-      // Free GPU resources but keep the context itself: the same canvas may be set up
-      // again (React's development mode mounts components twice), and a deliberately
-      // lost context would come back dead.
+      // Don't loseContext() here. StrictMode remounts on the same canvas and a lost
+      // context comes back dead
       gl.deleteTexture(texture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
@@ -214,7 +207,7 @@ export function LiquidRipple({ src }: { src: string }) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      // Hidden until the texture is ready, so the blur-up image shows first.
+      // hidden until the texture loads so the blur-up image shows first
       className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`}
     />
   );

@@ -8,7 +8,7 @@ export interface ToastOptions {
   tone?: ToastTone;
   title: string;
   description?: string;
-  /** How long it stays, in ms. Default 4000 (6000 for errors). */
+  /** ms, default 4000 (6000 for errors) */
   duration?: number;
 }
 
@@ -19,7 +19,6 @@ interface ToastItem extends Required<Pick<ToastOptions, 'tone' | 'title' | 'dura
 
 const ToastContext = createContext<((options: ToastOptions) => void) | null>(null);
 
-/** Shows a short message that disappears by itself, e.g. "New code sent on WhatsApp". */
 export function useToast() {
   const toast = useContext(ToastContext);
   if (!toast) throw new Error('useToast must be used inside <ToastProvider>');
@@ -43,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       description: options.description,
       duration: options.duration ?? (tone === 'error' ? 6000 : 4000),
     };
-    // Newest on top; drop the oldest beyond the limit.
+    // newest first, drop anything past MAX_VISIBLE
     setToasts((list) => [item, ...list].slice(0, MAX_VISIBLE));
   }, []);
 
@@ -52,7 +51,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {/* Always in the page so screen readers announce new toasts as they're added. */}
+      {/* region has to exist before toasts arrive or screen readers skip them */}
       <div
         aria-live="polite"
         aria-relevant="additions"
@@ -71,7 +70,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
   const remaining = useRef(item.duration);
   const startedAt = useRef(0);
 
-  // Auto-dismiss, pausing while hovered or focused so it can be read.
+  // timer pauses on hover/focus
   useEffect(() => {
     if (paused) return;
     startedAt.current = Date.now();

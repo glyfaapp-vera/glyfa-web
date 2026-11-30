@@ -2,29 +2,20 @@ import './motion.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-// ---------------------------------------------------------------------------
-// Wrapper
-// ---------------------------------------------------------------------------
-
 export interface SkeletonProps {
-  /** While true, the pieces shimmer. Setting false only stops the shimmer. */
+  /** false only stops the shimmer */
   loading?: boolean;
-  /** One sweep across the screen, in seconds. */
+  /** seconds per sweep */
   duration?: number;
   baseColor?: string;
   highlightColor?: string;
-  /** Read out to screen readers while loading. */
+  /** sr-only status text */
   label?: string;
   className?: string;
   children: ReactNode;
 }
 
-/**
- * Wrap placeholder shapes in one Skeleton. Every piece paints the same gradient fixed
- * to the screen, so a single angled band of light crosses all of them together, in
- * sync, and never lights the gaps. Only the background position animates.
- * With reduced motion turned on, pieces are plain boxes.
- */
+/** Put all the pieces in one Skeleton so they share the sweep (see motion.css) */
 export function Skeleton({
   loading = true,
   duration = 2.2,
@@ -52,26 +43,21 @@ export function Skeleton({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Pieces
-// ---------------------------------------------------------------------------
-
 interface PieceProps {
   className?: string;
   style?: CSSProperties;
 }
 
-/** Rectangle: cards, rows, buttons, images. Size it with className. */
+/** size it with className */
 export function SkeletonBox({ className, style }: PieceProps) {
   return <div className={cn('skeleton-piece rounded-[12px]', className)} style={style} />;
 }
 
-/** A line of text. `width` is a CSS width, e.g. "60%" or "120px". */
+/** `width` is any CSS width */
 export function SkeletonLine({ width = '100%', className, style }: PieceProps & { width?: string }) {
   return <div className={cn('skeleton-piece h-3 rounded-full', className)} style={{ width, ...style }} />;
 }
 
-/** Circle: avatars and icons. */
 export function SkeletonCircle({ size = 36, className, style }: PieceProps & { size?: number }) {
   return (
     <div
@@ -81,15 +67,8 @@ export function SkeletonCircle({ size = 36, className, style }: PieceProps & { s
   );
 }
 
-// ---------------------------------------------------------------------------
-// No-flash timing
-// ---------------------------------------------------------------------------
-
-/**
- * Decides when to show a skeleton so fast loads don't flicker:
- *  - wait `delay` ms before showing it (fast responses never show it at all)
- *  - once shown, keep it at least `minDuration` ms so it doesn't blink away
- */
+/** No flicker: waits `delay` ms before showing, then keeps it up for at least
+ * `minDuration` ms */
 export function useSkeletonTiming(loading: boolean, { delay = 150, minDuration = 400 } = {}) {
   const [showSkeleton, setShowSkeleton] = useState(false);
   const shownAt = useRef<number | null>(null);
@@ -113,23 +92,17 @@ export function useSkeletonTiming(loading: boolean, { delay = 150, minDuration =
   }, [loading, delay, minDuration]);
 
   return {
-    /** Render the skeleton. */
     showSkeleton,
-    /** Render the real content (loading finished and the skeleton has had its minimum time). */
+    /** loaded, and the skeleton has had its min time */
     showContent: !loading && !showSkeleton,
   };
 }
 
-/** Fades real content in where the skeleton was. */
 export function SkeletonReveal({ children }: { children: ReactNode }) {
   return <div className="animate-step">{children}</div>;
 }
 
-// ---------------------------------------------------------------------------
-// Presets matching our screens (so nothing jumps when content arrives)
-// ---------------------------------------------------------------------------
-
-/** Bordered rows like ListRow, optionally with a leading icon and trailing pill. */
+/** same box as ListRow so nothing jumps */
 export function ListRowsSkeleton({
   rows = 3,
   withIcon = false,

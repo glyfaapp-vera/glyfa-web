@@ -1,10 +1,7 @@
-// Where the signed-in session is kept between visits, plus a tiny event so the API
-// layer can sign the user out when the backend says the session has expired.
+// persisted session + an expiry event http.ts fires on 401
 //
-// NOTE for the backend: if sessions use an httpOnly cookie, the token here can be a
-// placeholder and the browser sends the cookie by itself (requests use
-// credentials: 'include'). Storing a real bearer token in localStorage is simpler
-// but readable by any script on the page.
+// TODO(backend): cookie or bearer? with an httpOnly cookie the token here can be a placeholder
+// (requests already send credentials: 'include'). bearer in localStorage is simpler but any script can read it
 
 import type { AuthSession } from '@/services/authTypes';
 
@@ -27,14 +24,14 @@ export function writeStoredSession(session: AuthSession | null) {
     if (session) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     else window.localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Storage blocked: the session just won't survive a refresh.
+    // storage blocked, session just won't survive a refresh
   }
 }
 
 type Listener = () => void;
 const expiredListeners = new Set<Listener>();
 
-/** Called by the session provider; returns an unsubscribe function. */
+// returns unsubscribe
 export function onSessionExpired(listener: Listener) {
   expiredListeners.add(listener);
   return () => {
@@ -42,7 +39,6 @@ export function onSessionExpired(listener: Listener) {
   };
 }
 
-/** Called by the API layer on a 401 response. */
 export function notifySessionExpired() {
   writeStoredSession(null);
   expiredListeners.forEach((listener) => listener());

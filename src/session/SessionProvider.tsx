@@ -6,9 +6,8 @@ import { onSessionExpired, readStoredSession, writeStoredSession } from './sessi
 
 interface SessionContextValue {
   session: AuthSession | null;
-  /** Saves a session after sign up, sign in or recovery. */
   startSession: (session: AuthSession) => void;
-  /** Ends the session on the server (best effort) and forgets it here. */
+  /** server call is best effort, local session is always cleared */
   signOut: () => Promise<void>;
 }
 
@@ -18,7 +17,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(readStoredSession);
   const toast = useToast();
 
-  // The API layer reports an expired session (401); drop it so guards redirect.
+  // 401 from the API layer: drop the session so the guards redirect
   useEffect(
     () =>
       onSessionExpired(() => {
@@ -37,7 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       await authApi.signOut();
     } catch {
-      // Still sign out locally if the server can't be reached.
+      // sign out locally anyway
     }
     writeStoredSession(null);
     setSession(null);

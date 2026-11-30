@@ -24,16 +24,13 @@ export function Pill({ tone = 'neutral', children }: { tone?: PillTone; children
 export interface ListRowProps {
   title: string;
   description?: string;
-  /** Left-hand slot, e.g. a device icon. */
   leading?: ReactNode;
-  /** Right-hand slot: usually a <Pill>, or a small button such as "Sign out". */
+  /** usually a Pill or PillButton */
   trailing?: ReactNode;
-  /** Shows the description in red, e.g. an upload error. */
   descriptionIsError?: boolean;
   className?: string;
 }
 
-/** Bordered row used for checklists, device lists and status timelines. */
 export function ListRow({ title, description, leading, trailing, descriptionIsError, className }: ListRowProps) {
   return (
     <div
@@ -61,7 +58,6 @@ export function ListRow({ title, description, leading, trailing, descriptionIsEr
   );
 }
 
-/** Small pill-shaped action for a ListRow, e.g. "Sign out" or "Add". */
 export function PillButton({
   className,
   type = 'button',
@@ -86,7 +82,7 @@ export interface ActionRowProps extends ListRowProps {
   disabled?: boolean;
 }
 
-/** A ListRow you can click, e.g. the choices on "Can't get the code?". */
+/** clickable ListRow, ignores `leading` */
 export function ActionRow({ title, description, trailing, className, onClick, disabled }: ActionRowProps) {
   return (
     <button

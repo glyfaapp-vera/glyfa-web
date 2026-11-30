@@ -20,7 +20,6 @@ import { ProofStep } from './ProofStep';
 import { EMPTY_DRAFT, missingRequirement, type RecoveryDraft } from './recoveryRules';
 import { RECOVERY_DRAFT_KEY } from './startRecovery';
 
-/** Address of each step: /recovery/lost-number, /recovery/proof, … */
 const SLUGS: Record<RecoveryStep, string> = {
   'cant-get-code': 'cant-get-code',
   overview: 'lost-number',
@@ -34,7 +33,7 @@ const SLUGS: Record<RecoveryStep, string> = {
   'not-approved': 'not-approved',
 };
 
-/** Position in the 5-dash progress bar, for the steps that show it. */
+/** 5-dash progress bar; steps not listed don't show it */
 const PROGRESS_INDEX: Partial<Record<RecoveryStep, number>> = {
   overview: 0,
   'new-number': 1,
@@ -44,7 +43,7 @@ const PROGRESS_INDEX: Partial<Record<RecoveryStep, number>> = {
   'confirm-otp': 4,
 };
 
-/** How often to ask the backend about a case under review (real API only). */
+/** real API only */
 const STATUS_POLL_MS = 30_000;
 
 
@@ -54,28 +53,27 @@ export function RecoveryFlow() {
   const toast = useToast();
   const { step, goTo, pathFor } = useFlowStep('/recovery', SLUGS);
   const [stored, setDraft, clearDraft] = usePersistentState<RecoveryDraft>(RECOVERY_DRAFT_KEY, EMPTY_DRAFT);
-  // prepareRecovery() saves only { entry }; fill in the rest.
+  // prepareRecovery() only saves { entry }
   const draft: RecoveryDraft = { ...EMPTY_DRAFT, ...stored };
   const update = (patch: Partial<RecoveryDraft>) => setDraft((previous) => ({ ...EMPTY_DRAFT, ...previous, ...patch }));
 
   const reference = draft.recoveryCase?.reference;
 
-  // Real API: while under review, check the case now and then. The mock uses the
-  // "Mock API only" buttons instead.
+  // real API: poll while under review (the mock has its own buttons)
   useEffect(() => {
     if (step !== 'under-review' || !reference || mockControls) return;
     const check = () => void handleStatus(reference);
     check();
     const timer = window.setInterval(check, STATUS_POLL_MS);
     return () => window.clearInterval(timer);
-    // handleStatus only uses stable setters and the reference.
+    // handleStatus only uses stable setters and the reference
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, reference]);
 
   if (step === null) return <NotFoundPage />;
 
   const entry = draft.entry;
-  // Recovery always starts from a code screen; without one, go to sign in.
+  // recovery always starts from a code screen, so no entry means sign in
   if (!entry) return <Navigate to="/signin" replace />;
 
   const fallback = missingRequirement(step, draft);

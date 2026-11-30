@@ -3,17 +3,13 @@ import { Fragment } from 'react';
 
 interface BlurTextProps {
   text: string;
-  /** Gap between words starting, in ms. */
+  /** ms between words */
   stagger?: number;
-  /** Wait before the first word, in ms. */
+  /** ms before the first word */
   delay?: number;
 }
 
-/**
- * Soft-focus reveal: each word starts blurred and resolves crisply, one after another.
- * CSS only (no animation library). The words stay plain text, so screen readers and
- * copy-paste read the sentence normally. Off with reduced motion.
- */
+// Per-word blur-in, CSS only. Words stay plain text so screen readers and copy-paste are unaffected
 export function BlurText({ text, stagger = 120, delay = 80 }: BlurTextProps) {
   const words = text.split(' ');
   return (

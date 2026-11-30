@@ -4,23 +4,22 @@ import { BlurText } from '@/components/effects/BlurText';
 interface AuthHeadingProps {
   title: string;
   description?: ReactNode;
-  /** Different wording on phones, e.g. the welcome screen. Defaults to title/description. */
+  /** phone-only wording, falls back to title/description */
   mobileTitle?: string;
   mobileDescription?: ReactNode;
-  /** Browser tab title, if different from `title`. " · glyfa" is added. */
+  /** tab title if it differs from `title`, " · glyfa" gets appended */
   documentTitle?: string;
 }
 
 export function AuthHeading({ title, description, mobileTitle, mobileDescription, documentTitle }: AuthHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Each screen gets its own tab title, which screen readers also announce.
+  // screen readers announce the tab title too
   useEffect(() => {
     document.title = `${documentTitle ?? title} · glyfa`;
   }, [title, documentTitle]);
 
-  // When a new screen appears, move keyboard and screen-reader focus to its heading,
-  // unless a field on the screen already took focus (autoFocus) for typing.
+  // focus the heading on each new screen (a11y), unless an input already autofocused
   useEffect(() => {
     const active = document.activeElement;
     if (!active || active === document.body) headingRef.current?.focus({ preventScroll: true });
@@ -47,7 +46,7 @@ export function AuthHeading({ title, description, mobileTitle, mobileDescription
   );
 }
 
-/** Renders `desktop` everywhere, or swaps in `mobile` below the lg breakpoint when given. */
+/** swaps in `mobile` below lg when given */
 function Responsive({ mobile, desktop }: { mobile?: ReactNode; desktop: ReactNode }) {
   if (mobile === undefined) return <>{desktop}</>;
   return (

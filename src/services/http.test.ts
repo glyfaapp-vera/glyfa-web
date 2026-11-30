@@ -21,7 +21,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Headers and options of the last request. */
 function lastRequest() {
   const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
   return { url, init, headers: init.headers as Record<string, string> };
@@ -119,7 +118,7 @@ describe('apiRequest', () => {
 
   it('gives up after the timeout', async () => {
     vi.useFakeTimers();
-    // A fetch that only ends when it is aborted, like a hanging server.
+    // hangs until aborted
     fetchMock.mockImplementation(
       (_url: string, init: RequestInit) =>
         new Promise((_resolve, reject) => {

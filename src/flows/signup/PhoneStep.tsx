@@ -3,9 +3,10 @@ import { AuthFootnote, AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { TextField } from '@/components/ui/TextField';
-import { commonCopy, signUpCopy } from '@/data/authCopy';
+import { signUpCopy } from '@/data/authCopy';
 import { checkNigerianPhone } from '@/lib/phone';
 import { authApi, AuthApiError, type SendOtpResult } from '@/services/authApi';
+import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
 const copy = signUpCopy.phone;
 
@@ -44,7 +45,7 @@ export function PhoneStep({ initialValue, onCodeSent, onSignInInstead }: PhoneSt
       } else if (error instanceof AuthApiError && error.code === 'send-failed') {
         setSendError(copy.errors.sendFailed);
       } else {
-        setSendError(commonCopy.network);
+        setSendError(requestErrorMessage(error));
       }
     } finally {
       setIsSending(false);

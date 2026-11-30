@@ -1,29 +1,20 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-/**
- * Tones match the auth designs:
- *  info    – cyan    ("Sent on WhatsApp", "Not you?")
- *  notice  – cream   ("We texted you the code", "That code has expired")
- *  success – green   ("Approved")
- *  error   – red     ("Too many wrong tries", "Recovery was not approved")
- */
+// from the auth designs: info is cyan, notice cream, success green, error red
 export type CalloutTone = 'info' | 'notice' | 'success' | 'error';
 
 export interface CalloutProps {
   tone?: CalloutTone;
   title?: string;
-  /**
-   * Set to true when the callout appears in response to an action
-   * so screen readers announce it. Leave false for static callouts.
-   */
+  /** set when it shows up after an action, so screen readers announce it */
   live?: boolean;
   children: ReactNode;
   className?: string;
 }
 
 const toneClasses: Record<CalloutTone, string> = {
-  // Mobile uses the brighter glowing cyan from the HTML mockup.
+  // brighter cyan on mobile, from the HTML mockup
   info: 'border-[#00a0af]/25 bg-[#00f0ff] shadow-[0_4px_14px_rgba(0,220,235,0.45)] lg:border-[#22d3ee]/60 lg:bg-[#67e8f9] lg:shadow-none',
   notice: 'border-[#1d2939]/70 bg-[#fefde8]',
   success: 'border-[#32d583]/60 bg-[#f0fdf6]',

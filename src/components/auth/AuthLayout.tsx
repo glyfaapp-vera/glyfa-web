@@ -7,9 +7,8 @@ import { LanguagePicker } from './LanguagePicker';
 
 export interface AuthLayoutProps {
   hero: AuthHeroProps;
-  /** Shows "‹ Back" at the top-left when provided. */
+  /** shows the Back link */
   onBack?: () => void;
-  /** Shows the dashed progress bar when provided. */
   progress?: AuthProgressProps;
   children: ReactNode;
 }
@@ -17,9 +16,8 @@ export interface AuthLayoutProps {
 const mobileHeroUrl = AUTH_HERO_MOBILE_IMAGE_URL || AUTH_HERO_IMAGE_URL;
 
 
-// Mobile card: frosted glass from its top edge, so the progress bar and Back link sit on
-// glass over the header image. A translucent yellow-to-cyan wash (from the HTML mockup)
-// shows the image through it, then fades to solid white further down.
+// Frosted mobile card over the header image. Yellow-cyan wash is from the HTML mockup,
+// fades to white further down
 const mobileCardStyle: CSSProperties = {
   background: [
     'linear-gradient(to bottom, rgba(255,255,255,.3) 0, rgba(255,255,255,.45) 110px, #fff 300px)',
@@ -29,17 +27,13 @@ const mobileCardStyle: CSSProperties = {
   WebkitBackdropFilter: 'blur(18px) saturate(140%)',
 };
 
-/**
- * Responsive auth layout.
- *  - Desktop (lg and up): hero image on the left, form on the right.
- *  - Mobile: hero image as a header strip, form in a rounded card that overlaps it.
- */
+// Desktop: hero left, form right. Mobile: hero strip on top, form card overlapping it
 export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps) {
   return (
     <div className="relative min-h-screen bg-white pt-[172px] lg:grid lg:grid-cols-[minmax(0,725fr)_minmax(0,650fr)] lg:gap-8 lg:p-8">
       <AuthHero {...hero} />
 
-      {/* Mobile header strip: hero image (blurred until loaded) over a matching gradient. */}
+      {/* mobile header strip */}
       <div
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-[230px] bg-linear-to-br from-[#fde047] via-[#fef9c3] to-[#7dd3fc] lg:hidden"
@@ -47,7 +41,7 @@ export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps
         {mobileHeroUrl && <ProgressiveImage src={mobileHeroUrl} alt="" />}
       </div>
 
-      {/* Mobile only: the design has no language picker on desktop yet. */}
+      {/* mobile only, desktop design has no picker yet */}
       <LanguagePicker className="absolute top-3 right-4 z-30 lg:hidden" />
 
       <main className="relative flex min-h-[calc(100vh-172px)] justify-center lg:min-h-0">
@@ -59,7 +53,7 @@ export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps
         />
 
         <div className="relative w-full max-w-[400px] px-[38px] pt-[22px] pb-[34px] lg:px-0 lg:pt-12 lg:pb-12">
-          {/* Top row: back on the left, progress centred */}
+          {/* back left, progress centred */}
           <div className="relative flex h-[30px] items-center justify-center lg:h-6">
             {onBack && (
               <button

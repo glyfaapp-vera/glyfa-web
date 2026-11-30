@@ -1,12 +1,8 @@
-// REAL auth API: calls the glyfa backend through apiRequest.
+// TODO(backend): paths and response shapes here are a proposal, confirm or change them.
+// only this file needs updating, screens only see AuthApi
 //
-// Sign-up, sign-in and recovery send `device` ({ type, os, browser, name }) so the
-// backend can label sessions in "Where you are signed in". The backend should also
-// read the User-Agent header itself rather than trusting this blindly.
-//
-// The paths and response shapes below are a PROPOSAL for the backend questionnaire.
-// When the backend dev confirms or changes them, only this file needs updating:
-// the screens use the AuthApi interface and never see these details.
+// TODO(backend): sign up, sign in and recovery send `device` ({ type, os, browser, name }) for
+// "Where you are signed in". please also read User-Agent server side instead of trusting it
 
 import { detectDevice } from '@/lib/device';
 import type { DeviceSession, OtpChannel } from '@/types/auth';
@@ -25,7 +21,7 @@ import {
 } from '../authTypes';
 import { apiRequest, HttpError, NetworkError } from '../http';
 
-// --- Wire formats (dates as ISO strings, as JSON sends them) ----------------
+// wire formats (ISO date strings)
 
 interface SendOtpResponse {
   channel: OtpChannel;
@@ -43,14 +39,14 @@ const toSent = (response: SendOtpResponse): SendOtpResult => ({
   resendAvailableAt: Date.parse(response.resendAvailableAt),
 });
 
-/** Backend error codes → the codes screens understand. To confirm with the backend. */
+// TODO(backend): confirm these error codes. anything unknown maps to 'server' (or 'unauthorized' on 401)
 const ERROR_CODES: Record<string, AuthErrorCode> = {
   PHONE_ALREADY_REGISTERED: 'already-registered',
   PHONE_NOT_FOUND: 'not-found',
   OTP_DELIVERY_FAILED: 'send-failed',
 };
 
-/** Runs a request and converts any failure into an AuthApiError. */
+// any failure becomes an AuthApiError
 async function call<T>(request: () => Promise<T>): Promise<T> {
   try {
     return await request();
@@ -60,10 +56,10 @@ async function call<T>(request: () => Promise<T>): Promise<T> {
       throw new AuthApiError(error.timedOut ? 'timeout' : 'network', error.message);
     }
     if (error instanceof HttpError) {
-      const mapped = (error.code && ERROR_CODES[error.code]) || (error.status === 401 ? 'unauthorized' : 'network');
+      const mapped = (error.code && ERROR_CODES[error.code]) || (error.status === 401 ? 'unauthorized' : 'server');
       throw new AuthApiError(mapped, error.message);
     }
-    throw new AuthApiError('network', 'Something went wrong');
+    throw new AuthApiError('server', 'Something went wrong');
   }
 }
 
@@ -132,7 +128,7 @@ export const realAuthApi: AuthApi = {
     call(() => {
       const form = new FormData();
       form.append('file', file);
-      // Uploads can be slow on mobile data, so allow longer than the default.
+      // slow on mobile data
       return apiRequest<{ fileId: string }>('/recovery/uploads', {
         method: 'POST',
         body: form,
