@@ -93,7 +93,7 @@ export function useSkeletonTiming(loading: boolean, { delay = 150, minDuration =
 
   return {
     showSkeleton,
-    /** loaded, and the skeleton has had its min time */
+    /** loaded and the skeleton has had its min time */
     showContent: !loading && !showSkeleton,
   };
 }

@@ -54,7 +54,7 @@ export function LanguagePicker({ className }: { className?: string }) {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-    // close() is a no-op unless open, and we resubscribe when that flips
+    // close() is a no-op unless open. we resubscribe when that flips
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 

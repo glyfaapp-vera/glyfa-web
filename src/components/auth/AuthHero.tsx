@@ -8,7 +8,7 @@ export interface AuthHeroProps {
   imageUrl?: string;
 }
 
-// Locked to the image's 725×884 ratio so the baked-in text never crops, and capped
+// Locked to the image's 725×884 ratio so the baked-in text never crops. capped
 // so it's never taller than the viewport
 const panelClasses =
   'relative hidden overflow-hidden rounded-[20px] lg:sticky lg:top-8 lg:flex lg:aspect-[725/884] lg:w-full lg:max-w-[calc((100vh_-_4rem)*725/884)] lg:flex-col lg:justify-between lg:self-start lg:justify-self-center';

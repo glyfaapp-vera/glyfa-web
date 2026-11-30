@@ -1,6 +1,6 @@
 # glyfa web
 
-Frontend for glyfa. Right now it's the auth screens: sign up, sign in, "where you're signed in", and account recovery when someone loses their number. Everything after sign-in (`/app`) is a placeholder until those screens are designed.
+Frontend for glyfa. Right now it's the auth screens: sign up, sign in, "where you're signed in" and account recovery for when someone loses their number. Everything after sign-in (`/app`) is a placeholder until those screens are designed.
 
 React 19, TypeScript, Vite, Tailwind 4, React Router.
 
@@ -48,7 +48,7 @@ Recovery: put `fail` in a proof photo's filename to make the upload fail. The re
 
 ## For the backend
 
-All API calls go through one interface, `AuthApi` in [src/services/authTypes.ts](src/services/authTypes.ts). There are two versions of it: the mock, and [src/services/real/authReal.ts](src/services/real/authReal.ts), which makes the actual HTTP calls. Screens never call `fetch` directly, so when the real API differs from what's below, only `authReal.ts` should need to change.
+All API calls go through one interface, `AuthApi` in [src/services/authTypes.ts](src/services/authTypes.ts). There are two versions of it. One is the mock. The other is [src/services/real/authReal.ts](src/services/real/authReal.ts) which makes the actual HTTP calls. Screens never call `fetch` directly, so when the real API differs from what's below, only `authReal.ts` should need to change.
 
 The paths and payloads below are what I've assumed. Change whatever doesn't fit and I'll update the client.
 
@@ -100,7 +100,7 @@ None of these need a session, since the user can't sign in yet.
 
 While a case is under review the app polls `/status` every 30 seconds.
 
-Because these are open, `reference` needs to be long and random (not `REC-0001`), and the endpoints should be rate limited. Otherwise someone can guess references and check or cancel other people's cases.
+Because these are open, `reference` needs to be long and random (not `REC-0001`). The endpoints should also be rate limited. Otherwise someone can guess references and check or cancel other people's cases.
 
 Exact shapes for everything are in [authTypes.ts](src/services/authTypes.ts) and [types/auth.ts](src/types/auth.ts). Phone numbers are E.164 (`+2348012345678`), dates are ISO 8601 strings.
 
@@ -116,7 +116,7 @@ Exact shapes for everything are in [authTypes.ts](src/services/authTypes.ts) and
 - [ ] Bearer token in localStorage or an httpOnly cookie? Cookie is safer; either works on this side.
 - [ ] Base path. Is everything under `/api/v1`?
 - [ ] OTP resend cooldown. Using 60s; the design shows 0:45. (PM)
-- [ ] Trades list for "What do you do?" and the locations list (states only, or LGAs too?). Both are hardcoded placeholders. Should they come from an endpoint?
+- [ ] Trades list for "What do you do?" and the locations list (states only or LGAs too?). Both are hardcoded placeholders. Should they come from an endpoint?
 - [ ] Contact support. The button exists in recovery but there's no screen or address for it yet.
 
 ## Where things are

@@ -363,7 +363,7 @@ export const toastCopy = {
   sessionExpired: { title: 'Your session ended', description: 'Sign in again to carry on.' },
 } as const;
 
-// TODO(pm): placeholder list for "What do you do?". need the real one, or an endpoint for it
+// TODO(pm): placeholder list for "What do you do?". need the real one or an endpoint for it
 export const TRADES = [
   'Barber',
   'Carpenter',

@@ -31,7 +31,7 @@ export class NetworkError extends Error {
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** JSON, or FormData for uploads */
+  /** JSON or FormData for uploads */
   body?: unknown;
   signal?: AbortSignal;
   timeoutMs?: number;
