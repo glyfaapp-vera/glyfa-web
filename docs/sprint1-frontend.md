@@ -1,0 +1,83 @@
+# Sprint 1: what the web app has to do
+
+Taken from the Jira tickets on 30 Nov 2026 (project GB0, Sprint 1, ends 7 Dec). Use this to check each design before building it. If a design and this file disagree, ask before building. The ticket is the source of truth, so update this file if a ticket changes.
+
+Who can see what is in [permissions.md](permissions.md).
+
+## Status
+
+| Feature | Frontend | Backend | Design |
+| --- | --- | --- | --- |
+| Sign up (M-01) | GB0-106 In UAT | GB0-108 To Do | done |
+| Business profile (M-02) | GB0-118 In Dev | GB0-120 To Do | GB0-121 In Dev |
+| Owner and staff roles (M-45) | GB0-110 To Do | GB0-112 To Do | GB0-111 In Dev |
+| Step-up authentication (M-59) | GB0-114 To Do | GB0-116 To Do | GB0-117 In Dev |
+| Biometric or passkey unlock (M-57) | GB0-123: not for web (mobile only) | GB0-124 To Do | GB0-127 In Dev |
+| Service catalogue (M-10) | GB0-128 To Do | GB0-131 To Do | GB0-130 In Dev |
+| Working hours and days off (M-16) | GB0-132 To Do | GB0-133 To Do | GB0-134 To Do |
+
+No backend work has started yet, so new screens are built against the mock API first, the same way auth was.
+
+## Sign up (M-01, GB0-106)
+
+- Build the sign-up screens to the design: navigation, API setup, toasts, device icons, shimmer loading, gooey dropdowns, and confetti on "Account ready" and "You're back in".
+- Terms and Privacy: Annabelle attached the text to GB0-106 (Word and HTML). `/terms` and `/privacy` are still placeholders. The effective date may change with the go-live date.
+
+## Business profile (M-02, GB0-118)
+
+- The owner sets the name, trade, location, opening hours and logo.
+- Changes show on the public booking page within 1 minute. Don't promise "instant" in the copy.
+- Only the owner can change these. Staff see the profile read-only, with no edit controls (decided 1 Dec).
+- Each important change records who made it and when. The activity log is owner only.
+
+## Owner and staff roles (M-45, GB0-110)
+
+- One role per business, shown on the user's profile.
+- Staff can't open another staff member's booking, even by typing its URL. Show a proper "you don't have access" page, not a blank screen or a crash.
+- Staff screens never show history, records or totals.
+- Customer phone number setting:
+  - Off: the number is hidden on screens, in messages and in exports.
+  - On: staff see it only on their own bookings.
+- Staff can't reach owner-only screens through direct links. Guard the routes, but the backend has to refuse too.
+
+## Step-up authentication (M-59, GB0-114)
+
+- Before any of these, ask for a fresh check:
+  - changing the payout bank account
+  - changing the phone number
+  - sharing records
+- The action stays blocked until the check passes, even when the user is already signed in.
+- On web the check is a fresh one-time code. Face ID and fingerprint are phone features.
+- Recovery and shared-login handling already exist in the recovery flow (review, revoke sessions, decision log).
+
+## Biometric or passkey unlock (M-57, GB0-123)
+
+- Mobile only, so there's nothing to build on web (Annabelle, 1 Dec). GB0-123 is being closed.
+
+## Service catalogue (M-10, GB0-128)
+
+- Fields: name, duration, price, deposit, buffer time. Saving is blocked without a name, duration and price.
+- Deposit setting:
+  - Mandatory: customers can't book without paying.
+  - Optional: customers are offered it.
+  - Off: there's no payment step.
+- Editing a price or retiring a service doesn't change existing bookings. If a change clashes with future bookings, the UI must make the owner resolve it, not do it silently (X-06).
+- Only owners add, edit or retire services. Staff see the name and duration only, with no prices, deposits or edit controls (Annabelle, 1 Dec). The ticket still says "owner or staff" until she updates the story. Follow this file.
+
+## Working hours and days off (M-16, GB0-132)
+
+- Set hours, breaks and leave.
+- Times outside working hours are never offered to customers.
+- Staff change only their own availability.
+- If a change clashes with existing bookings, show the clash **before** saving.
+
+## Applies to every screen
+
+- **Invalid or outdated changes (X-01, GB0-95).** The backend refuses changes that aren't valid, for example editing a booking that someone else already cancelled. Show a clear message and reload the latest data. Don't leave half-saved state.
+- **Safe retries (X-02, GB0-96).** Every create request (booking, payment, refund) sends an idempotency key that stays the same across retries, so a double click or a retry on a bad connection doesn't create two.
+- **Accessible, translatable and resilient (X-09, GB0-103).**
+  - Works with screen readers and the keyboard.
+  - Plain error messages.
+  - Works on slow connections, with loading states and safe retries.
+  - All text lives in copy files, not in components.
+- **Apple or Google sign-in (M-58, GB0-85).** Mobile only for now (no frontend ticket). If web gets it later, it only works for accounts that already have a verified phone number.
