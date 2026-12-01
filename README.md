@@ -104,6 +104,19 @@ Because these are open, `reference` needs to be long and random (not `REC-0001`)
 
 Exact shapes for everything are in [authTypes.ts](src/services/authTypes.ts) and [types/auth.ts](src/types/auth.ts). Phone numbers are E.164 (`+2348012345678`), dates are ISO 8601 strings.
 
+**Business profile (M-02)**
+
+All need a session. Client code is in [src/services/real/businessReal.ts](src/services/real/businessReal.ts) and shapes are in [src/services/businessTypes.ts](src/services/businessTypes.ts).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/business/profile` | | `{ profile, viewer: { role, displayName }, ownerName, bookingPageUrl }` |
+| PUT | `/business/profile` | the whole `profile` | `{ profile, savedAt, savedBy: { name, role } }` |
+| POST | `/business/logo` | multipart `file` (PNG or JPG, max 5 MB) | `{ fileId, url }` |
+| GET | `/business/profile/history` | | change entries, newest first: `{ id, summary, actorName, actorRole, at }[]` |
+
+`profile` fields are `null` until set. Opening hours are per weekday (`mon` to `sun`) as `{ open, opens, closes }` with 24-hour `"HH:MM"` times. The PUT must refuse staff (403) and record one history entry per changed field with who made it and when.
+
 **Every request sends**
 
 - `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)

@@ -28,3 +28,12 @@ export function formatRelative(iso: string, now: number = Date.now()): string {
 export function formatTime(iso: string): string {
   return clock.format(new Date(iso)).toLowerCase();
 }
+
+const clock24 = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** "Today, 10:42" or "12 Nov, 16:05" (24-hour, as in the business profile designs) */
+export function formatDayTime(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const sameDay = date.toDateString() === now.toDateString();
+  return `${sameDay ? 'Today' : dayMonth.format(date)}, ${clock24.format(date)}`;
+}

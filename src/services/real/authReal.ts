@@ -46,8 +46,8 @@ const ERROR_CODES: Record<string, AuthErrorCode> = {
   OTP_DELIVERY_FAILED: 'send-failed',
 };
 
-// any failure becomes an AuthApiError
-async function call<T>(request: () => Promise<T>): Promise<T> {
+// any failure becomes an AuthApiError. also used by the other API clients
+export async function call<T>(request: () => Promise<T>): Promise<T> {
   try {
     return await request();
   } catch (error) {
