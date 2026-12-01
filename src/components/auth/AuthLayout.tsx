@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { AUTH_HERO_IMAGE_URL, AUTH_HERO_MOBILE_IMAGE_URL } from '@/data/assets';
 import { ProgressiveImage } from '@/components/effects/ProgressiveImage';
+import { cn } from '@/lib/cn';
 import { AuthHero, type AuthHeroProps } from './AuthHero';
 import { AuthProgress, type AuthProgressProps } from './AuthProgress';
 import { LanguagePicker } from './LanguagePicker';
@@ -10,8 +11,22 @@ export interface AuthLayoutProps {
   /** shows the Back link */
   onBack?: () => void;
   progress?: AuthProgressProps;
+  /**
+   * desktop spacing. 'auth' leaves a big gap above the heading (sign-in screens),
+   * 'compact' puts the heading right under Back, 'centered' centres short screens
+   * against the hero (success and notice screens)
+   */
+  spacing?: 'auth' | 'compact' | 'centered';
+  /** phones: let the screen's actions sit at the bottom (StepActions) */
+  pinActions?: boolean;
   children: ReactNode;
 }
+
+const contentTopClasses = {
+  auth: 'lg:pt-[110px]',
+  compact: 'lg:pt-5',
+  centered: 'lg:pt-0',
+} as const;
 
 const mobileHeroUrl = AUTH_HERO_MOBILE_IMAGE_URL || AUTH_HERO_IMAGE_URL;
 
@@ -28,7 +43,7 @@ const mobileCardStyle: CSSProperties = {
 };
 
 // Desktop: hero left, form right. Mobile: hero strip on top, form card overlapping it
-export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps) {
+export function AuthLayout({ hero, onBack, progress, spacing = 'auth', pinActions = false, children }: AuthLayoutProps) {
   return (
     <div className="relative min-h-screen bg-white pt-[172px] lg:grid lg:grid-cols-[minmax(0,725fr)_minmax(0,650fr)] lg:gap-8 lg:p-8">
       <AuthHero {...hero} />
@@ -44,7 +59,12 @@ export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps
       {/* mobile only, desktop design has no picker yet */}
       <LanguagePicker className="absolute top-3 right-4 z-30 lg:hidden" />
 
-      <main className="relative flex min-h-[calc(100vh-172px)] justify-center lg:min-h-0">
+      <main
+        className={cn(
+          'relative flex min-h-[calc(100vh-172px)] justify-center lg:min-h-0',
+          spacing === 'centered' && 'lg:items-center',
+        )}
+      >
         {/* Mobile card background */}
         <div
           aria-hidden="true"
@@ -52,7 +72,13 @@ export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps
           style={mobileCardStyle}
         />
 
-        <div className="relative w-full max-w-[400px] px-[38px] pt-[22px] pb-[34px] lg:px-0 lg:pt-12 lg:pb-12">
+        <div
+          className={cn(
+            'relative w-full max-w-[400px] px-[38px] pt-[22px] pb-[34px] lg:px-0',
+            pinActions && 'max-lg:flex max-lg:flex-col',
+            spacing === 'auth' ? 'lg:pt-12 lg:pb-12' : 'lg:pt-6 lg:pb-6',
+          )}
+        >
           {/* back left, progress centred */}
           <div className="relative flex h-[30px] items-center justify-center lg:h-6">
             {onBack && (
@@ -70,7 +96,9 @@ export function AuthLayout({ hero, onBack, progress, children }: AuthLayoutProps
             {progress && <AuthProgress {...progress} />}
           </div>
 
-          <div className="pt-2 lg:pt-[110px]">{children}</div>
+          <div className={cn('pt-2', contentTopClasses[spacing], pinActions && 'max-lg:flex max-lg:flex-1 max-lg:flex-col')}>
+            {children}
+          </div>
         </div>
       </main>
     </div>

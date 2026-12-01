@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { RecoveryFlow } from '@/flows/recovery/RecoveryFlow';
 import { SignInFlow } from '@/flows/signin/SignInFlow';
 import { SignUpFlow } from '@/flows/signup/SignUpFlow';
+import { BusinessProfileFlow } from '@/flows/profile/BusinessProfileFlow';
 import { AppHomePage } from '@/pages/AppHomePage';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LegalPage } from '@/pages/LegalPage';
@@ -27,6 +28,8 @@ function StartRedirect() {
  *  /recovery/:step  cant-get-code, lost-number, new-number, proof, review,
  *                   more-proof, confirm, back-in, decision, not-approved
  *  /app             dashboard (placeholder, signed in only)
+ *  /app/profile/:step?  business profile: (overview), name, trade, location, hours,
+ *                   logo, review, saved, history
  *  /terms, /privacy placeholders
  */
 export const router = createBrowserRouter([
@@ -42,7 +45,10 @@ export const router = createBrowserRouter([
       { path: 'recovery/:step', element: <RecoveryFlow /> },
       {
         element: <RequireSession />,
-        children: [{ path: 'app', element: <AppHomePage /> }],
+        children: [
+          { path: 'app', element: <AppHomePage /> },
+          { path: 'app/profile/:step?', element: <BusinessProfileFlow /> },
+        ],
       },
       { path: 'terms', element: <LegalPage kind="terms" /> },
       { path: 'privacy', element: <LegalPage kind="privacy" /> },

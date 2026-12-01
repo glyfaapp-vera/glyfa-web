@@ -339,8 +339,10 @@ export const pageCopy = {
   app: {
     title: (name: string) => (name ? `Hi ${name}` : 'You are signed in'),
     description: 'Your business dashboard is on its way. For now, you are signed in and your account is ready.',
+    profile: 'Business profile',
     devices: 'See where I am signed in',
     signOut: 'Sign out',
+    devOnly: 'Dev only: open the profile as',
   },
   legal: {
     terms: { title: 'Terms of Service' },

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Button } from './Button';
+import { TextLink } from './TextLink';
 
 export interface FeedbackModalProps {
   open: boolean;
@@ -8,6 +9,8 @@ export interface FeedbackModalProps {
   description?: string;
   primaryLabel?: string;
   secondaryLabel?: string;
+  /** e.g. until the form inside is valid */
+  primaryDisabled?: boolean;
   onPrimary?: () => void;
   onSecondary?: () => void;
   onClose: () => void;
@@ -23,6 +26,7 @@ export function FeedbackModal({
   description,
   primaryLabel = 'Continue',
   secondaryLabel,
+  primaryDisabled = false,
   onPrimary,
   onSecondary,
   onClose,
@@ -63,8 +67,11 @@ export function FeedbackModal({
         if (isBackdropClick) onClose();
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] max-w-md rounded-[16px] border-2 border-[#0b0f19] bg-white p-0',
-        'shadow-[0_6px_0_#0b0f19] backdrop:bg-[#0b0f19]/60 backdrop:backdrop-blur-[2px]',
+        'bg-white p-0 backdrop:bg-[#0b0f19]/60 backdrop:backdrop-blur-[2px]',
+        // phones: sheet from the bottom edge, as in the mobile designs
+        'mx-0 mt-auto mb-0 w-full max-w-none rounded-t-[24px] border-0 animate-sheet',
+        // desktop: centred card
+        'lg:m-auto lg:w-[calc(100%-2rem)] lg:max-w-md lg:rounded-[16px] lg:border-2 lg:border-[#0b0f19] lg:shadow-[0_6px_0_#0b0f19] lg:animate-none',
         className,
       )}
     >
@@ -84,15 +91,12 @@ export function FeedbackModal({
 
         {children && <div className="mt-4">{children}</div>}
 
-        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
-          {secondaryLabel && (
-            <Button variant="outline" onClick={onSecondary ?? onClose}>
-              {secondaryLabel}
-            </Button>
-          )}
-          <Button variant="primary" onClick={onPrimary ?? onClose}>
+        {/* design: full-width primary, Cancel as a text link underneath */}
+        <div className="mt-6 flex flex-col gap-4">
+          <Button variant="primary" fullWidth disabled={primaryDisabled} onClick={onPrimary ?? onClose}>
             {primaryLabel}
           </Button>
+          {secondaryLabel && <TextLink onClick={onSecondary ?? onClose}>{secondaryLabel}</TextLink>}
         </div>
       </div>
     </dialog>

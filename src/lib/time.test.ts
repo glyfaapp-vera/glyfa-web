@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatRelative, formatTime } from './time';
+import { formatDateTime, formatDayTime, formatRelative, formatTime } from './time';
 
 // vitest config pins TZ to Africa/Lagos (UTC+1)
 const NOW = Date.parse('2026-11-27T12:00:00Z');
@@ -32,5 +32,17 @@ describe('formatDateTime and formatTime', () => {
   it('use the local time zone and lowercase am/pm', () => {
     expect(formatDateTime('2026-11-18T08:12:00Z')).toBe('18 Nov, 9:12 am');
     expect(formatTime('2026-11-18T15:41:00Z')).toBe('4:41 pm');
+  });
+});
+
+describe('formatDayTime', () => {
+  const now = new Date(NOW);
+
+  it('says Today for changes made today', () => {
+    expect(formatDayTime('2026-11-27T09:42:00Z', now)).toBe('Today, 10:42');
+  });
+
+  it('shows the date for older changes', () => {
+    expect(formatDayTime('2026-11-12T15:05:00Z', now)).toBe('12 Nov, 16:05');
   });
 });
