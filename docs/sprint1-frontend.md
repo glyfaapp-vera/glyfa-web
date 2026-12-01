@@ -25,10 +25,23 @@ No backend work has started yet, so new screens are built against the mock API f
 
 ## Business profile (M-02, GB0-118)
 
+Built on the `business-profile` branch against the mock API. Designs: "M-02 · Business profile" (Desktop and Mobile).
+
 - The owner sets the name, trade, location, opening hours and logo.
 - Changes show on the public booking page within 1 minute. Don't promise "instant" in the copy.
-- Only the owner can change these. Staff see the profile read-only, with no edit controls (decided 1 Dec).
-- Each important change records who made it and when. The activity log is owner only.
+- Each important change records who made it and when. The change history is owner only.
+- **Trade:** pick one chip; "Other" opens a free-text field, saved as typed. The trade shows under the name on the booking page.
+- **Location (decided 2 Dec):** the state chosen at sign-up and the profile's area and landmark are separate fields. Sign-up keeps the state dropdown and doesn't fill the profile's location, so a new owner starts at 2 of 5 done, as in the design.
+- **Opening hours:** Sunday starts closed. The day pop-up's Save stays disabled only while an open day has invalid times; saving a day as closed is allowed.
+- **Logo:** PNG or JPG up to 5 MB. "Take a photo" shows on phones only, since on a laptop it would just open the file picker.
+- **View booking page:** hidden until the booking page has an address.
+
+Still open:
+
+- Staff access. Annabelle said read-only on 1 Dec, but the design sends staff back to their bookings. Built as the design for now.
+- Save model. Does each row's Save publish straight away, or does "Save and publish" publish everything? Built as one publish at the end.
+- Sign-up's trade dropdown (15 trades) vs the profile's 6 chips: should sign-up switch to the chips?
+- Sign-up and the profile both send a field called `location` with different meanings. Agree names with the backend (e.g. `state` for sign-up).
 
 ## Owner and staff roles (M-45, GB0-110)
 
@@ -48,6 +61,8 @@ No backend work has started yet, so new screens are built against the mock API f
   - sharing records
 - The action stays blocked until the check passes, even when the user is already signed in.
 - On web the check is a fresh one-time code. Face ID and fingerprint are phone features.
+- The design ("M-59 · Step-up authentication (Mobile)") only has phone screens. A desktop version is still needed.
+- The design shows 6-digit codes, but sign-up and sign-in use 4 digits. Needs one answer.
 - Recovery and shared-login handling already exist in the recovery flow (review, revoke sessions, decision log).
 
 ## Biometric or passkey unlock (M-57, GB0-123)
