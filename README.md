@@ -118,6 +118,15 @@ Exact shapes for everything are in [authTypes.ts](src/services/authTypes.ts) and
 - [ ] OTP resend cooldown. Using 60s; the design shows 0:45. (PM)
 - [ ] Trades list for "What do you do?" and the locations list (states only or LGAs too?). Both are hardcoded placeholders. Should they come from an endpoint?
 - [ ] Contact support. The button exists in recovery but there's no screen or address for it yet.
+- [ ] Role and business in the sign-up and sign-in responses. The app needs them to know which screens to show (GB0-112). Currently sign-up returns only `{ token, user: { displayName } }`.
+- [ ] Idempotency key. Which header (`Idempotency-Key`?) do creates like bookings and payments send so retries don't duplicate (GB0-96)?
+- [ ] Error code for an invalid or outdated change, for example editing something that was already cancelled (GB0-95), so the app can show a message and reload.
+- [ ] Error code for "step-up check required" (GB0-116), so the app knows when to ask for a fresh code.
+
+## Docs
+
+- [docs/sprint1-frontend.md](docs/sprint1-frontend.md): what each Sprint 1 screen has to do, taken from the Jira tickets. Check each design against it before building.
+- [docs/permissions.md](docs/permissions.md): who can see and do what (owner, staff, customer, partner). Proposed, not final.
 
 ## Where things are
 
