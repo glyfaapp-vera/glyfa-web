@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/Button';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { GooeySelect } from '@/components/ui/GooeySelect';
 import { Switch } from '@/components/ui/Switch';
-import { TextField } from '@/components/ui/TextField';
 import { businessCopy } from '@/data/businessCopy';
 import { cn } from '@/lib/cn';
 import { WEEKDAYS, type DayHours, type OpeningHours, type Weekday } from '@/services/businessTypes';
@@ -121,8 +120,8 @@ function DayDialog({ day, initialValue, onSave, onClose }: DayDialogProps) {
       primaryDisabled={Boolean(problem)}
       onPrimary={() => onSave(value)}
       onClose={onClose}
-      // desktop: let the time dropdown hang below the card instead of scrolling inside it
-      className="lg:overflow-visible"
+      // let the time dropdown hang outside the card or sheet instead of scrolling inside it
+      className="overflow-visible"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="font-body text-[14px] font-medium text-[#0b0f19]">{copy.openToggle(dayName)}</span>
@@ -168,34 +167,21 @@ interface TimeFieldProps {
 }
 
 /**
- * Desktop: our gooey dropdown, every half hour, type to filter. The browser's own time
- * picker there is a plain grey list that doesn't match the app.
- * Phones: the native time wheel, which is easier to use than a long list in a bottom sheet
- * and has no popover to style.
+ * Our gooey dropdown, every half hour, type to filter. Same on phones and desktop; on phones it
+ * opens upwards because the day pop-up is a bottom sheet and there's no room below.
  */
 function TimeField({ label, value, error, onChange }: TimeFieldProps) {
   return (
-    <>
-      <TextField
-        className="lg:hidden"
-        type="time"
-        label={label}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        hasError={Boolean(error)}
-        helperText={error ?? undefined}
-      />
-      <GooeySelect
-        className="hidden lg:block"
-        label={label}
-        options={TIME_OPTIONS}
-        value={value}
-        onChange={onChange}
-        placeholder="09:00"
-        hasError={Boolean(error)}
-        helperText={error ?? undefined}
-        emptyText="No match. Pick a time from the list."
-      />
-    </>
+    <GooeySelect
+      label={label}
+      options={TIME_OPTIONS}
+      value={value}
+      onChange={onChange}
+      placeholder="09:00"
+      hasError={Boolean(error)}
+      helperText={error ?? undefined}
+      emptyText="No match. Pick a time from the list."
+      openUpOnPhones
+    />
   );
 }
