@@ -103,9 +103,17 @@ export const mockBusinessApi: BusinessApi = {
     return { profile: structuredClone(profile), savedAt, savedBy: { name: OWNER_NAME, role: 'owner' } };
   },
 
-  async uploadLogo(file) {
-    await wait(800);
-    if (file.name.toLowerCase().includes('fail')) throw new AuthApiError('network', 'Upload failed');
+  async uploadLogo(file, onProgress) {
+    // about 2 seconds with uneven steps, like a real upload on mobile data.
+    // "fail" in the filename stops at about 60% and fails
+    const fails = file.name.toLowerCase().includes('fail');
+    let sent = 0;
+    while (sent < 1) {
+      await wait(90);
+      sent = Math.min(1, sent + 0.02 + Math.random() * 0.06);
+      if (fails && sent > 0.6) throw new AuthApiError('network', 'Upload failed');
+      onProgress?.(sent);
+    }
     // object URL stands in for the CDN URL the server would return
     return { fileId: `logo_${Math.random().toString(36).slice(2, 10)}`, url: URL.createObjectURL(file) };
   },

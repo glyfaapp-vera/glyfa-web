@@ -113,6 +113,9 @@ export const businessCopy = {
     previewTitle: 'Looks good?',
     previewDescription: 'This is how your logo will look.',
     previewLoading: 'Loading your photo',
+    uploading: (size: string) => `Uploading ${size}…`,
+    uploadingAria: 'Uploading your logo',
+    uploaded: 'Uploaded',
     useLogo: 'Use this logo',
     chooseAnotherShort: 'Choose another',
   },
@@ -148,6 +151,14 @@ export const businessCopy = {
   cancel: 'Cancel',
 } as const;
 
+// toasts aren't in M-02; motion and feedback are a frontend call (reuses the app's existing toast)
 export const businessToastCopy = {
   saveFailed: { title: 'Your profile was not saved' },
+  /** first time a field is set */
+  fieldAdded: (label: string) => ({ title: `${label} added` }),
+  /** a set field changed. the hint is for edits after setup, when the owner lands back on the overview */
+  fieldUpdated: (label: string, withPublishHint: boolean) => ({
+    title: `${label} updated`,
+    description: withPublishHint ? 'Not live yet. Review and save to publish.' : undefined,
+  }),
 } as const;
