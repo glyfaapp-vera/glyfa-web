@@ -164,3 +164,23 @@ export function todaysHours(hours: OpeningHours, now: Date = new Date()): string
 export function profilesEqual(a: BusinessProfile, b: BusinessProfile): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+// kept here rather than in businessCopy so the rules stay free of screen copy imports
+const LOGO_ROW_TEXT = { photo: 'Added', initials: 'Using initials' } as const;
+
+/** text under each row's title. null when the field isn't set */
+export function rowValue(draft: BusinessProfile, field: ProfileField): string | null {
+  switch (field) {
+    case 'name':
+      return draft.name;
+    case 'trade':
+      return draft.trade;
+    case 'location':
+      return draft.location?.area ?? null;
+    case 'hours':
+      return draft.hours ? summariseHours(draft.hours) : null;
+    case 'logo':
+      if (!draft.logo) return null;
+      return draft.logo.kind === 'photo' ? LOGO_ROW_TEXT.photo : LOGO_ROW_TEXT.initials;
+  }
+}

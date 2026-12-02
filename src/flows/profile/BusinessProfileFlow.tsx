@@ -5,12 +5,11 @@ import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
-import { BUSINESS_HERO_IMAGE_URL, OWNER_ONLY_HERO_IMAGE_URL, PROFILE_SAVED_HERO_IMAGE_URL } from '@/data/assets';
+import { BUSINESS_HERO_IMAGE_URL, PROFILE_SAVED_HERO_IMAGE_URL } from '@/data/assets';
 import { businessCopy, businessHeroCopy } from '@/data/businessCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { businessApi, type BusinessProfile, type BusinessProfileState, type SavedProfile } from '@/services/businessApi';
-import { OwnerOnlyNotice } from '../shared/OwnerOnlyNotice';
 import { useFlowStep } from '../useFlowStep';
 import { HistoryStep } from './HistoryStep';
 import { HoursStep } from './HoursStep';
@@ -20,6 +19,7 @@ import { NameStep } from './NameStep';
 import { OverviewStep } from './OverviewStep';
 import { firstUnfinished, profilesEqual, type ProfileField } from './profileRules';
 import { ReviewStep } from './ReviewStep';
+import { StaffProfileView } from './StaffProfileView';
 import { SavedStep } from './SavedStep';
 import { TradeStep } from './TradeStep';
 
@@ -68,9 +68,8 @@ export function BusinessProfileFlow() {
   if (step === null) return <NotFoundPage />;
 
   const isStaff = state?.viewer.role === 'staff';
-  const hero = isStaff
-    ? { ...businessHeroCopy.staff, imageUrl: OWNER_ONLY_HERO_IMAGE_URL }
-    : step === 'saved'
+  const hero =
+    step === 'saved' && !isStaff
       ? { ...businessHeroCopy.saved, imageUrl: PROFILE_SAVED_HERO_IMAGE_URL }
       : { ...businessHeroCopy.owner, imageUrl: BUSINESS_HERO_IMAGE_URL };
 
@@ -94,17 +93,15 @@ export function BusinessProfileFlow() {
     );
   }
 
-  // design: staff can't open or change profile settings, they're sent back to their bookings
-  // TODO(pm): Annabelle said read-only for staff on 1 Dec, the design blocks them. waiting on a decision
+  // staff get a read-only view (Annabelle, 1 and 2 Dec). the design's "Only the owner can
+  // change this" screen is not used. every edit address leads back to the view
   if (isStaff) {
+    if (step !== 'overview') return <Navigate to="/app/profile" replace />;
     return (
-      <AuthLayout hero={hero} spacing="centered" pinActions>
-        <OwnerOnlyNotice
-          title={businessCopy.ownerOnly.title}
-          description={businessCopy.ownerOnly.description(state.ownerName)}
-          actionLabel={businessCopy.ownerOnly.goToBookings}
-          onAction={() => navigate('/app')}
-        />
+      <AuthLayout hero={hero} onBack={() => navigate('/app')} spacing="compact" pinActions>
+        <div className="animate-step max-lg:flex max-lg:flex-1 max-lg:flex-col">
+          <StaffProfileView profile={state.profile} ownerName={state.ownerName} />
+        </div>
       </AuthLayout>
     );
   }

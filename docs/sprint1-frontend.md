@@ -35,10 +35,10 @@ Built on the `business-profile` branch against the mock API. Designs: "M-02 · B
 - **Opening hours:** Sunday starts closed. The day pop-up's Save stays disabled only while an open day has invalid times; saving a day as closed is allowed.
 - **Logo:** PNG or JPG up to 5 MB. "Take a photo" shows on phones only, since on a laptop it would just open the file picker.
 - **View booking page:** hidden until the booking page has an address.
+- **Staff (confirmed by Annabelle, 2 Dec):** read-only. Staff see the published profile with no Edit, progress or change history, and any edit address leads back to that view. The design's "Only the owner can change this" screen isn't used. The read-only view has no design yet, so Tobi should review it.
 
 Still open:
 
-- Staff access. Annabelle said read-only on 1 Dec, but the design sends staff back to their bookings. Built as the design for now.
 - Save model. Does each row's Save publish straight away, or does "Save and publish" publish everything? Built as one publish at the end.
 - Sign-up's trade dropdown (15 trades) vs the profile's 6 chips: should sign-up switch to the chips?
 - Sign-up and the profile both send a field called `location` with different meanings. Agree names with the backend (e.g. `state` for sign-up).

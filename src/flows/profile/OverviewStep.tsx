@@ -5,7 +5,7 @@ import { ActionRow, Pill } from '@/components/ui/ListRow';
 import { TextLink } from '@/components/ui/TextLink';
 import { businessCopy } from '@/data/businessCopy';
 import type { BusinessProfile } from '@/services/businessTypes';
-import { countDone, isFieldDone, PROFILE_FIELDS, summariseHours, type ProfileField } from './profileRules';
+import { countDone, isFieldDone, PROFILE_FIELDS, rowValue, type ProfileField } from './profileRules';
 import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.overview;
@@ -22,21 +22,6 @@ interface OverviewStepProps {
   onHistory: () => void;
 }
 
-function rowValue(draft: BusinessProfile, field: ProfileField): string | null {
-  switch (field) {
-    case 'name':
-      return draft.name;
-    case 'trade':
-      return draft.trade;
-    case 'location':
-      return draft.location?.area ?? null;
-    case 'hours':
-      return draft.hours ? summariseHours(draft.hours) : null;
-    case 'logo':
-      if (!draft.logo) return null;
-      return draft.logo.kind === 'photo' ? copy.rows.logo.photo : copy.rows.logo.initials;
-  }
-}
 
 export function OverviewStep({
   draft,

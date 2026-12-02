@@ -6,6 +6,7 @@ import {
   firstUnfinished,
   formatFileSize,
   initialsFor,
+  rowValue,
   isClockTime,
   summariseHours,
   TIME_OPTIONS,
@@ -146,5 +147,14 @@ describe('time dropdown', () => {
     expect(isClockTime('24:00')).toBe(false);
     expect(isClockTime('09:00')).toBe(true);
     expect(validateDayHours({ open: true, opens: '10', closes: '16:00' })).toBe('not-a-time');
+  });
+});
+
+describe('row text', () => {
+  it('shows the saved value, or null when the field is not set', () => {
+    expect(rowValue(complete, 'location')).toBe('Lekki');
+    expect(rowValue(complete, 'hours')).toBe('Mon to Sat, Sun closed');
+    expect(rowValue(complete, 'logo')).toBe('Using initials');
+    expect(rowValue(afterSignUp, 'hours')).toBeNull();
   });
 });
