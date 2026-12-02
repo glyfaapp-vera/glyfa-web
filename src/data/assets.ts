@@ -78,3 +78,11 @@ export const TEAM_HERO_IMAGE_URL =
 // staff screens: "Your own bookings"
 export const STAFF_BOOKINGS_HERO_IMAGE_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796229293/bookings.jpg';
+
+// step-up authentication (M-59)
+// left panel "One more check / Money and access changes need you."
+export const STEP_UP_HERO_IMAGE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796231889/check.jpg';
+// "Request sent" (3x, 276x276, shown at 92px)
+export const CLOCK_ILLUSTRATION_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796231895/clock.png';
