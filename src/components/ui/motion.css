@@ -96,6 +96,21 @@
 .goo-from-right .goo-panel { transform-origin: 100% 0; }
 .goo-closing .goo-text { animation: goo-text-out 180ms ease-out both; }
 
+/* opening upwards (phones, inside a bottom sheet): capsule under the menu, panel grows up,
+   droplets rise instead of falling */
+@keyframes goo-drop-up {
+  0% { transform: translateY(0) scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  65% { transform: translateY(calc(-1 * (var(--goo-menu-h) + var(--goo-drop-far)))) scale(1); }
+  100% { transform: translateY(calc(-1 * (var(--goo-menu-h) - 18px))) scale(0.3); opacity: 0; }
+}
+
+@media (width < 64rem) {
+  .goo-up-on-phones .goo-capsule { top: auto; bottom: -14px; }
+  .goo-up-on-phones .goo-panel { transform-origin: 50% 100%; }
+  .goo-up-on-phones .goo-drop { top: auto; bottom: 0; animation-name: goo-drop-up; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .goo-capsule,
   .goo-panel,

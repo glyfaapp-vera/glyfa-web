@@ -15,6 +15,8 @@ export interface GooeySelectProps {
   /** goo filter blur radius, higher = stickier. 6-12 looks right */
   viscosity?: number;
   autoFocus?: boolean;
+  /** below lg, open the menu above the field (e.g. inside a bottom sheet, where below is off screen) */
+  openUpOnPhones?: boolean;
   className?: string;
 }
 
@@ -49,6 +51,7 @@ export function GooeySelect({
   emptyText = 'No match. Pick the closest one.',
   viscosity = 9,
   autoFocus,
+  openUpOnPhones = false,
   className,
 }: GooeySelectProps) {
   const id = useId();
@@ -207,7 +210,11 @@ export function GooeySelect({
 
         {isVisible && (
           <div
-            className={cn('absolute inset-x-0 top-[calc(100%+8px)] z-30', menu === 'closing' && 'goo-closing')}
+            className={cn(
+              'absolute inset-x-0 top-[calc(100%+8px)] z-30',
+              openUpOnPhones && 'goo-up-on-phones max-lg:top-auto max-lg:bottom-[calc(100%+8px)]',
+              menu === 'closing' && 'goo-closing',
+            )}
             style={{ '--goo-menu-h': `${menuHeight}px` } as CSSProperties}
           >
             <GooBackdrop filterId={filterId} viscosity={viscosity} />
