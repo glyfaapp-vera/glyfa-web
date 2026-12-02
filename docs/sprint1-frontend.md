@@ -70,15 +70,14 @@ Built against the mock. Designs: "Owner and staff roles" (Desktop and Mobile).
 
 ## Step-up authentication (M-59, GB0-114)
 
-- Before any of these, ask for a fresh check:
-  - changing the payout bank account
-  - changing the phone number
-  - sharing records
-- The action stays blocked until the check passes, even when the user is already signed in.
-- On web the check is a fresh one-time code. Face ID and fingerprint are phone features.
-- The design ("M-59 · Step-up authentication (Mobile)") only has phone screens. A desktop version is still needed.
-- Codes are 4 digits everywhere, same as sign-up and sign-in (confirmed 2 Dec). The design shows 6.
-- Recovery and shared-login handling already exist in the recovery flow (review, revoke sessions, decision log).
+Built against the mock. Designs: "Step-up authentication" (Desktop and Mobile).
+
+- **Payout account** (More): bank account, phone number and share your record, with Change bank account and Change phone number. Owner only; staff get "Not available to staff".
+- **Confirm it's you:** Face ID (the passkey, with the animated glyph) or a fresh 4-digit code. Asked even on a device that's already signed in.
+- **The change form only opens after a pass.** The pass is good for one change; the server refuses the change without it.
+- **Change payout account:** bank dropdown (decided 2 Dec, instead of free text) and a 10-digit account number. The change is logged with who, when and how they were checked.
+- **The check did not pass:** nothing changes; Try again or Recover access (Photo ID, Selfie, Business proof, reviewed by a person). Access recovered ends the other sessions and asks to sign in again.
+- **Not designed yet:** what happens after the check for Change phone number, Share your record, the review status screen, and the account name shown before saving.
 
 ## Biometric or passkey unlock (M-57, GB0-123)
 

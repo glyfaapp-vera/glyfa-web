@@ -138,6 +138,24 @@ Owner only unless noted: staff get 403. Client code is in [src/services/real/tea
 
 Pending invites count against `staffLimit`. Removing a member must end their sessions at once and keep their past bookings with the business. With phone numbers off, `/bookings/:id` must leave `customerPhone` out (null) for staff, so the number never reaches their browser.
 
+**Payout account and step-up (M-59)**
+
+Owner only: staff get 403. Changing the payout account needs a step-up token, which the server gives out when a fresh check passes (passkey or code) and accepts for one change only. Client code is in [src/services/real/payoutReal.ts](src/services/real/payoutReal.ts).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/payout-account` | | `{ bankName, accountLast4, accountName, verified, maskedPhone }` |
+| POST | `/auth/step-up/passkey/options` | | WebAuthn request options |
+| POST | `/auth/step-up/passkey` | the assertion | `{ token, method, expiresAt }` |
+| POST | `/auth/step-up/code` | `{ channel }` | `{ channel }` |
+| POST | `/auth/step-up/verify` | `{ code }` | `{ status: "ok", stepUp }` or `{ status: "wrong" }` |
+| PUT | `/payout-account` | `{ bankName, accountNumber, stepUpToken }` | `{ account, changedAt, actorName, actorRole, method }`; 403 without a valid token, 404 when the bank's account name check finds nothing |
+| POST | `/auth/step-up/recovery/uploads` | multipart `file`, `kind` | `{ fileId }` |
+| POST | `/auth/step-up/recovery` | `{ fileIds: { "photo-id", selfie, "business-proof" } }` | `{ reference }` |
+| GET | `/auth/step-up/recovery/:ref` | | `{ status: "in-review" }` or `{ status: "approved", decidedAt, evidence, sessionsEnded }` |
+
+The bank list in [src/data/banks.ts](src/data/banks.ts) is a placeholder; the payment provider's list (with bank codes for the account name check) should replace it.
+
 **Every request sends**
 
 - `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)

@@ -54,7 +54,7 @@ export const homeCopy = {
       team: { title: 'Team', description: 'Staff and what they see. Each sees only their own bookings' },
       bookingLink: { title: 'Booking link', description: 'Share one link so customers book themselves' },
       customers: { title: 'Customers and contacts', description: 'Bring your list from another app. Export your own marketing list' },
-      payout: { title: 'Payments and deposits', description: 'Deposits go straight to your bank account' },
+      payout: { title: 'Payout account', description: 'Your earnings go to this bank account' },
       security: { title: 'Sign in and security', description: 'Face ID and extra checks' },
     },
     // TODO(design): no account menu designed yet, sign out lives here for now
