@@ -75,12 +75,19 @@ Built against mock data. Designs: "Home and navigation" (Desktop and Mobile) and
 - The action stays blocked until the check passes, even when the user is already signed in.
 - On web the check is a fresh one-time code. Face ID and fingerprint are phone features.
 - The design ("M-59 · Step-up authentication (Mobile)") only has phone screens. A desktop version is still needed.
-- The design shows 6-digit codes, but sign-up and sign-in use 4 digits. Needs one answer.
+- Codes are 4 digits everywhere, same as sign-up and sign-in (confirmed 2 Dec). The design shows 6.
 - Recovery and shared-login handling already exist in the recovery flow (review, revoke sessions, decision log).
 
 ## Biometric or passkey unlock (M-57, GB0-123)
 
-- Mobile only, so there's nothing to build on web (Annabelle, 1 Dec). GB0-123 is being closed.
+Annabelle said mobile only on 1 Dec. On 2 Dec Tobi designed it for desktop too, and the frontend decided web needs it. On web, "Face ID or fingerprint" is a passkey on the device (Touch ID, Windows Hello, Android fingerprint). Built against the mock; the backend needs passkey endpoints (see README).
+
+- **Make sign-in quick:** shown once after the first sign-in. Every shortcut is off until the owner turns it on. A device without a reader sees "No Face ID or fingerprint here" and unlocks with a code.
+- **Sign-in and security:** opened from More. Same switches, "Lock the app to try it", "Someone else is signed in?".
+- **Unlock:** with the passkey on, the app opens locked in each new browser session. Face ID / fingerprint, or a one-time code. glyfa stays locked until one passes.
+- **Sign-in is personal:** end another device's session; the incident is logged with device, time and who did it.
+- **Continue with Google / Apple:** the switches are there, but linking needs M-58's sign-in flow, which isn't designed for web.
+- **Codes (confirmed 2 Dec):** 4 digits, same as sign-up and sign-in. The design shows 6.
 
 ## Service catalogue (M-10, GB0-128)
 

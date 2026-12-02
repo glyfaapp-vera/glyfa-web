@@ -20,6 +20,7 @@ import {
   type VerifyOtpResult,
 } from '../authTypes';
 import { apiRequest, HttpError, NetworkError } from '../http';
+import { PasskeyNoMatchError } from '../securityTypes';
 
 // wire formats (ISO date strings)
 
@@ -51,7 +52,7 @@ export async function call<T>(request: () => Promise<T>): Promise<T> {
   try {
     return await request();
   } catch (error) {
-    if (error instanceof AuthApiError) throw error;
+    if (error instanceof AuthApiError || error instanceof PasskeyNoMatchError) throw error;
     if (error instanceof NetworkError) {
       throw new AuthApiError(error.timedOut ? 'timeout' : 'network', error.message);
     }

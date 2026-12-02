@@ -131,6 +131,23 @@ Owner only: staff get 403. Client code is in [src/services/real/teamReal.ts](src
 
 Pending invites count against `staffLimit`. Removing a member must end their sessions at once and keep their past bookings with the business.
 
+**Sign-in and security (M-57)**
+
+All need a session. On web, "Face ID or fingerprint" is a passkey (WebAuthn) on the device: Touch ID, Windows Hello or an Android fingerprint. Client code is in [src/services/real/securityReal.ts](src/services/real/securityReal.ts); binary fields are base64url.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/auth/security` | | `{ shortcuts: { passkey, google, apple }, setupSeen, displayName, businessName, maskedPhone }` |
+| PUT | `/auth/security/shortcuts/:kind` | `{ enabled }` | the same state |
+| POST | `/auth/security/setup-seen` | | 204 |
+| POST | `/auth/passkeys/register/options` | | WebAuthn creation options |
+| POST | `/auth/passkeys/register` | the credential | 204 |
+| POST | `/auth/passkeys/unlock/options` | | WebAuthn request options |
+| POST | `/auth/passkeys/unlock` | the assertion | 204 |
+| POST | `/auth/unlock/code` | `{ channel }` | `{ channel }` |
+| POST | `/auth/unlock/verify` | `{ code }` | `{ status: "ok" \| "wrong" }` |
+| POST | `/auth/sessions/:id/end` | | `{ deviceName, endedAt, actorName, actorRole }`, and logs the incident |
+
 **Every request sends**
 
 - `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)

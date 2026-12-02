@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useToast } from '@/components/ui/Toast';
 import { toastCopy } from '@/data/authCopy';
 import { authApi, type AuthSession } from '@/services/authApi';
+import { clearLock, markUnlocked } from './lockStore';
 import { onSessionExpired, readStoredSession, writeStoredSession } from './sessionStore';
 
 interface SessionContextValue {
@@ -28,6 +29,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const startSession = useCallback((next: AuthSession) => {
+    // they just proved it's them with a code
+    markUnlocked();
     writeStoredSession(next);
     setSession(next);
   }, []);
@@ -38,6 +41,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch {
       // sign out locally anyway
     }
+    clearLock();
     writeStoredSession(null);
     setSession(null);
   }, []);
