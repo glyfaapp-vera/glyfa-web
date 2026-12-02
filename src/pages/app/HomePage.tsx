@@ -127,7 +127,7 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
         description={homeCopy.gate.description}
         primaryLabel={homeCopy.gate.addService}
         secondaryLabel={homeCopy.gate.notNow}
-        onPrimary={() => navigate('/app/services')}
+        onPrimary={() => navigate('/app/services/add')}
         onClose={() => setGateOpen(false)}
         className="text-center"
       />

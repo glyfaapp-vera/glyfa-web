@@ -6,6 +6,7 @@
 
 import type { HomeApi, HomeBooking } from '../homeTypes';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
+import { mockServiceCount } from './serviceMock';
 
 const SETUP_KEY = 'glyfa.mock.setupFinished';
 
@@ -56,7 +57,8 @@ export const mockHomeApi: HomeApi = {
       setup: {
         profileDone: finished ? 5 : profileDone,
         profileTotal: 5,
-        servicesCount: finished ? 3 : 0,
+        // real count from the services mock; "Setup finished" pretends there are some
+        servicesCount: finished ? Math.max(3, mockServiceCount()) : mockServiceCount(),
         payoutAdded: finished,
       },
       today: [

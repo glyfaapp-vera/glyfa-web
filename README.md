@@ -156,6 +156,19 @@ Owner only: staff get 403. Changing the payout account needs a step-up token, wh
 
 The bank list in [src/data/banks.ts](src/data/banks.ts) is a placeholder; the payment provider's list (with bank codes for the account name check) should replace it.
 
+**Services (M-10)**
+
+Owner only: staff get 403. Money is whole naira. Client code is in [src/services/real/serviceReal.ts](src/services/real/serviceReal.ts) and shapes are in [serviceTypes.ts](src/services/serviceTypes.ts).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/services` | | `Service[]` |
+| POST | `/services` | `{ name, price, minutes, depositMode, depositKind, depositValue, materials, commissionPercent, bufferMinutes }` | `{ service, savedAt, actorName, actorRole }` |
+| POST | `/services/:id/check-change` | `{ price, minutes }` | `{ upcoming, overlaps: [{ bookingId, startsAt, customerFirstName, wouldEndAt, nextStartsAt }] }` |
+| PATCH | `/services/:id` | `{ price, minutes }` | `{ service, savedAt, actorName, actorRole, upcomingKept }` |
+
+A service can't be saved without a name, a time and a price. Editing never changes bookings already made: they keep the accepted price, duration, deposit and policy (X-06). Materials, commission and margin are owner only and must never be sent to customers.
+
 **Every request sends**
 
 - `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)

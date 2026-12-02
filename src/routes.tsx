@@ -9,6 +9,7 @@ import { SignUpFlow } from '@/flows/signup/SignUpFlow';
 import { BusinessProfileFlow } from '@/flows/profile/BusinessProfileFlow';
 import { TeamFlow } from '@/flows/team/TeamFlow';
 import { PayoutFlow } from '@/flows/payout/PayoutFlow';
+import { ServiceFlow } from '@/flows/services/ServiceFlow';
 import { BookingPage } from '@/pages/app/staff/BookingPage';
 import { LockedPage } from '@/pages/app/staff/LockedPage';
 import { MyProfilePage } from '@/pages/app/staff/MyProfilePage';
@@ -50,6 +51,8 @@ function StartRedirect() {
  *  /app/team/:step? team (owner): (list), add, invited, permissions, changes, preview
  *  /app/payout/:step? payout account with step-up (M-59): (account), confirm, code, change,
  *                   changed, failed, recover, sent, recovered
+ *  /app/services/:step? services (M-10): (list), add, deposit, costs, review, added, edit,
+ *                   updated, overlap
  *  /app/bookings/:id  one booking; staff only their own
  *  /app/me          your profile
  *  /app/locked      "Not available to staff"
@@ -65,7 +68,6 @@ const PLACEHOLDERS: [string, string][] = [
   ['stock', navCopy.stock],
   ['calendar', navCopy.calendar],
   ['record', navCopy.record],
-  ['services', 'Services and prices'],
   ['booking-link', 'Booking link'],
   ['customers', 'Customers and contacts'],
   ['payout-phone', 'Change phone number'],
@@ -73,10 +75,11 @@ const PLACEHOLDERS: [string, string][] = [
   ['log-job', 'Log a job'],
   ['add-booking', 'Add booking'],
   ['ask-owner', 'Ask the owner'],
+  ['review-bookings', 'Review each booking'],
 ];
 
 // staff opening these, even by direct link, get "Not available to staff" (M-45)
-const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'services', 'booking-link', 'customers', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
+const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'review-bookings', 'booking-link', 'customers', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
 
 export const router = createBrowserRouter([
   {
@@ -111,6 +114,7 @@ export const router = createBrowserRouter([
           { path: 'app/profile/:step?', element: <BusinessProfileFlow /> },
           { path: 'app/team/:step?', element: <TeamFlow /> },
           { path: 'app/payout/:step?', element: <PayoutFlow /> },
+          { path: 'app/services/:step?', element: <ServiceFlow /> },
           { path: 'app/bookings/:bookingId', element: <BookingPage /> },
           { path: 'app/me', element: <MyProfilePage /> },
           { path: 'app/locked', element: <LockedPage /> },

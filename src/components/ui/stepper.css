@@ -1,0 +1,19 @@
+/* AdaptiveStepper: the number rolls up on +, down on − */
+@keyframes stepper-in-up { from { transform: translateY(70%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+@keyframes stepper-in-down { from { transform: translateY(-70%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+@keyframes stepper-out-up { to { transform: translateY(-70%); opacity: 0; filter: blur(2px); } }
+@keyframes stepper-out-down { to { transform: translateY(70%); opacity: 0; filter: blur(2px); } }
+.stepper-in-up { animation: stepper-in-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stepper-in-down { animation: stepper-in-down 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stepper-out-up { animation: stepper-out-up 200ms ease-in both; }
+.stepper-out-down { animation: stepper-out-down 200ms ease-in both; }
+
+/* shapes melt between button and pill */
+.stepper-shape { transition: left 420ms cubic-bezier(0.34, 1.3, 0.64, 1), top 420ms cubic-bezier(0.34, 1.3, 0.64, 1),
+  width 420ms cubic-bezier(0.34, 1.3, 0.64, 1), height 420ms cubic-bezier(0.34, 1.3, 0.64, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stepper-in-up, .stepper-in-down { animation: none; }
+  .stepper-out-up, .stepper-out-down { display: none; }
+  .stepper-shape { transition: none; }
+}
