@@ -16,18 +16,18 @@ import { usePageTitle } from './usePageTitle';
 
 const copy = homeCopy.more;
 
-// "Sign in and security" opens the existing "Where you're signed in" list; Face ID is mobile only
+// "Sign in and security" opens M-57's sign-in and security screen
 const OWNER_ROWS = [
   { key: 'profile', to: '/app/profile' },
   { key: 'services', to: '/app/services' },
   { key: 'team', to: '/app/team' },
   { key: 'bookingLink', to: '/app/booking-link' },
   { key: 'payout', to: '/app/payout' },
-  { key: 'security', to: '/signin/devices' },
+  { key: 'security', to: '/security' },
 ] as const;
 
 // TODO(design): staff More isn't designed, staff only get sign-in and security for now
-const STAFF_ROWS = [{ key: 'security', to: '/signin/devices' }] as const;
+const STAFF_ROWS = [{ key: 'security', to: '/security' }] as const;
 
 export function MorePage() {
   const navigate = useNavigate();

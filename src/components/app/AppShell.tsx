@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Outlet, useLocation, useOutletContext } from 'react-router';
+import { Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { Skeleton, SkeletonBox, ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { homeCopy, navCopy } from '@/data/homeCopy';
 import { businessApi, type BusinessProfileState } from '@/services/businessApi';
 import { homeApi, type HomeSummary } from '@/services/homeApi';
+import { securityApi } from '@/services/securityApi';
 import { AppHeader } from './AppHeader';
 import { GooeyNav, type GooeyNavItem } from './GooeyNav';
 import { BoxIcon, CalendarIcon, HomeIcon, MoreIcon, RecordIcon, WalletIcon } from './NavIcons';
@@ -50,6 +51,7 @@ type Load = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; bu
 // signed-in frame: header, sidebar on desktop, floating pill bar on phones
 export function AppShell() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
 
@@ -65,6 +67,20 @@ export function AppShell() {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  // M-57: "Make sign-in quick" is offered once, after the first sign-in
+  useEffect(() => {
+    let cancelled = false;
+    securityApi
+      .getSecurity()
+      .then((security) => {
+        if (!cancelled && !security.setupSeen) navigate('/security/setup', { replace: true });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
 
   const business = load.status === 'ready' ? load.business : null;
   const role = business?.viewer.role ?? 'owner';

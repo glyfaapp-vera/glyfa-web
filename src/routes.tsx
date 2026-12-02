@@ -1,4 +1,8 @@
+import { useSyncExternalStore } from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { SecurityFlow } from '@/flows/security/SecurityFlow';
+import { UnlockFlow } from '@/flows/security/UnlockFlow';
+import { isLocked, onLockChange } from '@/session/lockStore';
 import { RecoveryFlow } from '@/flows/recovery/RecoveryFlow';
 import { SignInFlow } from '@/flows/signin/SignInFlow';
 import { SignUpFlow } from '@/flows/signup/SignUpFlow';
@@ -14,10 +18,13 @@ import { LegalPage } from '@/pages/LegalPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useSession } from '@/session/SessionProvider';
 
-// signed-out users get sent to /signin
+// signed-out users get sent to /signin; a locked app (passkey on, M-57) goes to /unlock first
 function RequireSession() {
   const { session } = useSession();
-  return session ? <Outlet /> : <Navigate to="/signin" replace />;
+  const locked = useSyncExternalStore(onLockChange, isLocked);
+  if (!session) return <Navigate to="/signin" replace />;
+  if (locked) return <Navigate to="/unlock" replace />;
+  return <Outlet />;
 }
 
 // "/" -> /app if signed in, otherwise the welcome screen
@@ -35,6 +42,8 @@ function StartRedirect() {
  *  /app             Home inside the app shell (header, sidebar, pill bar), signed in only
  *  /app/more        Your business
  *  /app/welcome     Account ready, after sign-up
+ *  /security/:step? sign-in and security: (settings), setup, personal, ended
+ *  /unlock/:step?   locked app: (unlock), no-match, code, done
  *  /app/profile/:step?  business profile: (overview), name, trade, location, hours,
  *                   logo, review, saved, history
  *  /terms, /privacy placeholders
@@ -64,6 +73,8 @@ export const router = createBrowserRouter([
       { path: 'signin/:step?', element: <SignInFlow /> },
       { path: 'recovery', element: <Navigate to="/recovery/lost-number" replace /> },
       { path: 'recovery/:step', element: <RecoveryFlow /> },
+      // outside RequireSession: it's where the lock sends you
+      { path: 'unlock/:step?', element: <UnlockFlow /> },
       {
         element: <RequireSession />,
         children: [
@@ -77,6 +88,7 @@ export const router = createBrowserRouter([
             ],
           },
           { path: 'app/welcome', element: <AccountReadyPage /> },
+          { path: 'security/:step?', element: <SecurityFlow /> },
           { path: 'app/profile/:step?', element: <BusinessProfileFlow /> },
         ],
       },

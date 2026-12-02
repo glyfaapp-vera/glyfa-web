@@ -1,0 +1,51 @@
+/* Face ID glyph (FaceIdGlyph.tsx). states come from data-status on the svg */
+
+.faceid { --faceid-spring: cubic-bezier(0.34, 1.56, 0.64, 1); overflow: visible; }
+
+/* draw in: brackets stroke in one after another, then eyes and smile */
+.faceid-bracket { stroke-dasharray: 1; stroke-dashoffset: 1; animation: faceid-draw 420ms ease-out forwards; }
+.faceid-bracket:nth-of-type(2) { animation-delay: 80ms; }
+.faceid-bracket:nth-of-type(3) { animation-delay: 160ms; }
+.faceid-bracket:nth-of-type(4) { animation-delay: 240ms; }
+.faceid-feature { opacity: 0; transform-box: fill-box; transform-origin: center; animation: faceid-pop 360ms var(--faceid-spring) 380ms forwards; }
+.faceid-smile { stroke-dasharray: 1; stroke-dashoffset: 1; animation: faceid-draw 380ms ease-out 440ms forwards; }
+
+@keyframes faceid-draw { to { stroke-dashoffset: 0; } }
+@keyframes faceid-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+
+/* scanning: a brand band with a crisp leading line sweeps up and down */
+.faceid-scan { opacity: 0; transition: opacity 200ms ease-out; }
+.faceid[data-status='scanning'] .faceid-scan { opacity: 1; }
+.faceid[data-status='scanning'] .faceid-band { animation: faceid-sweep 1400ms ease-in-out infinite alternate; }
+@keyframes faceid-sweep { from { transform: translateY(0); } to { transform: translateY(var(--faceid-travel)); } }
+
+/* strokes ease between cyan and red */
+.faceid-stroke { transition: stroke 220ms ease-out, fill 220ms ease-out; }
+
+/* success: the face springs out, the check springs in and draws itself */
+.faceid-face { transform-box: view-box; transform-origin: center; transition: transform 300ms ease-in, opacity 240ms ease-in; }
+.faceid[data-status='success'] .faceid-face { transform: scale(0.4); opacity: 0; }
+.faceid-check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; transform-box: view-box; transform-origin: center; transform: scale(0.6); }
+.faceid[data-status='success'] .faceid-check {
+  opacity: 1;
+  transform: scale(1);
+  stroke-dashoffset: 0;
+  transition: opacity 120ms ease-out 180ms, transform 520ms var(--faceid-spring) 180ms, stroke-dashoffset 420ms ease-out 240ms;
+}
+
+/* error: shake once */
+.faceid[data-status='error'] { animation: faceid-shake 420ms ease-in-out; }
+@keyframes faceid-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faceid-bracket, .faceid-smile, .faceid-feature { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  .faceid[data-status='scanning'] .faceid-band { animation: none; transform: translateY(calc(var(--faceid-travel) / 2)); }
+  .faceid[data-status='error'] { animation: none; }
+  .faceid-face, .faceid[data-status='success'] .faceid-check { transition: none; }
+}

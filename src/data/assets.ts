@@ -57,3 +57,16 @@ export const QUICK_ACTION_ICON_URLS = {
   addBooking: 'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796222668/addbooking.png',
   shareLink: 'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796222637/sharelink.png',
 } as const;
+
+// biometric or passkey unlock (M-57)
+
+// left panel "Sign in, faster", text baked in like the other auth panels
+export const SECURITY_HERO_IMAGE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796226468/biometric.jpg';
+
+// the Face ID glyph is drawn in code (FaceIdGlyph) so it can animate; these are Tobi's exports it
+// matches, kept for reference and static use
+export const FACE_SCAN_ILLUSTRATION_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796226407/faceid.png';
+export const FACE_FAIL_ILLUSTRATION_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796226401/faceidnotmatch.png';
