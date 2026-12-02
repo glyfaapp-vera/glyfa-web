@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useAppData } from '@/components/app/AppShell';
+import { GreetingBanner } from '@/components/app/GreetingBanner';
+import { Button } from '@/components/ui/Button';
+import { ActionRow } from '@/components/ui/ListRow';
+import { Switch } from '@/components/ui/Switch';
+import { TextLink } from '@/components/ui/TextLink';
+import { useToast } from '@/components/ui/Toast';
+import { homeCopy } from '@/data/homeCopy';
+import { toastCopy } from '@/data/authCopy';
+import { mockBusinessControls } from '@/services/businessApi';
+import { mockHomeControls } from '@/services/homeApi';
+import { useSession } from '@/session/SessionProvider';
+import { usePageTitle } from './usePageTitle';
+
+const copy = homeCopy.more;
+
+// "Sign in and security" opens the existing "Where you're signed in" list; Face ID is mobile only
+const OWNER_ROWS = [
+  { key: 'profile', to: '/app/profile' },
+  { key: 'services', to: '/app/services' },
+  { key: 'team', to: '/app/team' },
+  { key: 'bookingLink', to: '/app/booking-link' },
+  { key: 'payout', to: '/app/payout' },
+  { key: 'security', to: '/signin/devices' },
+] as const;
+
+// TODO(design): staff More isn't designed, staff only get sign-in and security for now
+const STAFF_ROWS = [{ key: 'security', to: '/signin/devices' }] as const;
+
+export function MorePage() {
+  const navigate = useNavigate();
+  const { business, reload } = useAppData();
+  const { signOut } = useSession();
+  const toast = useToast();
+  const [signingOut, setSigningOut] = useState(false);
+  usePageTitle(copy.title);
+  const staff = business.viewer.role === 'staff';
+  const rows = staff ? STAFF_ROWS : OWNER_ROWS;
+
+  return (
+    <div className="animate-step flex flex-col">
+      <GreetingBanner title={copy.title} subtitle={business.profile.name ?? ''} />
+
+      {/* design: one list on phones, two columns on desktop */}
+      <ul className="mt-4 grid gap-2.5 lg:grid-cols-2">
+        {rows.map((row) => (
+          <li key={row.key}>
+            <ActionRow
+              title={copy.rows[row.key].title}
+              description={copy.rows[row.key].description}
+              onClick={() => navigate(row.to)}
+              className="h-full"
+            />
+          </li>
+        ))}
+      </ul>
+
+      <TextLink
+        className="mt-6"
+        disabled={signingOut}
+        onClick={async () => {
+          setSigningOut(true);
+          await signOut();
+          toast({ tone: 'info', ...toastCopy.signedOut });
+          navigate('/signin', { replace: true });
+        }}
+      >
+        {copy.signOut}
+      </TextLink>
+
+      {(mockBusinessControls || mockHomeControls) && (
+        <div className="mt-8 rounded-[12px] border border-dashed border-[#98a2b3] p-3">
+          <p className="font-body mb-2 text-[12px] text-[#5b6475]">{copy.devOnly}</p>
+          <div className="flex items-center gap-2">
+            <span className="font-body text-[12px] text-[#5b6475]">{copy.devRole}</span>
+            {(['owner', 'staff'] as const).map((role) => (
+              <Button
+                key={role}
+                variant="outline"
+                className="h-9 flex-1 text-[13px] lg:h-9"
+                onClick={async () => {
+                  mockBusinessControls?.setRole(role);
+                  await reload();
+                  navigate('/app');
+                }}
+              >
+                {role === 'owner' ? 'Owner' : 'Staff'}
+              </Button>
+            ))}
+          </div>
+          {!staff && mockHomeControls && (
+            <SetupToggle
+              onChange={async (finished) => {
+                mockHomeControls?.setSetupFinished(finished);
+                await reload();
+              }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SetupToggle({ onChange }: { onChange: (finished: boolean) => Promise<void> }) {
+  const [finished, setFinished] = useState(() => mockHomeControls?.getSetupFinished() ?? false);
+  return (
+    <div className="mt-3 flex items-center justify-between">
+      <span className="font-body text-[12px] text-[#5b6475]">{copy.devSetup}</span>
+      <Switch
+        checked={finished}
+        label={copy.devSetup}
+        onChange={(next) => {
+          setFinished(next);
+          void onChange(next);
+        }}
+      />
+    </div>
+  );
+}

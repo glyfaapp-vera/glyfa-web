@@ -125,16 +125,7 @@ export const signUpCopy = {
     },
   },
 
-  ready: {
-    title: (name: string) => `Welcome, ${name}`,
-    description: 'Your account is ready. Here is what to do next, in any order.',
-    nextSteps: [
-      { title: 'Add your services and prices', description: 'So customers can book you.', pill: 'Next' },
-      { title: 'Share your booking link', description: 'Post it on Instagram or WhatsApp.', pill: 'Next' },
-      { title: 'Verify your identity', description: 'Needed before you can share your record.', pill: 'Later' },
-    ],
-    submit: 'Go to my business',
-  },
+
 } as const;
 
 export const signInCopy = {
@@ -336,14 +327,7 @@ export const pageCopy = {
     home: 'Go to the start',
     documentTitle: 'Something went wrong',
   },
-  app: {
-    title: (name: string) => (name ? `Hi ${name}` : 'You are signed in'),
-    description: 'Your business dashboard is on its way. For now, you are signed in and your account is ready.',
-    profile: 'Business profile',
-    devices: 'See where I am signed in',
-    signOut: 'Sign out',
-    devOnly: 'Dev only: open the profile as',
-  },
+
   legal: {
     terms: { title: 'Terms of Service' },
     privacy: { title: 'Privacy Notice' },

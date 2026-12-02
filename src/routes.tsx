@@ -3,7 +3,12 @@ import { RecoveryFlow } from '@/flows/recovery/RecoveryFlow';
 import { SignInFlow } from '@/flows/signin/SignInFlow';
 import { SignUpFlow } from '@/flows/signup/SignUpFlow';
 import { BusinessProfileFlow } from '@/flows/profile/BusinessProfileFlow';
-import { AppHomePage } from '@/pages/AppHomePage';
+import { AppShell } from '@/components/app/AppShell';
+import { navCopy } from '@/data/homeCopy';
+import { AccountReadyPage } from '@/pages/app/AccountReadyPage';
+import { ComingSoonPage } from '@/pages/app/ComingSoonPage';
+import { HomePage } from '@/pages/app/HomePage';
+import { MorePage } from '@/pages/app/MorePage';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LegalPage } from '@/pages/LegalPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -27,11 +32,27 @@ function StartRedirect() {
  *  /signin/:step?   (phone), code, welcome-back, devices
  *  /recovery/:step  cant-get-code, lost-number, new-number, proof, review,
  *                   more-proof, confirm, back-in, decision, not-approved
- *  /app             dashboard (placeholder, signed in only)
+ *  /app             Home inside the app shell (header, sidebar, pill bar), signed in only
+ *  /app/more        Your business
+ *  /app/welcome     Account ready, after sign-up
  *  /app/profile/:step?  business profile: (overview), name, trade, location, hours,
  *                   logo, review, saved, history
  *  /terms, /privacy placeholders
  */
+// DESIGN-PENDING: tabs and actions without a design yet show a placeholder inside the shell
+const PLACEHOLDERS: [string, string][] = [
+  ['who-owes', navCopy.whoOwes],
+  ['stock', navCopy.stock],
+  ['calendar', navCopy.calendar],
+  ['record', navCopy.record],
+  ['services', 'Services and prices'],
+  ['team', 'Team'],
+  ['booking-link', 'Booking link'],
+  ['payout', 'Payout account'],
+  ['log-job', 'Log a job'],
+  ['add-booking', 'Add booking'],
+];
+
 export const router = createBrowserRouter([
   {
     // catches render errors from any route below
@@ -46,7 +67,16 @@ export const router = createBrowserRouter([
       {
         element: <RequireSession />,
         children: [
-          { path: 'app', element: <AppHomePage /> },
+          {
+            path: 'app',
+            element: <AppShell />,
+            children: [
+              { index: true, element: <HomePage /> },
+              { path: 'more', element: <MorePage /> },
+              ...PLACEHOLDERS.map(([path, title]) => ({ path, element: <ComingSoonPage key={path} title={title} /> })),
+            ],
+          },
+          { path: 'app/welcome', element: <AccountReadyPage /> },
           { path: 'app/profile/:step?', element: <BusinessProfileFlow /> },
         ],
       },

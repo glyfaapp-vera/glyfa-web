@@ -35,3 +35,25 @@ export const PROFILE_SAVED_ILLUSTRATION_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,h_240,c_limit/v1796163239/profileillustration.png';
 export const OWNER_ONLY_ILLUSTRATION_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,h_240,c_limit/v1796163252/Illustration.png';
+
+// home and navigation
+
+// header wordmark (3x). e_trim cuts the empty space around it (309x120 -> 269x76), so the
+// height set in the header is the logo itself
+export const GLYFA_WORDMARK_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/e_trim/f_auto,q_auto/v1796222892/glfalogo.png';
+
+// greeting banners, exported from Figma without text. greeting, date and names are drawn on top
+// in code. desktop: the full crystal art (1536x864), positioned per screen. phones: Tobi's crop
+// (TODO(design): exported at 1x, 350x105, re-export at 3x for sharp phones)
+export const GREETING_BANNER_DESKTOP_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1600/v1796225105/accountreadyhero.png';
+export const GREETING_BANNER_MOBILE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796225143/mobileheroimage.png';
+
+// quick action icons (3x, 129x129, shown at 43px)
+export const QUICK_ACTION_ICON_URLS = {
+  logJob: 'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796222653/logjob.png',
+  addBooking: 'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796222668/addbooking.png',
+  shareLink: 'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796222637/sharelink.png',
+} as const;
