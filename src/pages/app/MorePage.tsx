@@ -17,11 +17,13 @@ import { usePageTitle } from './usePageTitle';
 const copy = homeCopy.more;
 
 // "Sign in and security" opens M-57's sign-in and security screen
+// Home and roles designs merged (decided 2 Dec): every row from both, in this order
 const OWNER_ROWS = [
   { key: 'profile', to: '/app/profile' },
   { key: 'services', to: '/app/services' },
   { key: 'team', to: '/app/team' },
   { key: 'bookingLink', to: '/app/booking-link' },
+  { key: 'customers', to: '/app/customers' },
   { key: 'payout', to: '/app/payout' },
   { key: 'security', to: '/security' },
 ] as const;

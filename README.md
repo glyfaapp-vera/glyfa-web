@@ -117,9 +117,9 @@ All need a session. Client code is in [src/services/real/businessReal.ts](src/se
 
 `profile` fields are `null` until set. Opening hours are per weekday (`mon` to `sun`) as `{ open, opens, closes }` with 24-hour `"HH:MM"` times. The PUT must refuse staff (403) and record one history entry per changed field with who made it and when.
 
-**Team (M-45)**
+**Team and roles (M-45)**
 
-Owner only: staff get 403. Client code is in [src/services/real/teamReal.ts](src/services/real/teamReal.ts) and shapes are in [src/services/teamTypes.ts](src/services/teamTypes.ts).
+Owner only unless noted: staff get 403. Client code is in [src/services/real/teamReal.ts](src/services/real/teamReal.ts) and [src/services/real/bookingReal.ts](src/services/real/bookingReal.ts); shapes are in [teamTypes.ts](src/services/teamTypes.ts) and [bookingTypes.ts](src/services/bookingTypes.ts).
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
@@ -128,25 +128,15 @@ Owner only: staff get 403. Client code is in [src/services/real/teamReal.ts](src
 | POST | `/team/invites/:id/resend` | | the invite with a new `sentAt` |
 | DELETE | `/team/invites/:id` | | 204 |
 | DELETE | `/team/members/:id` | | `{ removedAt }` |
+| GET | `/team/permissions` | | `{ showPhonesToStaff }` |
+| PUT | `/team/permissions/phone-numbers` | `{ showPhonesToStaff }` | the logged change `{ id, summary, actorName, actorRole, at }` |
+| GET | `/team/permissions/changes` | | changes, newest first |
+| GET | `/team/members/:id/preview` | | `{ name, bookings }`, what that staff member sees on Home |
+| GET | `/me` | | `{ name, role, phone, businessName }` (anyone signed in) |
+| GET | `/bookings/:id` | | booking detail; staff get 403 for someone else's booking |
+| POST | `/bookings/:id/mark` | `{ mark: "arrived" \| "done" \| "no-show" }` | 204 |
 
-Pending invites count against `staffLimit`. Removing a member must end their sessions at once and keep their past bookings with the business.
-
-**Sign-in and security (M-57)**
-
-All need a session. On web, "Face ID or fingerprint" is a passkey (WebAuthn) on the device: Touch ID, Windows Hello or an Android fingerprint. Client code is in [src/services/real/securityReal.ts](src/services/real/securityReal.ts); binary fields are base64url.
-
-| Method | Path | Body | Returns |
-| --- | --- | --- | --- |
-| GET | `/auth/security` | | `{ shortcuts: { passkey, google, apple }, setupSeen, displayName, businessName, maskedPhone }` |
-| PUT | `/auth/security/shortcuts/:kind` | `{ enabled }` | the same state |
-| POST | `/auth/security/setup-seen` | | 204 |
-| POST | `/auth/passkeys/register/options` | | WebAuthn creation options |
-| POST | `/auth/passkeys/register` | the credential | 204 |
-| POST | `/auth/passkeys/unlock/options` | | WebAuthn request options |
-| POST | `/auth/passkeys/unlock` | the assertion | 204 |
-| POST | `/auth/unlock/code` | `{ channel }` | `{ channel }` |
-| POST | `/auth/unlock/verify` | `{ code }` | `{ status: "ok" \| "wrong" }` |
-| POST | `/auth/sessions/:id/end` | | `{ deviceName, endedAt, actorName, actorRole }`, and logs the incident |
+Pending invites count against `staffLimit`. Removing a member must end their sessions at once and keep their past bookings with the business. With phone numbers off, `/bookings/:id` must leave `customerPhone` out (null) for staff, so the number never reaches their browser.
 
 **Every request sends**
 

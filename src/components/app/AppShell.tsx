@@ -42,7 +42,7 @@ const STAFF_NAV: GooeyNavItem[] = [
 function activeKeyFor(pathname: string): string {
   const segment = pathname.replace(/^\/app\/?/, '').split('/')[0] ?? '';
   if (!segment) return 'home';
-  if (['services', 'team', 'booking-link', 'payout'].includes(segment)) return 'more';
+  if (['services', 'booking-link', 'customers', 'payout'].includes(segment)) return 'more';
   return segment;
 }
 

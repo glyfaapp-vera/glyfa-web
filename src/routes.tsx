@@ -7,6 +7,10 @@ import { RecoveryFlow } from '@/flows/recovery/RecoveryFlow';
 import { SignInFlow } from '@/flows/signin/SignInFlow';
 import { SignUpFlow } from '@/flows/signup/SignUpFlow';
 import { BusinessProfileFlow } from '@/flows/profile/BusinessProfileFlow';
+import { TeamFlow } from '@/flows/team/TeamFlow';
+import { BookingPage } from '@/pages/app/staff/BookingPage';
+import { LockedPage } from '@/pages/app/staff/LockedPage';
+import { MyProfilePage } from '@/pages/app/staff/MyProfilePage';
 import { AppShell } from '@/components/app/AppShell';
 import { navCopy } from '@/data/homeCopy';
 import { AccountReadyPage } from '@/pages/app/AccountReadyPage';
@@ -42,6 +46,10 @@ function StartRedirect() {
  *  /app             Home inside the app shell (header, sidebar, pill bar), signed in only
  *  /app/more        Your business
  *  /app/welcome     Account ready, after sign-up
+ *  /app/team/:step? team (owner): (list), add, invited, permissions, changes, preview
+ *  /app/bookings/:id  one booking; staff only their own
+ *  /app/me          your profile
+ *  /app/locked      "Not available to staff"
  *  /security/:step? sign-in and security: (settings), setup, personal, ended
  *  /unlock/:step?   locked app: (unlock), no-match, code, done
  *  /app/profile/:step?  business profile: (overview), name, trade, location, hours,
@@ -55,12 +63,16 @@ const PLACEHOLDERS: [string, string][] = [
   ['calendar', navCopy.calendar],
   ['record', navCopy.record],
   ['services', 'Services and prices'],
-  ['team', 'Team'],
   ['booking-link', 'Booking link'],
-  ['payout', 'Payout account'],
+  ['customers', 'Customers and contacts'],
+  ['payout', 'Payments and deposits'],
   ['log-job', 'Log a job'],
   ['add-booking', 'Add booking'],
+  ['ask-owner', 'Ask the owner'],
 ];
+
+// staff opening these, even by direct link, get "Not available to staff" (M-45)
+const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'services', 'booking-link', 'customers', 'payout', 'log-job', 'add-booking']);
 
 export const router = createBrowserRouter([
   {
@@ -84,12 +96,19 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <HomePage /> },
               { path: 'more', element: <MorePage /> },
-              ...PLACEHOLDERS.map(([path, title]) => ({ path, element: <ComingSoonPage key={path} title={title} /> })),
+              ...PLACEHOLDERS.map(([path, title]) => ({
+                path,
+                element: <ComingSoonPage key={path} title={title} ownerOnly={OWNER_ONLY_PLACEHOLDERS.has(path)} />,
+              })),
             ],
           },
           { path: 'app/welcome', element: <AccountReadyPage /> },
           { path: 'security/:step?', element: <SecurityFlow /> },
           { path: 'app/profile/:step?', element: <BusinessProfileFlow /> },
+          { path: 'app/team/:step?', element: <TeamFlow /> },
+          { path: 'app/bookings/:bookingId', element: <BookingPage /> },
+          { path: 'app/me', element: <MyProfilePage /> },
+          { path: 'app/locked', element: <LockedPage /> },
         ],
       },
       { path: 'terms', element: <LegalPage kind="terms" /> },
