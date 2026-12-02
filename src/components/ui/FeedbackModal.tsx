@@ -67,11 +67,11 @@ export function FeedbackModal({
         if (isBackdropClick) onClose();
       }}
       className={cn(
-        'bg-white p-0 backdrop:bg-[#0b0f19]/60 backdrop:backdrop-blur-[2px]',
+        'bg-white p-0 backdrop:bg-[#0b0f19]/60 backdrop:backdrop-blur-[2px] motion-safe:backdrop:animate-backdrop-in',
         // phones: sheet from the bottom edge, as in the mobile designs
-        'mx-0 mt-auto mb-0 w-full max-w-none rounded-t-[24px] border-0 animate-sheet',
+        'mx-0 mt-auto mb-0 w-full max-w-none rounded-t-[24px] border-0 motion-safe:animate-sheet',
         // desktop: centred card
-        'lg:m-auto lg:w-[calc(100%-2rem)] lg:max-w-md lg:rounded-[16px] lg:border-2 lg:border-[#0b0f19] lg:shadow-[0_6px_0_#0b0f19] lg:animate-none',
+        'lg:m-auto lg:w-[calc(100%-2rem)] lg:max-w-md lg:rounded-[16px] lg:border-2 lg:border-[#0b0f19] lg:shadow-[0_6px_0_#0b0f19] lg:origin-bottom motion-safe:lg:animate-dialog-pop',
         className,
       )}
     >

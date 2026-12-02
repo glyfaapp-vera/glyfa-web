@@ -6,7 +6,7 @@ import { PROFILE_SAVED_ILLUSTRATION_URL } from '@/data/assets';
 import { businessCopy } from '@/data/businessCopy';
 import { formatDayTime } from '@/lib/time';
 import type { SavedProfile } from '@/services/businessTypes';
-import { StepActions, stepRootClass } from './StepActions';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.saved;
 

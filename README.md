@@ -117,6 +117,20 @@ All need a session. Client code is in [src/services/real/businessReal.ts](src/se
 
 `profile` fields are `null` until set. Opening hours are per weekday (`mon` to `sun`) as `{ open, opens, closes }` with 24-hour `"HH:MM"` times. The PUT must refuse staff (403) and record one history entry per changed field with who made it and when.
 
+**Team (M-45)**
+
+Owner only: staff get 403. Client code is in [src/services/real/teamReal.ts](src/services/real/teamReal.ts) and shapes are in [src/services/teamTypes.ts](src/services/teamTypes.ts).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/team` | | `{ members, invites, plan: { name, staffLimit } }` |
+| POST | `/team/invites` | `{ name, phone }` | the new invite `{ id, name, phone, sentAt }` |
+| POST | `/team/invites/:id/resend` | | the invite with a new `sentAt` |
+| DELETE | `/team/invites/:id` | | 204 |
+| DELETE | `/team/members/:id` | | `{ removedAt }` |
+
+Pending invites count against `staffLimit`. Removing a member must end their sessions at once and keep their past bookings with the business.
+
 **Every request sends**
 
 - `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)

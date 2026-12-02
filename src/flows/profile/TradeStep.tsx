@@ -6,7 +6,7 @@ import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { businessCopy, PROFILE_TRADES } from '@/data/businessCopy';
 import { cn } from '@/lib/cn';
-import { StepActions, stepRootClass } from './StepActions';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.trade;
 const OTHER = 'other';

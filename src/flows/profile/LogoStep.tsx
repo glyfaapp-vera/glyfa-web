@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { businessApi, LOGO_TYPES, type BusinessLogo } from '@/services/businessApi';
 import { LogoBadge } from './LogoBadge';
 import { formatFileSize, validateLogoFile } from './profileRules';
-import { StepActions, stepRootClass } from './StepActions';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.logo;
 
