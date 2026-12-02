@@ -43,6 +43,19 @@ Still open:
 - Sign-up's trade dropdown (15 trades) vs the profile's 6 chips: should sign-up switch to the chips?
 - Sign-up and the profile both send a field called `location` with different meanings. Agree names with the backend (e.g. `state` for sign-up).
 
+## Home and navigation
+
+Built against mock data. Designs: "Home and navigation" (Desktop and Mobile) and "Home components".
+
+- **After sign-up:** "Account ready", then "Go to Home". It replaces the old sign-up "ready" step.
+- **Navigation:** a floating pill bar on phones and a sidebar on desktop. Owners see six tabs, staff see three. The active tab sits on a yellow pill that stretches between tabs with a goo effect.
+- **Picture top right (decided 2 Dec):** the business logo from the profile's "Add your logo" step, for owner and staff. Initials until there is one.
+- **Home during setup:** a checklist with Business profile, Services and prices, and Payout account. Sharing the booking link with no services shows "Add a service first".
+- **Daily Home:** shown once all three are done. Quick actions, today's bookings and this month's counts.
+- **Staff Home:** their own bookings only, with "Setup and money are owner only".
+- **Greeting banner:** a text-free cut of the crystal art, with greeting, date and names drawn in code.
+- **Not designed yet (placeholders):** Who owes, Stock, Record, Calendar, the quick actions, services, team, booking link, payout account, notifications, staff More. Sign out lives at the bottom of More until there's an account menu.
+
 ## Owner and staff roles (M-45, GB0-110)
 
 - One role per business, shown on the user's profile.

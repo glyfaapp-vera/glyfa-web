@@ -15,7 +15,6 @@ import { useFlowStep } from '../useFlowStep';
 import { AboutStep } from './AboutStep';
 import { BusinessStep } from './BusinessStep';
 import { PhoneStep } from './PhoneStep';
-import { ReadyStep } from './ReadyStep';
 import { WelcomeStep } from './WelcomeStep';
 
 const SLUGS: Record<SignUpStep, string> = {
@@ -134,23 +133,17 @@ export function SignUpFlow() {
             onSubmit={async (values) => {
               const completed = { ...form, ...values };
               const newSession = await authApi.createAccount(completed, draft.verificationToken ?? '');
-              update({ form: completed, verificationToken: null });
               startSession(newSession);
-              goTo('ready', { replace: true });
+              // design: "Account ready" is its own screen in the app, then Home
+              clearDraft();
+              navigate('/app/welcome', { replace: true });
             }}
           />
         );
 
       case 'ready':
-        return (
-          <ReadyStep
-            displayName={session?.user.displayName || form.displayName}
-            onFinish={() => {
-              clearDraft();
-              navigate('/app', { replace: true });
-            }}
-          />
-        );
+        // old address for the end of sign-up
+        return <Navigate to="/app/welcome" replace />;
 
       default: {
         // exhaustive check
