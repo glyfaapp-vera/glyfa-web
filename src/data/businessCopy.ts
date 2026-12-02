@@ -94,6 +94,7 @@ export const businessCopy = {
     closes: 'Closes',
     errors: {
       missing: 'Enter an opening and a closing time.',
+      notATime: 'Pick a time from the list.',
       closesBeforeOpens: 'Closing time must be after opening time.',
     },
     saveDay: (day: string) => `Save ${day}`,

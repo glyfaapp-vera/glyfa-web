@@ -2,13 +2,22 @@ import { useState, type FormEvent } from 'react';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
+import { GooeySelect } from '@/components/ui/GooeySelect';
 import { Switch } from '@/components/ui/Switch';
 import { TextField } from '@/components/ui/TextField';
 import { businessCopy } from '@/data/businessCopy';
 import { cn } from '@/lib/cn';
 import { WEEKDAYS, type DayHours, type OpeningHours, type Weekday } from '@/services/businessTypes';
-import { DEFAULT_HOURS, formatDayRange, validateDayHours, WEEKDAY_LONG, WEEKDAY_SHORT } from './profileRules';
-import { StepActions, stepRootClass } from './StepActions';
+import {
+  DEFAULT_HOURS,
+  formatDayRange,
+  isClockTime,
+  TIME_OPTIONS,
+  validateDayHours,
+  WEEKDAY_LONG,
+  WEEKDAY_SHORT,
+} from './profileRules';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.hours;
 
@@ -112,6 +121,8 @@ function DayDialog({ day, initialValue, onSave, onClose }: DayDialogProps) {
       primaryDisabled={Boolean(problem)}
       onPrimary={() => onSave(value)}
       onClose={onClose}
+      // desktop: let the time dropdown hang below the card instead of scrolling inside it
+      className="lg:overflow-visible"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="font-body text-[14px] font-medium text-[#0b0f19]">{copy.openToggle(dayName)}</span>
@@ -125,30 +136,66 @@ function DayDialog({ day, initialValue, onSave, onClose }: DayDialogProps) {
       {value.open && (
         // design: stacked on phones, side by side on desktop. the message sits under Closes
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-3">
-          <TextField
-            type="time"
+          <TimeField
             label={copy.opens}
             value={value.opens}
-            onChange={(event) => setValue((previous) => ({ ...previous, opens: event.target.value }))}
-            hasError={problem === 'missing' && !value.opens}
-            helperText={problem === 'missing' && !value.opens ? copy.errors.missing : undefined}
+            error={timeError(value.opens)}
+            onChange={(opens) => setValue((previous) => ({ ...previous, opens }))}
           />
-          <TextField
-            type="time"
+          <TimeField
             label={copy.closes}
             value={value.closes}
-            onChange={(event) => setValue((previous) => ({ ...previous, closes: event.target.value }))}
-            hasError={problem === 'closes-before-opens' || (problem === 'missing' && !value.closes)}
-            helperText={
-              problem === 'closes-before-opens'
-                ? copy.errors.closesBeforeOpens
-                : problem === 'missing' && !value.closes
-                  ? copy.errors.missing
-                  : undefined
-            }
+            error={timeError(value.closes) ?? (problem === 'closes-before-opens' ? copy.errors.closesBeforeOpens : null)}
+            onChange={(closes) => setValue((previous) => ({ ...previous, closes }))}
           />
         </div>
       )}
     </FeedbackModal>
+  );
+}
+
+function timeError(time: string): string | null {
+  if (!time) return copy.errors.missing;
+  if (!isClockTime(time)) return copy.errors.notATime;
+  return null;
+}
+
+interface TimeFieldProps {
+  label: string;
+  value: string;
+  error: string | null;
+  onChange: (value: string) => void;
+}
+
+/**
+ * Desktop: our gooey dropdown, every half hour, type to filter. The browser's own time
+ * picker there is a plain grey list that doesn't match the app.
+ * Phones: the native time wheel, which is easier to use than a long list in a bottom sheet
+ * and has no popover to style.
+ */
+function TimeField({ label, value, error, onChange }: TimeFieldProps) {
+  return (
+    <>
+      <TextField
+        className="lg:hidden"
+        type="time"
+        label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        hasError={Boolean(error)}
+        helperText={error ?? undefined}
+      />
+      <GooeySelect
+        className="hidden lg:block"
+        label={label}
+        options={TIME_OPTIONS}
+        value={value}
+        onChange={onChange}
+        placeholder="09:00"
+        hasError={Boolean(error)}
+        helperText={error ?? undefined}
+        emptyText="No match. Pick a time from the list."
+      />
+    </>
   );
 }

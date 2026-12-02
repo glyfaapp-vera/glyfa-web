@@ -6,7 +6,7 @@ import { TextLink } from '@/components/ui/TextLink';
 import { businessCopy } from '@/data/businessCopy';
 import { BUSINESS_NAME_MAX_LENGTH } from '@/services/businessTypes';
 import { validateBusinessName } from './profileRules';
-import { StepActions, stepRootClass } from './StepActions';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.name;
 

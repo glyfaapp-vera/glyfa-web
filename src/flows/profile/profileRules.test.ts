@@ -6,7 +6,9 @@ import {
   firstUnfinished,
   formatFileSize,
   initialsFor,
+  isClockTime,
   summariseHours,
+  TIME_OPTIONS,
   todaysHours,
   validateBusinessName,
   validateDayHours,
@@ -127,5 +129,22 @@ describe('opening hours', () => {
     // 1 Dec 2026 is a Tuesday, 6 Dec a Sunday
     expect(todaysHours(DEFAULT_HOURS, new Date(2026, 11, 1))).toBe('Open today 9:00 – 18:00');
     expect(todaysHours(DEFAULT_HOURS, new Date(2026, 11, 6))).toBe('Closed today');
+  });
+});
+
+describe('time dropdown', () => {
+  it('offers every half hour of the day', () => {
+    expect(TIME_OPTIONS).toHaveLength(48);
+    expect(TIME_OPTIONS[0]).toBe('00:00');
+    expect(TIME_OPTIONS[19]).toBe('09:30');
+    expect(TIME_OPTIONS[47]).toBe('23:30');
+  });
+
+  it('a half-typed time is not a time yet', () => {
+    expect(isClockTime('10')).toBe(false);
+    expect(isClockTime('9:00')).toBe(false);
+    expect(isClockTime('24:00')).toBe(false);
+    expect(isClockTime('09:00')).toBe(true);
+    expect(validateDayHours({ open: true, opens: '10', closes: '16:00' })).toBe('not-a-time');
   });
 });

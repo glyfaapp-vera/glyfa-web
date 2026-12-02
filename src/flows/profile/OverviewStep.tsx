@@ -6,7 +6,7 @@ import { TextLink } from '@/components/ui/TextLink';
 import { businessCopy } from '@/data/businessCopy';
 import type { BusinessProfile } from '@/services/businessTypes';
 import { countDone, isFieldDone, PROFILE_FIELDS, summariseHours, type ProfileField } from './profileRules';
-import { StepActions, stepRootClass } from './StepActions';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.overview;
 

@@ -89,7 +89,7 @@ export const mockBusinessApi: BusinessApi = {
 
   async saveProfile(next) {
     await wait(700);
-    if (readRole() !== 'owner') throw new AuthApiError('unauthorized', 'Only the owner can change the profile');
+    if (readRole() !== 'owner') throw new AuthApiError('forbidden', 'Only the owner can change the profile');
     const savedAt = new Date().toISOString();
     const entries = describeChanges(profile, next).map((summary, index) => ({
       id: `h${Date.now()}_${index}`,

@@ -5,11 +5,12 @@ import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
-import { BUSINESS_HERO_IMAGE_URL, OWNER_ONLY_HERO_IMAGE_URL, OWNER_ONLY_ILLUSTRATION_URL, PROFILE_SAVED_HERO_IMAGE_URL } from '@/data/assets';
+import { BUSINESS_HERO_IMAGE_URL, OWNER_ONLY_HERO_IMAGE_URL, PROFILE_SAVED_HERO_IMAGE_URL } from '@/data/assets';
 import { businessCopy, businessHeroCopy } from '@/data/businessCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { businessApi, type BusinessProfile, type BusinessProfileState, type SavedProfile } from '@/services/businessApi';
+import { OwnerOnlyNotice } from '../shared/OwnerOnlyNotice';
 import { useFlowStep } from '../useFlowStep';
 import { HistoryStep } from './HistoryStep';
 import { HoursStep } from './HoursStep';
@@ -21,7 +22,6 @@ import { firstUnfinished, profilesEqual, type ProfileField } from './profileRule
 import { ReviewStep } from './ReviewStep';
 import { SavedStep } from './SavedStep';
 import { TradeStep } from './TradeStep';
-import { StepActions, stepRootClass } from './StepActions';
 
 type ProfileStep = 'overview' | ProfileField | 'review' | 'saved' | 'history';
 
@@ -99,7 +99,12 @@ export function BusinessProfileFlow() {
   if (isStaff) {
     return (
       <AuthLayout hero={hero} spacing="centered" pinActions>
-        <OwnerOnlyNotice ownerName={state.ownerName} onGoToBookings={() => navigate('/app')} />
+        <OwnerOnlyNotice
+          title={businessCopy.ownerOnly.title}
+          description={businessCopy.ownerOnly.description(state.ownerName)}
+          actionLabel={businessCopy.ownerOnly.goToBookings}
+          onAction={() => navigate('/app')}
+        />
       </AuthLayout>
     );
   }
@@ -190,31 +195,3 @@ export function BusinessProfileFlow() {
     </AuthLayout>
   );
 }
-
-function OwnerOnlyNotice({ ownerName, onGoToBookings }: { ownerName: string; onGoToBookings: () => void }) {
-  const copy = businessCopy.ownerOnly;
-  return (
-    <div className={`${stepRootClass} text-center`}>
-      {OWNER_ONLY_ILLUSTRATION_URL ? (
-        <img src={OWNER_ONLY_ILLUSTRATION_URL} alt="" className="mx-auto mb-5 h-[120px] w-auto" />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[18px] border-2 border-[#0b0f19] bg-[#eeff00] shadow-[0_4px_0_#0b0f19]"
-        >
-          <svg viewBox="0 0 24 24" className="h-7 w-7 text-[#0b0f19]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-            <rect x="5" y="10.5" width="14" height="10" rx="2" />
-            <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-          </svg>
-        </span>
-      )}
-      <AuthHeading title={copy.title} description={copy.description(ownerName)} />
-      <StepActions>
-        <Button fullWidth onClick={onGoToBookings}>
-          {copy.goToBookings}
-        </Button>
-      </StepActions>
-    </div>
-  );
-}
-

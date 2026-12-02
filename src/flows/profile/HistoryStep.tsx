@@ -7,7 +7,7 @@ import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/component
 import { businessCopy } from '@/data/businessCopy';
 import { formatDayTime } from '@/lib/time';
 import { businessApi, type ProfileChange } from '@/services/businessApi';
-import { StepActions, stepRootClass } from './StepActions';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.history;
 

@@ -8,7 +8,7 @@ import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import type { BusinessProfile } from '@/services/businessTypes';
 import { LogoBadge } from './LogoBadge';
 import { todaysHours } from './profileRules';
-import { StepActions, stepRootClass } from './StepActions';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.review;
 

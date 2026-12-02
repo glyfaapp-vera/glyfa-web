@@ -16,6 +16,8 @@ export type AuthErrorCode =
   | 'not-found'
   | 'send-failed'
   | 'unauthorized'
+  /** signed in but not allowed, e.g. staff on an owner-only endpoint (403) */
+  | 'forbidden'
   | 'timeout'
   /** no response at all (offline, DNS, CORS) */
   | 'network'

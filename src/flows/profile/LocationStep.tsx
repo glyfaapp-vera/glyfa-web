@@ -6,7 +6,7 @@ import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { businessCopy } from '@/data/businessCopy';
 import type { BusinessLocation } from '@/services/businessTypes';
-import { StepActions, stepRootClass } from './StepActions';
+import { StepActions, stepRootClass } from '../shared/StepActions';
 
 const copy = businessCopy.location;
 

@@ -90,10 +90,25 @@ export const WEEKDAY_LONG: Record<Weekday, string> = {
   sun: 'Sunday',
 };
 
-/** an open day needs both times and closing after opening */
-export function validateDayHours(day: DayHours): 'missing' | 'closes-before-opens' | null {
+/** 24h "HH:MM" */
+export function isClockTime(value: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+/** every half hour, "00:00" to "23:30", for the time dropdowns */
+export const TIME_OPTIONS: readonly string[] = Array.from({ length: 48 }, (_, index) => {
+  const hours = String(Math.floor(index / 2)).padStart(2, '0');
+  return `${hours}:${index % 2 ? '30' : '00'}`;
+});
+
+export type DayHoursProblem = 'missing' | 'not-a-time' | 'closes-before-opens';
+
+/** an open day needs two real times, closing after opening */
+export function validateDayHours(day: DayHours): DayHoursProblem | null {
   if (!day.open) return null;
   if (!day.opens || !day.closes) return 'missing';
+  // the dropdown also takes typed text, e.g. a half-typed "10"
+  if (!isClockTime(day.opens) || !isClockTime(day.closes)) return 'not-a-time';
   // "HH:MM" strings compare correctly as text
   if (day.closes <= day.opens) return 'closes-before-opens';
   return null;
