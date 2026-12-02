@@ -57,7 +57,7 @@ export async function call<T>(request: () => Promise<T>): Promise<T> {
       throw new AuthApiError(error.timedOut ? 'timeout' : 'network', error.message);
     }
     if (error instanceof HttpError) {
-      const mapped = (error.code && ERROR_CODES[error.code]) || (error.status === 401 ? 'unauthorized' : error.status === 403 ? 'forbidden' : 'server');
+      const mapped = (error.code && ERROR_CODES[error.code]) || (error.status === 401 ? 'unauthorized' : error.status === 403 ? 'forbidden' : error.status === 404 ? 'not-found' : 'server');
       throw new AuthApiError(mapped, error.message);
     }
     throw new AuthApiError('server', 'Something went wrong');

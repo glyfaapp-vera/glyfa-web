@@ -10,6 +10,8 @@ export interface AuthLayoutProps {
   hero: AuthHeroProps;
   /** shows the Back link */
   onBack?: () => void;
+  /** e.g. "My bookings", "Home". "Back" by default */
+  backLabel?: string;
   progress?: AuthProgressProps;
   /**
    * desktop spacing. 'auth' leaves a big gap above the heading (sign-in screens),
@@ -43,7 +45,7 @@ const mobileCardStyle: CSSProperties = {
 };
 
 // Desktop: hero left, form right. Mobile: hero strip on top, form card overlapping it
-export function AuthLayout({ hero, onBack, progress, spacing = 'auth', pinActions = false, children }: AuthLayoutProps) {
+export function AuthLayout({ hero, onBack, backLabel = 'Back', progress, spacing = 'auth', pinActions = false, children }: AuthLayoutProps) {
   return (
     <div className="relative min-h-screen bg-white pt-[172px] lg:grid lg:grid-cols-[minmax(0,725fr)_minmax(0,650fr)] lg:gap-8 lg:p-8">
       <AuthHero {...hero} />
@@ -90,7 +92,7 @@ export function AuthLayout({ hero, onBack, progress, spacing = 'auth', pinAction
                 <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5">
                   <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                Back
+                {backLabel}
               </button>
             )}
             {progress && <AuthProgress {...progress} />}

@@ -70,3 +70,11 @@ export const FACE_SCAN_ILLUSTRATION_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796226407/faceid.png';
 export const FACE_FAIL_ILLUSTRATION_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796226401/faceidnotmatch.png';
+
+// owner and staff roles (M-45), left panels with the text baked in
+// owner screens: "Your team, your rules"
+export const TEAM_HERO_IMAGE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796229301/teamrules.jpg';
+// staff screens: "Your own bookings"
+export const STAFF_BOOKINGS_HERO_IMAGE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796229293/bookings.jpg';

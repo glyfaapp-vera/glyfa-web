@@ -13,6 +13,7 @@ export const PROOF_MAX_BYTES = 10 * 1024 * 1024;
 
 export type AuthErrorCode =
   | 'already-registered'
+  /** phone not registered on sign-in; elsewhere, the thing asked for doesn't exist (404) */
   | 'not-found'
   | 'send-failed'
   | 'unauthorized'

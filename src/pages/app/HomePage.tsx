@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { GreetingBanner } from '@/components/app/GreetingBanner';
 import { Button } from '@/components/ui/Button';
-import { Callout } from '@/components/ui/Callout';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
 import { QUICK_ACTION_ICON_URLS } from '@/data/assets';
@@ -11,7 +10,6 @@ import { homeCopy } from '@/data/homeCopy';
 import {
   canShareBookingLink,
   firstUnfinishedSetupItem,
-  formatBookingDay,
   formatBookingTime,
   formatShortDate,
   greetingFor,
@@ -22,6 +20,8 @@ import {
 } from '@/flows/home/homeRules';
 import { cn } from '@/lib/cn';
 import type { HomeBooking, HomeSummary, SetupProgress } from '@/services/homeTypes';
+import { staffCopy } from '@/data/teamCopy';
+import { StaffHomeBody } from '@/flows/team/StaffHomeBody';
 import { usePageTitle } from './usePageTitle';
 
 const SETUP_ROUTES: Record<SetupItem, string> = {
@@ -197,29 +197,20 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
   );
 }
 
+// M-45 staff Home: the pill opens their profile, bookings open, locked rows explain why
 function StaffHome({ name, bookings }: { name: string; bookings: HomeBooking[] }) {
-  const copy = homeCopy.staff;
+  const navigate = useNavigate();
   return (
     <div className="animate-step flex flex-col">
-      <GreetingBanner title={copy.greeting(name)} subtitle={copy.subtitle} />
-
-      <span className="font-head mt-4 mb-3 self-start rounded-full border-[1.5px] border-[#0b0f19] bg-[#eeff00] px-2.5 py-0.5 text-[12px] font-semibold text-[#0b0f19]">
-        {copy.signedInAs(name)}
-      </span>
-
-      {bookings.length === 0 ? (
-        <p className="font-body text-[13px] text-[#5b6475]">{copy.noBookings}</p>
-      ) : (
-        <BookingList
-          bookings={bookings}
-          title={(booking) => formatBookingDay(booking.startsAt)}
-          description={(booking) => copy.bookingTitle(booking.service, booking.customerFirstName)}
-        />
-      )}
-
-      <Callout tone="notice" title={copy.ownerOnlyTitle} className="mt-4">
-        {copy.ownerOnlyBody}
-      </Callout>
+      <GreetingBanner title={staffCopy.greeting(name)} subtitle={staffCopy.subtitle} />
+      <button
+        type="button"
+        onClick={() => navigate('/app/me')}
+        className="font-head mt-4 mb-3 self-start rounded-full border-[1.5px] border-[#0b0f19] bg-[#eeff00] px-2.5 py-0.5 text-[12px] font-semibold text-[#0b0f19] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
+      >
+        {staffCopy.signedInAs(name)}
+      </button>
+      <StaffHomeBody bookings={bookings} />
     </div>
   );
 }

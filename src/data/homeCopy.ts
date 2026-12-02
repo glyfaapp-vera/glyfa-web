@@ -45,23 +45,16 @@ export const homeCopy = {
     addService: 'Add a service',
     notNow: 'Not now',
   },
-  staff: {
-    greeting: (name: string) => `Hi ${name}`,
-    subtitle: 'Your bookings',
-    signedInAs: (name: string) => `Signed in as ${name}, staff`,
-    noBookings: 'No upcoming bookings.',
-    bookingTitle: (service: string, customer: string) => `${service} for ${customer}`,
-    ownerOnlyTitle: 'Setup and money are owner only',
-    ownerOnlyBody: 'You see your own bookings and nothing else.',
-  },
+
   more: {
     title: 'Your business',
     rows: {
       profile: { title: 'Business profile', description: 'Name, trade, area, hours, logo' },
-      services: { title: 'Services and prices', description: 'Time, price and deposit' },
-      team: { title: 'Team', description: 'Staff and what they see' },
-      bookingLink: { title: 'Booking link', description: 'Share one link to book' },
-      payout: { title: 'Payout account', description: 'Bank account and phone number' },
+      services: { title: 'Services and prices', description: 'Set the price, time and deposit for each' },
+      team: { title: 'Team', description: 'Staff and what they see. Each sees only their own bookings' },
+      bookingLink: { title: 'Booking link', description: 'Share one link so customers book themselves' },
+      customers: { title: 'Customers and contacts', description: 'Bring your list from another app. Export your own marketing list' },
+      payout: { title: 'Payments and deposits', description: 'Deposits go straight to your bank account' },
       security: { title: 'Sign in and security', description: 'Face ID and extra checks' },
     },
     // TODO(design): no account menu designed yet, sign out lives here for now

@@ -58,13 +58,15 @@ Built against mock data. Designs: "Home and navigation" (Desktop and Mobile) and
 
 ## Owner and staff roles (M-45, GB0-110)
 
-- One role per business, shown on the user's profile.
-- Staff can't open another staff member's booking, even by typing its URL. Show a proper "you don't have access" page, not a blank screen or a crash.
-- Staff screens never show history, records or totals.
-- Customer phone number setting:
-  - Off: the number is hidden on screens, in messages and in exports.
-  - On: staff see it only on their own bookings.
-- Staff can't reach owner-only screens through direct links. Guard the routes, but the backend has to refuse too.
+Built against the mock. Designs: "Owner and staff roles" (Desktop and Mobile).
+
+- **Owner:** Team (from More), add a staff member (Send stays disabled until the number is a full 11 digits), invite sent, who can see what, permission changes, and preview as staff.
+- **Who can see what:** four fixed rows plus customer phone numbers. Turning numbers on needs a confirmation; every change is logged with the owner's name and time.
+- **Staff:** Home shows their own bookings, "Ask the owner to change a booking" and the areas they can't open. Booking detail with Arrived / Done / No-show; the phone number shows only when the owner turns numbers on.
+- **Refused, including direct links:** another staff member's booking ("You can't open this booking"), Team and every owner-only area ("Not available to staff").
+- **Your profile:** tap "Signed in as …, staff" on Home. One role per business, set by the owner.
+- **Decided 2 Dec:** "Your business" merges the Home and roles lists (business profile, services, team, booking link, customers and contacts, payments and deposits, sign in and security). Staff Home follows the roles design.
+- **Still not designed:** staff accepting the invite, pending invites (resend, cancel), removing staff, the plan limit, what "Ask the owner" does, where "Stylist" comes from.
 
 ## Step-up authentication (M-59, GB0-114)
 
