@@ -16,7 +16,7 @@ Only the owner can see business records or share them. Staff see only the bookin
 | Mark a booking arrived, done or no-show | All | Their own | No | No |
 | Reschedule, cancel or refund | Yes | No, asks the owner | Their own, within the policy | No |
 | Log a job | Yes | Jobs they did, labelled with their name | Confirms it | No |
-| Business profile (name, trade, location, opening hours, logo) | Edit | Read only | See on the public booking page | No |
+| Business profile (name, trade, location, opening hours, logo) | Edit | No, shown "Only the owner can change this" | See on the public booking page | No |
 | Services: add, edit, retire | Yes | No | No | No |
 | Service prices, deposits and cancellation policy | Edit | See name and duration only | See before booking | No |
 | Deposits, payouts and money owed | Yes | No | Their own payments and receipts | No |
@@ -55,4 +55,4 @@ Only the owner can see business records or share them. Staff see only the bookin
 ## Decided
 
 - 1 Dec 2026, Annabelle: only owners add and edit services; staff can only see them. The matrix is right, and GB0-128 and GB0-131 will be updated to match.
-- 1 Dec 2026, Annabelle: staff see the business profile read-only.
+- 1 Dec 2026, Annabelle: staff have read-only access to the business profile. 2 Dec: built as the M-02 design's "Only the owner can change this" screen, since staff can't change anything.

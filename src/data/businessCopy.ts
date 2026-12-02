@@ -11,6 +11,10 @@ export const businessHeroCopy = {
     title: 'Profile saved',
     description: 'Live on your booking page within one minute.',
   },
+  staff: {
+    title: 'Owner-only settings',
+    description: 'Staff see bookings. The profile stays with the owner.',
+  },
 } as const;
 
 // TODO(pm): the design shows these chips; sign-up uses a longer list (TRADES in authCopy). needs one final list
@@ -140,12 +144,11 @@ export const businessCopy = {
     footnote: 'Only the owner can approve changes to these settings.',
     loadFailed: 'We could not load the change history.',
   },
-  // DESIGN-PENDING: read-only staff view, not in the M-02 design (which blocks staff)
-  staffView: {
-    title: 'Business profile',
-    description: (owner: string) => `Managed by ${owner}, the owner. Only they can change these details.`,
-    notSet: 'Not set yet',
-    footnote: 'Customers see these details on your booking page.',
+  ownerOnly: {
+    title: 'Only the owner can change this',
+    description: (owner: string) =>
+      `Business profile settings are managed by ${owner}, the owner. You can still see your bookings.`,
+    goToBookings: 'Go to my bookings',
   },
   actor: (name: string, role: 'owner' | 'staff') => `${name} (${role})`,
   cancel: 'Cancel',

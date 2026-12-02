@@ -35,7 +35,7 @@ Built on the `business-profile` branch against the mock API. Designs: "M-02 · B
 - **Opening hours:** Sunday starts closed. The day pop-up's Save stays disabled only while an open day has invalid times; saving a day as closed is allowed.
 - **Logo:** PNG or JPG up to 5 MB. "Take a photo" shows on phones only, since on a laptop it would just open the file picker.
 - **View booking page:** hidden until the booking page has an address.
-- **Staff (confirmed by Annabelle, 2 Dec):** read-only. Staff see the published profile with no Edit, progress or change history, and any edit address leads back to that view. The design's "Only the owner can change this" screen isn't used. The read-only view has no design yet, so Tobi should review it.
+- **Staff (2 Dec):** staff can't change the profile, so they get the design's "Only the owner can change this" screen on every profile address, including direct links, with "Go to my bookings". Annabelle's "read-only" was taken to mean "can't change it", which this design covers.
 
 Still open:
 
