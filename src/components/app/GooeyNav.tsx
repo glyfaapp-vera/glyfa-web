@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/cn';
+import { GOO_SUPPORTED } from '@/lib/goo';
 
 export interface GooeyNavItem {
   key: string;
@@ -40,11 +41,6 @@ const FRONT = '240ms cubic-bezier(0.25, 0.8, 0.3, 1)';
 const BACK = '460ms cubic-bezier(0.3, 1.2, 0.5, 1) 40ms';
 /** the other axis, e.g. width changes when a label appears */
 const CROSS = '300ms cubic-bezier(0.25, 0.8, 0.3, 1)';
-
-/** WebKit's SVG filter repaint leaves trails on moving shapes. iOS Chrome is WebKit too (CriOS) */
-const GOO_SUPPORTED =
-  typeof navigator === 'undefined' ||
-  !(/AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium|Edg\/|OPR\//.test(navigator.userAgent));
 
 /** hover droplet diameter, px */
 const DROP = 30;

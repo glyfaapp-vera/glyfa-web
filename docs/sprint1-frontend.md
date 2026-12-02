@@ -92,13 +92,16 @@ Annabelle said mobile only on 1 Dec. On 2 Dec Tobi designed it for desktop too, 
 
 ## Service catalogue (M-10, GB0-128)
 
-- Fields: name, duration, price, deposit, buffer time. Saving is blocked without a name, duration and price.
-- Deposit setting:
-  - Mandatory: customers can't book without paying.
-  - Optional: customers are offered it.
-  - Off: there's no payment step.
-- Editing a price or retiring a service doesn't change existing bookings. If a change clashes with future bookings, the UI must make the owner resolve it, not do it silently (X-06).
-- Only owners add, edit or retire services. Staff see the name and duration only, with no prices, deposits or edit controls (Annabelle, 1 Dec). The ticket still says "owner or staff" until she updates the story. Follow this file.
+Built against the mock. Designs: "Service catalogue" (Desktop and Mobile).
+
+- **Add a service in four steps:** name, time and price; deposit; what it costs you; review. Next stays disabled until name, time and price are set.
+- **Deposit:** required (customer can't book without paying), optional (offered) or none (no payment step); as a percentage or a fixed amount.
+- **What it costs you** (owner only): materials, staff commission and buffer time, with "You keep" and the margin.
+- **Editing a price or time** never changes bookings already made. A longer time that runs into existing bookings shows "This overlaps …" and needs a choice: keep them as booked, review each, or cancel.
+- **Steppers** (price, deposit, materials, commission): + / − in ₦500 or 5% steps, tap the number to type an exact amount (decided 2 Dec). At a limit the button melts into the value.
+- **Durations** 30 to 240 min on add and edit (decided 2 Dec).
+- **Staff** get "Not available to staff" until a staff view is designed (decided 2 Dec).
+- **Not designed yet:** Review each booking, and whether deposits need a payout account first.
 
 ## Working hours and days off (M-16, GB0-132)
 

@@ -86,3 +86,7 @@ export const STEP_UP_HERO_IMAGE_URL =
 // "Request sent" (3x, 276x276, shown at 92px)
 export const CLOCK_ILLUSTRATION_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796231895/clock.png';
+
+// service catalogue (M-10): left panel "Your services, your prices / Set them once. Customers book them."
+export const SERVICES_HERO_IMAGE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796235245/servicesandprices.jpg';
