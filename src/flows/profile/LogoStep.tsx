@@ -3,6 +3,7 @@ import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Skeleton, SkeletonBox, SkeletonLine } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
+import { OutlineProgress } from '@/components/ui/OutlineProgress';
 import { TextLink } from '@/components/ui/TextLink';
 import { businessCopy } from '@/data/businessCopy';
 import { cn } from '@/lib/cn';
@@ -17,7 +18,19 @@ type Problem = 'too-big' | 'wrong-type';
 
 type LogoState =
   | { stage: 'pick'; problem: Problem | null }
-  | { stage: 'preview'; file: File; previewUrl: string; uploading: boolean; uploadFailed: boolean };
+  | {
+      stage: 'preview';
+      file: File;
+      previewUrl: string;
+      /** 0 to 100 while uploading, null otherwise */
+      progress: number | null;
+      /** reached 100, showing "Uploaded" for a moment before moving on */
+      done: boolean;
+      uploadFailed: boolean;
+    };
+
+/** how long "Uploaded" stays up before the next screen */
+const UPLOADED_PAUSE_MS = 700;
 
 interface LogoStepProps {
   businessName: string;
@@ -29,6 +42,10 @@ export function LogoStep({ businessName, onSave }: LogoStepProps) {
   const [dragging, setDragging] = useState(false);
   const filesInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const finishTimer = useRef<number | undefined>(undefined);
+
+  // leaving mid-pause (Back) must not save and navigate afterwards
+  useEffect(() => () => window.clearTimeout(finishTimer.current), []);
 
   // free the preview's object URL when it's replaced or the step unmounts
   const previewUrl = state.stage === 'preview' ? state.previewUrl : null;
@@ -43,7 +60,7 @@ export function LogoStep({ businessName, onSave }: LogoStepProps) {
       setState({ stage: 'pick', problem });
       return;
     }
-    setState({ stage: 'preview', file, previewUrl: URL.createObjectURL(file), uploading: false, uploadFailed: false });
+    setState({ stage: 'preview', file, previewUrl: URL.createObjectURL(file), progress: null, done: false, uploadFailed: false });
   }
 
   function onInputChange(event: ChangeEvent<HTMLInputElement>) {
@@ -60,14 +77,21 @@ export function LogoStep({ businessName, onSave }: LogoStepProps) {
     if (file) handleFile(file);
   }
 
+  const updatePreview = (patch: Partial<Extract<LogoState, { stage: 'preview' }>>) =>
+    setState((previous) => (previous.stage === 'preview' ? { ...previous, ...patch } : previous));
+
   async function confirmLogo() {
-    if (state.stage !== 'preview' || state.uploading) return;
-    setState({ ...state, uploading: true, uploadFailed: false });
+    if (state.stage !== 'preview' || state.progress !== null) return;
+    updatePreview({ progress: 0, uploadFailed: false });
     try {
-      const { fileId, url } = await businessApi.uploadLogo(state.file);
-      onSave({ kind: 'photo', fileId, url });
+      const { fileId, url } = await businessApi.uploadLogo(state.file, (fraction) =>
+        updatePreview({ progress: fraction * 100 }),
+      );
+      updatePreview({ progress: 100, done: true });
+      // let the outline close and "Uploaded" show before moving on
+      finishTimer.current = window.setTimeout(() => onSave({ kind: 'photo', fileId, url }), UPLOADED_PAUSE_MS);
     } catch {
-      setState({ ...state, uploading: false, uploadFailed: true });
+      updatePreview({ progress: null, uploadFailed: true });
     }
   }
 
@@ -102,6 +126,9 @@ export function LogoStep({ businessName, onSave }: LogoStepProps) {
           businessName={businessName}
           src={state.previewUrl}
           fileLabel={`${state.file.name} · ${formatFileSize(state.file.size)}`}
+          uploadingLabel={copy.uploading(formatFileSize(state.file.size))}
+          progress={state.progress}
+          done={state.done}
           // a damaged file never loads, don't leave the shimmer running
           onUnreadable={() => setState({ stage: 'pick', problem: 'wrong-type' })}
         />
@@ -113,10 +140,10 @@ export function LogoStep({ businessName, onSave }: LogoStepProps) {
         )}
 
         <StepActions>
-          <Button fullWidth loading={state.uploading} onClick={() => void confirmLogo()}>
+          <Button fullWidth loading={state.progress !== null} onClick={() => void confirmLogo()}>
             {copy.useLogo}
           </Button>
-          <Button variant="outline" fullWidth disabled={state.uploading} onClick={openFiles}>
+          <Button variant="outline" fullWidth disabled={state.progress !== null} onClick={openFiles}>
             {copy.chooseAnotherShort}
           </Button>
         </StepActions>
@@ -194,6 +221,9 @@ interface LogoPreviewProps {
   businessName: string;
   src: string;
   fileLabel: string;
+  uploadingLabel: string;
+  progress: number | null;
+  done: boolean;
   onUnreadable: () => void;
 }
 
@@ -202,47 +232,60 @@ interface LogoPreviewProps {
  * to decode on a low-end phone, and the box would otherwise sit empty.
  * Keyed by src in the parent, so picking another photo starts from the shimmer again.
  */
-function LogoPreview({ businessName, src, fileLabel, onUnreadable }: LogoPreviewProps) {
+function LogoPreview({ businessName, src, fileLabel, uploadingLabel, progress, done, onUnreadable }: LogoPreviewProps) {
   const [loaded, setLoaded] = useState(false);
   const fade = cn('transition-opacity duration-300 motion-reduce:transition-none', loaded ? 'opacity-100' : 'opacity-0');
 
   return (
-    <div className="relative flex flex-col items-center gap-4 rounded-[16px] border border-[#e4e7ec] bg-white px-5 py-6">
-      <div className="relative h-[120px] w-[120px]">
-        {!loaded && (
-          <Skeleton label={copy.previewLoading} className="absolute inset-0">
-            <SkeletonBox className="h-[120px] w-[120px] rounded-[24px]" />
-          </Skeleton>
+    <OutlineProgress progress={progress} radius={16} label={copy.uploadingAria}>
+      <div
+        className={cn(
+          'relative flex flex-col items-center gap-4 rounded-[16px] border bg-white px-5 py-6 transition-colors duration-300',
+          // the progress outline takes over the border while uploading
+          progress !== null ? 'border-transparent' : 'border-[#e4e7ec]',
         )}
-        <LogoBadge
-          name={businessName}
-          src={src}
-          size="lg"
-          className={cn('h-[120px] w-[120px] rounded-[24px]', fade)}
-          onLoad={() => setLoaded(true)}
-          onError={onUnreadable}
-        />
-      </div>
-
-      {loaded ? (
-        <p className="font-body animate-step text-[13px] text-[#5b6475]">{fileLabel}</p>
-      ) : (
-        <Skeleton label={copy.previewLoading}>
-          <SkeletonLine width="140px" />
-        </Skeleton>
-      )}
-
-      <div className="flex items-center gap-3 rounded-[12px] border border-[#e4e7ec] px-3 py-2">
-        <div className="relative h-10 w-10">
+      >
+        <div className="relative h-[120px] w-[120px]">
           {!loaded && (
             <Skeleton label={copy.previewLoading} className="absolute inset-0">
-              <SkeletonBox className="h-10 w-10 rounded-[10px]" />
+              <SkeletonBox className="h-[120px] w-[120px] rounded-[24px]" />
             </Skeleton>
           )}
-          <LogoBadge name={businessName} src={src} className={fade} />
+          <LogoBadge
+            name={businessName}
+            src={src}
+            size="lg"
+            className={cn('h-[120px] w-[120px] rounded-[24px]', fade)}
+            onLoad={() => setLoaded(true)}
+            onError={onUnreadable}
+          />
         </div>
-        <span className="font-head text-[14px] font-semibold text-[#0b0f19]">{businessName}</span>
+
+        {loaded ? (
+          <p
+            key={done ? 'done' : progress !== null ? 'uploading' : 'file'}
+            className={cn('font-body animate-step text-[13px]', done ? 'font-medium text-[#027a48]' : 'text-[#5b6475]')}
+          >
+            {done ? copy.uploaded : progress !== null ? uploadingLabel : fileLabel}
+          </p>
+        ) : (
+          <Skeleton label={copy.previewLoading}>
+            <SkeletonLine width="140px" />
+          </Skeleton>
+        )}
+
+        <div className="flex items-center gap-3 rounded-[12px] border border-[#e4e7ec] px-3 py-2">
+          <div className="relative h-10 w-10">
+            {!loaded && (
+              <Skeleton label={copy.previewLoading} className="absolute inset-0">
+                <SkeletonBox className="h-10 w-10 rounded-[10px]" />
+              </Skeleton>
+            )}
+            <LogoBadge name={businessName} src={src} className={fade} />
+          </div>
+          <span className="font-head text-[14px] font-semibold text-[#0b0f19]">{businessName}</span>
+        </div>
       </div>
-    </div>
+    </OutlineProgress>
   );
 }

@@ -78,7 +78,8 @@ export interface BusinessApi {
   getProfile(): Promise<BusinessProfileState>;
   /** publishes the whole profile, the server records each material change */
   saveProfile(profile: BusinessProfile): Promise<SavedProfile>;
-  uploadLogo(file: File): Promise<{ fileId: string; url: string }>;
+  /** onProgress gets 0 to 1 as the file goes up */
+  uploadLogo(file: File, onProgress?: (fraction: number) => void): Promise<{ fileId: string; url: string }>;
   /** newest first */
   getProfileHistory(): Promise<ProfileChange[]>;
 }

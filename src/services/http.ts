@@ -99,3 +99,53 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   return payload as T;
 }
+
+/** 0 to 1 */
+export type UploadProgress = (fraction: number) => void;
+
+/**
+ * POSTs a file and reports upload progress. fetch can't report upload progress, so this
+ * uses XMLHttpRequest. Same headers, session handling and errors as apiRequest.
+ */
+export function uploadWithProgress<T>(
+  path: string,
+  form: FormData,
+  { onProgress, timeoutMs = 60_000 }: { onProgress?: UploadProgress; timeoutMs?: number } = {},
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}${path}`);
+    xhr.timeout = timeoutMs;
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('Accept-Language', savedLanguage());
+    const session = readStoredSession();
+    if (session) xhr.setRequestHeader('Authorization', `Bearer ${session.token}`);
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onerror = () => reject(new NetworkError('Could not reach the server'));
+    xhr.ontimeout = () => reject(new NetworkError('The request timed out', true));
+    xhr.onload = () => {
+      let payload: unknown = null;
+      try {
+        payload = xhr.status === 204 ? null : JSON.parse(xhr.responseText);
+      } catch {
+        payload = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(1);
+        resolve(payload as T);
+        return;
+      }
+      if (xhr.status === 401 && session) notifySessionExpired();
+      const error = (payload as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
+      reject(
+        new HttpError(xhr.status, error?.message ?? `Request failed with status ${xhr.status}`, error?.code, error?.details),
+      );
+    };
+
+    xhr.send(form);
+  });
+}

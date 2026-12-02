@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { BUSINESS_HERO_IMAGE_URL, PROFILE_SAVED_HERO_IMAGE_URL } from '@/data/assets';
-import { businessCopy, businessHeroCopy } from '@/data/businessCopy';
+import { businessCopy, businessHeroCopy, businessToastCopy } from '@/data/businessCopy';
+import { useToast } from '@/components/ui/Toast';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { businessApi, type BusinessProfile, type BusinessProfileState, type SavedProfile } from '@/services/businessApi';
@@ -44,6 +45,7 @@ const DRAFT_KEY = 'glyfa.profile.draft';
 // switching means calling saveProfile in saveField and dropping the review step
 export function BusinessProfileFlow() {
   const navigate = useNavigate();
+  const toast = useToast();
   const { step, goTo } = useFlowStep('/app/profile', SLUGS);
   const [state, setState] = useState<BusinessProfileState | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -120,6 +122,18 @@ export function BusinessProfileFlow() {
   function saveField<F extends ProfileField>(field: F, value: BusinessProfile[F]) {
     const next = { ...current, [field]: value };
     setDraft(next);
+
+    // nothing is live until "Save and publish", so the wording never says "saved".
+    // during setup the next screen opens straight away, so just confirm it was added
+    const label = businessCopy.overview.rows[field].title;
+    if (JSON.stringify(current[field]) !== JSON.stringify(value)) {
+      toast(
+        current[field] === null
+          ? businessToastCopy.fieldAdded(label)
+          : { tone: 'info', ...businessToastCopy.fieldUpdated(label, setupComplete) },
+      );
+    }
+
     if (setupComplete) {
       toOverview();
       return;

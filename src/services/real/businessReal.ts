@@ -2,7 +2,7 @@
 // only this file needs updating, screens only see BusinessApi
 
 import type { BusinessApi, BusinessProfileState, ProfileChange, SavedProfile } from '../businessTypes';
-import { apiRequest } from '../http';
+import { apiRequest, uploadWithProgress } from '../http';
 import { call } from './authReal';
 
 export const realBusinessApi: BusinessApi = {
@@ -11,16 +11,12 @@ export const realBusinessApi: BusinessApi = {
   saveProfile: (profile) =>
     call(() => apiRequest<SavedProfile>('/business/profile', { method: 'PUT', body: profile })),
 
-  uploadLogo: (file) =>
+  uploadLogo: (file, onProgress) =>
     call(() => {
       const form = new FormData();
       form.append('file', file);
-      // slow on mobile data
-      return apiRequest<{ fileId: string; url: string }>('/business/logo', {
-        method: 'POST',
-        body: form,
-        timeoutMs: 60_000,
-      });
+      // slow on mobile data, so allow a minute and report progress
+      return uploadWithProgress<{ fileId: string; url: string }>('/business/logo', form, { onProgress });
     }),
 
   getProfileHistory: () => call(() => apiRequest<ProfileChange[]>('/business/profile/history')),
