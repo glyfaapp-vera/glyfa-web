@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { Skeleton, SkeletonBox } from '@/components/ui/Skeleton';
 import { calendarCopy } from '@/data/calendarCopy';
-import { addDays, dateKey, workingWindow } from '@/lib/availability';
+import { addDays, breaksOn, dateKey, workingWindow } from '@/lib/availability';
 import { availabilityApi } from '@/services/availabilityApi';
 import { StepActions, stepRootClass } from '../shared/StepActions';
 import { formatClock, formatDay, groupTimes } from './calendarRules';
@@ -33,7 +33,7 @@ export function PreviewStep({ person, availability, onBack }: HoursStepProps & {
     };
   }, [person.id, selected]);
 
-  const groups = Array.isArray(times) ? groupTimes(times) : null;
+  const groups = Array.isArray(times) ? groupTimes(times, breaksOn(availability, selected).map((item) => item.start)) : null;
 
   return (
     <div className={stepRootClass}>
@@ -48,7 +48,7 @@ export function PreviewStep({ person, availability, onBack }: HoursStepProps & {
         }
       />
 
-      <div className="lg:max-w-[620px] lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-5">
+      <div className="flex flex-col max-lg:flex-1 lg:max-w-[620px] lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-5">
         <WeekStrip
           start={weekStart}
           canGoEarlier={weekStart > today}
@@ -94,13 +94,12 @@ export function PreviewStep({ person, availability, onBack }: HoursStepProps & {
         <Callout tone="info" title={copy.hiddenTitle} className="mt-4">
           {copy.hidden}
         </Callout>
+        <StepActions className="lg:items-start">
+          <Button fullWidth className="lg:w-auto lg:min-w-[200px]" onClick={onBack}>
+            {copy.back}
+          </Button>
+        </StepActions>
       </div>
-
-      <StepActions className="lg:max-w-[620px] lg:items-start">
-        <Button fullWidth className="lg:w-auto lg:min-w-[200px]" onClick={onBack}>
-          {copy.back}
-        </Button>
-      </StepActions>
     </div>
   );
 }

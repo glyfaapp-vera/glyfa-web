@@ -3,7 +3,7 @@ import { BackLink } from '@/components/app/BackLink';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
-import { ListRow, PillButton } from '@/components/ui/ListRow';
+import { ListRow } from '@/components/ui/ListRow';
 import { Switch } from '@/components/ui/Switch';
 import { TextLink } from '@/components/ui/TextLink';
 import { calendarCopy } from '@/data/calendarCopy';
@@ -14,7 +14,7 @@ import { WEEKDAYS, type Weekday } from '@/services/businessTypes';
 import { StepActions, stepRootClass } from '../shared/StepActions';
 import { StepperRow } from '../services/StepperRow';
 import { BreakDialog } from './BreakDialog';
-import { formatClock, formatDays, formatRange, formatWorkDay, validateWorkDay, WEEKDAY_LONG, WEEKDAY_SHORT } from './calendarRules';
+import { breakDays, formatClock, formatRange, formatWorkDay, validateWorkDay, WEEKDAY_LONG, WEEKDAY_SHORT } from './calendarRules';
 import type { HoursStepProps, SubmitChange } from './stepProps';
 
 const copy = calendarCopy.weekly;
@@ -24,15 +24,17 @@ const breaksCopy = calendarCopy.breaks;
 interface WeeklyStepProps extends HoursStepProps {
   onBack: () => void;
   onSubmit: SubmitChange;
+  /** the change being checked, so Back from the clash keeps the edits */
+  initial?: { weekly: WeeklyHours; breaks: Break[] };
 }
 
 const newBreakId = () => `new-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 const openDays = (weekly: WeeklyHours) => WEEKDAYS.filter((day) => weekly[day].open);
 
 /** owner only: each day on or off with one time range, the same rows as the business profile hours */
-export function WeeklyStep({ person, availability, onBack, onSubmit }: WeeklyStepProps) {
-  const [weekly, setWeekly] = useState<WeeklyHours>(availability.weekly);
-  const [breaks, setBreaks] = useState<Break[]>(availability.breaks);
+export function WeeklyStep({ person, availability, onBack, onSubmit, initial }: WeeklyStepProps) {
+  const [weekly, setWeekly] = useState<WeeklyHours>(initial?.weekly ?? availability.weekly);
+  const [breaks, setBreaks] = useState<Break[]>(initial?.breaks ?? availability.breaks);
   const [editing, setEditing] = useState<Weekday | null>(null);
   const [addingBreak, setAddingBreak] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -54,8 +56,9 @@ export function WeeklyStep({ person, availability, onBack, onSubmit }: WeeklySte
       <BackLink label={dayCopy.back} onClick={onBack} />
       <AuthHeading title={copy.title} description={copy.description(person.name)} />
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start lg:gap-5">
-        <div className="lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-4">
+      <div className="flex flex-col max-lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start lg:gap-5">
+        {/* design: Save hours sits inside the card on desktop, at the bottom of the screen on phones */}
+        <div className="flex flex-col max-lg:flex-1 lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-4">
           <ul className="flex flex-col gap-2.5">
             {WEEKDAYS.map((day) => {
               const value = weekly[day];
@@ -75,6 +78,16 @@ export function WeeklyStep({ person, availability, onBack, onSubmit }: WeeklySte
               );
             })}
           </ul>
+          {error && (
+            <Callout tone="error" live className="mt-4">
+              {calendarCopy.errors.saveFailed}
+            </Callout>
+          )}
+          <StepActions className="lg:items-start">
+            <Button fullWidth className="lg:w-auto lg:min-w-[200px]" loading={saving} onClick={() => void save()}>
+              {copy.submit}
+            </Button>
+          </StepActions>
         </div>
 
         {/* desktop: breaks beside the week, like the design. phones reach them from Hours and days off */}
@@ -82,7 +95,7 @@ export function WeeklyStep({ person, availability, onBack, onSubmit }: WeeklySte
           <h2 className="font-head text-[13px] font-semibold text-[#0b0f19]">{copy.breaksTitle}</h2>
           {breaks.length === 0 && <p className="font-body text-[12px] text-[#5b6475]">{breaksCopy.empty}</p>}
           {breaks.map((item) => (
-            <ListRow key={item.id} title={item.label} description={breaksCopy.detail(formatRange(item.start, item.end), formatDays(item.days))} />
+            <ListRow key={item.id} title={item.label} description={breaksCopy.detail(formatRange(item.start, item.end), breakDays(item, weekly))} />
           ))}
           <Button variant="outline" fullWidth onClick={() => setAddingBreak(true)}>
             {breaksCopy.add}
@@ -90,17 +103,6 @@ export function WeeklyStep({ person, availability, onBack, onSubmit }: WeeklySte
         </aside>
       </div>
 
-      {error && (
-        <Callout tone="error" live className="mt-4">
-          {calendarCopy.errors.saveFailed}
-        </Callout>
-      )}
-
-      <StepActions className="lg:max-w-[calc(100%-280px)]">
-        <Button fullWidth loading={saving} onClick={() => void save()}>
-          {copy.submit}
-        </Button>
-      </StepActions>
 
       {editing && (
         <DayEditor
@@ -166,15 +168,6 @@ function DayEditor({ day, personName, weekly, value: initialValue, breaks: initi
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
-  const removeFromDay = (id: string) =>
-    setBreaks((previous) =>
-      previous.flatMap((item) => {
-        if (item.id !== id) return [item];
-        const days = item.days.filter((other) => other !== day);
-        return days.length ? [{ ...item, days }] : [];
-      }),
-    );
-
   return (
     <dialog
       ref={dialogRef}
@@ -236,15 +229,7 @@ function DayEditor({ day, personName, weekly, value: initialValue, breaks: initi
               {dayBreaks.length === 0 && <li className="font-body text-[13px] text-[#5b6475]">{dayCopy.noBreaks}</li>}
               {dayBreaks.map((item) => (
                 <li key={item.id}>
-                  <ListRow
-                    title={item.label}
-                    description={formatRange(item.start, item.end)}
-                    trailing={
-                      <PillButton aria-label={dayCopy.removeBreak(item.label)} onClick={() => removeFromDay(item.id)}>
-                        {dayCopy.remove}
-                      </PillButton>
-                    }
-                  />
+                  <ListRow title={item.label} description={formatRange(item.start, item.end)} />
                 </li>
               ))}
             </ul>
@@ -260,11 +245,14 @@ function DayEditor({ day, personName, weekly, value: initialValue, breaks: initi
           </Callout>
         )}
 
-        <div className="mt-auto flex flex-col gap-4 pt-8">
-          <Button fullWidth disabled={Boolean(problem)} onClick={() => onSave(value, breaks)}>
+        {/* design: stacked on phones, Save and Cancel side by side in the desktop panel */}
+        <div className="mt-auto flex flex-col gap-4 pt-8 lg:flex-row lg:items-center lg:gap-6">
+          <Button fullWidth className="lg:flex-1" disabled={Boolean(problem)} onClick={() => onSave(value, breaks)}>
             {dayCopy.save(dayName)}
           </Button>
-          <TextLink onClick={onClose}>{dayCopy.cancel}</TextLink>
+          <TextLink onClick={onClose} className="lg:px-4">
+            {dayCopy.cancel}
+          </TextLink>
         </div>
       </div>
 

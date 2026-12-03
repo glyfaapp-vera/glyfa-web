@@ -83,16 +83,25 @@ export function summarizeWeekly(weekly: WeeklyHours): string {
     .join(' · ');
 }
 
-/** "Lunch 13:00–13:30 on working days", or the days when it isn't every working day */
-export function summarizeBreaks(breaks: readonly Break[], weekly: WeeklyHours): string {
-  if (breaks.length === 0) return summary.noBreaks;
+/** "on working days", or "on Tue, Thu" when the break isn't on every working day */
+export function breakDays(item: Pick<Break, 'days'>, weekly: WeeklyHours): string {
   const working = WEEKDAYS.filter((day) => weekly[day].open);
+  const everyWorkingDay = working.length > 0 && working.every((day) => item.days.includes(day));
+  return everyWorkingDay ? summary.onWorkingDays : `on ${formatDays(item.days)}`;
+}
+
+/**
+ * "Lunch 13:00–13:30 on working days". `short` leaves "on working days" off, for the
+ * Calendar's "This week" panel (design)
+ */
+export function summarizeBreaks(breaks: readonly Break[], weekly: WeeklyHours, short = false): string {
+  if (breaks.length === 0) return summary.noBreaks;
   return [...breaks]
     .sort((a, b) => a.start.localeCompare(b.start))
     .map((item) => {
-      const everyWorkingDay = working.length > 0 && working.every((day) => item.days.includes(day));
-      const when = everyWorkingDay ? summary.onWorkingDays : `on ${formatDays(item.days)}`;
-      return `${item.label} ${formatClock(item.start)}–${formatClock(item.end)} ${when}`;
+      const when = breakDays(item, weekly);
+      const range = `${item.label} ${formatClock(item.start)}–${formatClock(item.end)}`;
+      return short && when === summary.onWorkingDays ? range : `${range} ${when}`;
     })
     .join(' · ');
 }
@@ -150,11 +159,15 @@ export function formatShortTime(iso: string): string {
   return minutes ? `${hour12}:${String(minutes).padStart(2, '0')}${suffix}` : `${hour12}${suffix}`;
 }
 
-/** customer times split for the preview, before and after noon */
-export function groupTimes(times: readonly string[]) {
+/**
+ * customer times split for the preview. like the design, the midday break divides morning from
+ * afternoon (12:00 and 12:30 sit under Morning before a 13:00 lunch); noon when there's no break
+ */
+export function groupTimes(times: readonly string[], breakStarts: readonly string[] = []) {
+  const split = breakStarts.find((start) => start >= '11:00' && start <= '15:00') ?? '12:00';
   return {
-    morning: times.filter((time) => time < '12:00'),
-    afternoon: times.filter((time) => time >= '12:00'),
+    morning: times.filter((time) => time < split),
+    afternoon: times.filter((time) => time >= split),
   };
 }
 
