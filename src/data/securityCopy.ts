@@ -1,5 +1,4 @@
-// biometric or passkey unlock copy (M-57), from the Figma designs.
-// on web "this phone" reads "this device", since it may be a laptop
+// says "device" rather than "phone" since web may be a laptop
 
 import { UNLOCK_CODE_LENGTH } from '@/services/securityTypes';
 

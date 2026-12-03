@@ -8,7 +8,7 @@ import { NotFoundPage } from './NotFoundPage';
 
 const copy = pageCopy.error;
 
-// so a bad draft can't crash it again after reload. session stays
+// a bad draft would crash it again after reload. keeps the session
 function clearDrafts() {
   try {
     ['glyfa.signup', 'glyfa.signin', 'glyfa.recovery'].forEach((key) => window.sessionStorage.removeItem(key));
@@ -17,7 +17,7 @@ function clearDrafts() {
   }
 }
 
-// Route errorElement. Uses hard reloads/navigation since app state may be broken.
+// route errorElement. uses hard reloads since app state may be broken
 export function ErrorPage() {
   const error = useRouteError();
 

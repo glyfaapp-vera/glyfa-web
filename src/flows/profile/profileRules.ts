@@ -1,4 +1,3 @@
-// pure rules for the business profile screens, kept out of components so they're testable
 
 import {
   BUSINESS_NAME_MAX_LENGTH,
@@ -13,7 +12,7 @@ import {
 
 export type ProfileField = 'name' | 'trade' | 'location' | 'hours' | 'logo';
 
-/** setup order, also the order "Continue setup" walks through */
+/** setup order, also used by Continue setup */
 export const PROFILE_FIELDS: readonly ProfileField[] = ['name', 'trade', 'location', 'hours', 'logo'];
 
 export function isFieldDone(profile: BusinessProfile, field: ProfileField): boolean {
@@ -38,7 +37,7 @@ export function validateBusinessName(input: string): 'empty' | 'too-long' | null
   return null;
 }
 
-/** "Ngozi's Hair Studio" -> "NH". first letter of the first two words */
+/** "Ngozi's Hair Studio" -> "NH" */
 export function initialsFor(name: string): string {
   const letters = name
     .split(/\s+/)
@@ -53,13 +52,11 @@ export function validateLogoFile(file: { type: string; size: number }): 'wrong-t
   return null;
 }
 
-/** "1.2 MB" / "350 KB" */
 export function formatFileSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-// design: weekdays 9 to 6, Saturday 10 to 4, Sunday starts closed
 export const DEFAULT_HOURS: OpeningHours = {
   mon: { open: true, opens: '09:00', closes: '18:00' },
   tue: { open: true, opens: '09:00', closes: '18:00' },
@@ -95,7 +92,7 @@ export function isClockTime(value: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
-/** every half hour, "00:00" to "23:30", for the time dropdowns */
+/** every half hour, for the time dropdowns */
 export const TIME_OPTIONS: readonly string[] = Array.from({ length: 48 }, (_, index) => {
   const hours = String(Math.floor(index / 2)).padStart(2, '0');
   return `${hours}:${index % 2 ? '30' : '00'}`;
@@ -103,11 +100,10 @@ export const TIME_OPTIONS: readonly string[] = Array.from({ length: 48 }, (_, in
 
 export type DayHoursProblem = 'missing' | 'not-a-time' | 'closes-before-opens';
 
-/** an open day needs two real times, closing after opening */
 export function validateDayHours(day: DayHours): DayHoursProblem | null {
   if (!day.open) return null;
   if (!day.opens || !day.closes) return 'missing';
-  // the dropdown also takes typed text, e.g. a half-typed "10"
+  // typed text can be half a time, like "10"
   if (!isClockTime(day.opens) || !isClockTime(day.closes)) return 'not-a-time';
   // "HH:MM" strings compare correctly as text
   if (day.closes <= day.opens) return 'closes-before-opens';
@@ -123,14 +119,12 @@ export function formatDayRange(day: DayHours): string {
   return day.open ? `${formatClock(day.opens)} – ${formatClock(day.closes)}` : 'Closed';
 }
 
-/** "Mon to Sat, Sun closed" */
 export function summariseHours(hours: OpeningHours): string {
   const openDays = WEEKDAYS.filter((day) => hours[day].open);
   const closedDays = WEEKDAYS.filter((day) => !hours[day].open);
   if (openDays.length === 0) return 'Closed every day';
   if (closedDays.length === 0) return 'Open every day';
 
-  // group consecutive open days into runs
   const runs: Weekday[][] = [];
   for (const day of openDays) {
     const lastRun = runs[runs.length - 1];
@@ -155,7 +149,6 @@ export function weekdayOf(date: Date): Weekday {
   return WEEKDAYS[(date.getDay() + 6) % 7] ?? 'mon';
 }
 
-/** "Open today 9:00 – 18:00" or "Closed today" */
 export function todaysHours(hours: OpeningHours, now: Date = new Date()): string {
   const today = hours[weekdayOf(now)];
   return today.open ? `Open today ${formatDayRange(today)}` : 'Closed today';
@@ -168,7 +161,7 @@ export function profilesEqual(a: BusinessProfile, b: BusinessProfile): boolean {
 // kept here rather than in businessCopy so the rules stay free of screen copy imports
 const LOGO_ROW_TEXT = { photo: 'Added', initials: 'Using initials' } as const;
 
-/** text under each row's title. null when the field isn't set */
+/** null when the field isn't set */
 export function rowValue(draft: BusinessProfile, field: ProfileField): string | null {
   switch (field) {
     case 'name':

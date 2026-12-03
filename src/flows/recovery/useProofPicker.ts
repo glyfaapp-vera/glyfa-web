@@ -14,7 +14,7 @@ export interface PhotoState {
 
 const copy = recoveryCopy.proof;
 
-/** One hidden file input shared by all rows; `pick(id)` opens it and the photo uploads on select. */
+// one hidden file input shared by every row
 export function useProofPicker(initial: Partial<Record<PhotoItemId, PhotoState>> = {}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const targetRef = useRef<PhotoItemId | null>(null);

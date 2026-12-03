@@ -6,12 +6,11 @@ interface ChipGroupProps<T extends string | number> {
   value: T | null;
   onChange: (value: T) => void;
   format?: (value: T) => string;
-  /** hide the label visually (e.g. when the screen already says it) */
+  /** visually hidden label */
   hideLabel?: boolean;
   className?: string;
 }
 
-// single-choice pills, yellow when picked (same look as the trade chips)
 export function ChipGroup<T extends string | number>({
   label,
   options,

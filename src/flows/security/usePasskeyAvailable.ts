@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { platformPasskeyAvailable } from '@/lib/passkey';
 import { mockSecurityControls } from '@/services/securityApi';
 
-/** null while checking. with the mock, the "Dev only" switch can pretend there's a reader */
+/** null while checking. the mock's dev switch can fake a reader */
 export function usePasskeyAvailable(): boolean | null {
   const [available, setAvailable] = useState<boolean | null>(null);
   useEffect(() => {

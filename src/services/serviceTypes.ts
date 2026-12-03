@@ -1,23 +1,19 @@
-// shared by mock and real, both implement ServiceApi so tsc catches drift
-//
-// M-10 service catalogue. Money is whole naira. Editing a service never changes bookings already
-// made: they keep the price, duration, deposit and policy that were accepted (X-06).
+// money is whole naira. edits never touch existing bookings
 
 export type DepositMode = 'required' | 'optional' | 'none';
 export type DepositKind = 'percent' | 'fixed';
 
 export interface ServiceDraft {
   name: string;
-  /** naira */
   price: number;
   minutes: number;
   depositMode: DepositMode;
   depositKind: DepositKind;
-  /** percent (0-100) or naira, by depositKind */
+  /** percent (0-100) or naira, depending on depositKind */
   depositValue: number;
   /** owner only from here down */
   materials: number;
-  /** percent of the price paid to staff */
+  /** % of the price paid to staff */
   commissionPercent: number;
   bufferMinutes: number;
 }
@@ -34,20 +30,18 @@ export interface ServiceSaved {
   actorRole: 'owner' | 'staff';
 }
 
-/** an upcoming booking a longer duration would run into */
 export interface BookingOverlap {
   bookingId: string;
   /** ISO 8601 */
   startsAt: string;
   customerFirstName: string;
-  /** ISO 8601, when it would end with the new duration */
+  /** ISO 8601, with the new duration */
   wouldEndAt: string;
-  /** ISO 8601, start of the next booking it runs into */
+  /** ISO 8601 */
   nextStartsAt: string;
 }
 
 export interface ServiceChangeCheck {
-  /** upcoming bookings of this service, they keep what they booked */
   upcoming: number;
   overlaps: BookingOverlap[];
 }
@@ -55,8 +49,8 @@ export interface ServiceChangeCheck {
 export interface ServiceApi {
   listServices(): Promise<Service[]>;
   createService(draft: ServiceDraft): Promise<ServiceSaved>;
-  /** what a change would touch, before saving it */
+  /** dry run */
   checkChange(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceChangeCheck>;
-  /** new bookings use the change; existing bookings keep what they booked */
+  /** existing bookings keep their old terms */
   updateService(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceSaved & { upcomingKept: number }>;
 }

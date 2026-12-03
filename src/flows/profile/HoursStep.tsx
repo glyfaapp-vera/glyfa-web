@@ -116,7 +116,6 @@ function DayDialog({ day, initialValue, onSave, onClose }: DayDialogProps) {
       title={dayName}
       primaryLabel={copy.saveDay(dayName)}
       secondaryLabel={businessCopy.cancel}
-      // design: Save stays disabled until both times are valid
       primaryDisabled={Boolean(problem)}
       onPrimary={() => onSave(value)}
       onClose={onClose}
@@ -133,7 +132,6 @@ function DayDialog({ day, initialValue, onSave, onClose }: DayDialogProps) {
       </div>
 
       {value.open && (
-        // design: stacked on phones, side by side on desktop. the message sits under Closes
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-3">
           <TimeField
             label={copy.opens}
@@ -166,10 +164,7 @@ interface TimeFieldProps {
   onChange: (value: string) => void;
 }
 
-/**
- * Our gooey dropdown, every half hour, type to filter. Same on phones and desktop; on phones it
- * opens upwards because the day pop-up is a bottom sheet and there's no room below.
- */
+// opens upwards on phones since the day pop-up is a bottom sheet
 function TimeField({ label, value, error, onChange }: TimeFieldProps) {
   return (
     <GooeySelect

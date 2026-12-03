@@ -1,8 +1,6 @@
-// pure rules for Home, kept out of components so they're testable
 
 import type { SetupProgress } from '@/services/homeTypes';
 
-/** before noon morning, before 5pm afternoon, then evening */
 export function greetingFor(now: Date): 'Good morning' | 'Good afternoon' | 'Good evening' {
   const hour = now.getHours();
   if (hour < 12) return 'Good morning';
@@ -12,12 +10,12 @@ export function greetingFor(now: Date): 'Good morning' | 'Good afternoon' | 'Goo
 
 const weekdayDayMonth = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
-/** "Tue 17 Nov" (Intl adds a comma after the weekday, the design doesn't) */
+// Intl adds a comma after the weekday, we don't want it
 export function formatShortDate(date: Date): string {
   return weekdayDayMonth.format(date).replace(',', '');
 }
 
-/** "10am", "1pm", "10:30am" */
+// "10am", "10:30am"
 export function formatBookingTime(iso: string): string {
   const date = new Date(iso);
   const hours = date.getHours();
@@ -27,7 +25,6 @@ export function formatBookingTime(iso: string): string {
   return minutes ? `${hour12}:${String(minutes).padStart(2, '0')}${suffix}` : `${hour12}${suffix}`;
 }
 
-/** "Tue 17 Nov, 10am" */
 export function formatBookingDay(iso: string): string {
   return `${formatShortDate(new Date(iso))}, ${formatBookingTime(iso)}`;
 }
@@ -55,12 +52,11 @@ export function isSetupFinished(setup: SetupProgress): boolean {
   return setupDoneCount(setup) === SETUP_ITEMS.length;
 }
 
-/** "Continue setup" opens the first unfinished row */
 export function firstUnfinishedSetupItem(setup: SetupProgress): SetupItem | null {
   return SETUP_ITEMS.find((item) => !isSetupItemDone(setup, item)) ?? null;
 }
 
-/** gate: sharing the booking link needs at least one service */
+// sharing the booking link needs at least one service
 export function canShareBookingLink(setup: SetupProgress): boolean {
   return setup.servicesCount > 0;
 }

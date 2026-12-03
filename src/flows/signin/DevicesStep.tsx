@@ -22,7 +22,6 @@ function describe(session: DeviceSession) {
   return parts.filter(Boolean).join(' · ');
 }
 
-/** "Where you are signed in": active sessions, can end the others */
 export function DevicesStep() {
   const toast = useToast();
   const [sessions, setSessions] = useState<DeviceSession[] | null>(null);

@@ -1,4 +1,4 @@
-// TODO(backend): proposal (see README, "Payout account and step-up"). only this file needs updating
+// TODO(backend): proposed paths, see README
 
 import { getPasskey, type RequestOptionsJson } from '@/lib/passkey';
 import { apiRequest, uploadWithProgress } from '../http';
@@ -33,7 +33,7 @@ export const realPayoutApi: PayoutApi = {
     call(() =>
       apiRequest<PayoutChange>('/payout-account', {
         method: 'PUT',
-        // the step-up token goes in the body so the server can check it with the change
+        // in the body so the server checks it together with the change
         body: { ...input, stepUpToken: stepUp.token },
       }),
     ),

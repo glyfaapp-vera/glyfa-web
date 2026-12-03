@@ -15,7 +15,7 @@ export interface GooeySelectProps {
   /** goo filter blur radius, higher = stickier. 6-12 looks right */
   viscosity?: number;
   autoFocus?: boolean;
-  /** below lg, open the menu above the field (e.g. inside a bottom sheet, where below is off screen) */
+  /** below lg, open the menu upwards, for fields near the bottom of a sheet */
   openUpOnPhones?: boolean;
   className?: string;
 }
@@ -38,8 +38,8 @@ function filterOptions(options: readonly string[], query: string) {
   return [...starts, ...contains];
 }
 
-// Type-to-filter combobox (ARIA combobox pattern). Goo shapes are in their own filtered
-// layer (GooBackdrop) so the option text stays sharp
+// type-to-filter ARIA combobox. the goo shapes get their own filtered layer (GooBackdrop)
+// so the option text stays sharp
 export function GooeySelect({
   label,
   options,
@@ -294,8 +294,7 @@ interface GooBackdropProps {
   capsuleLeft?: string;
 }
 
-// Decorative only. Blur + alpha threshold makes nearby shapes merge.
-// Parent has to set --goo-menu-h for the droplets
+// blur + alpha threshold makes nearby shapes merge. parent sets --goo-menu-h for the droplets
 export function GooBackdrop({ filterId, viscosity = 9, capsuleLeft = '50%' }: GooBackdropProps) {
   return (
     <>

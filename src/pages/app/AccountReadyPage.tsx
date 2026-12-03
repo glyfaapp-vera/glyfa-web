@@ -12,7 +12,7 @@ import { usePageTitle } from './usePageTitle';
 
 const copy = homeCopy.ready;
 
-// after sign-up: the account exists, everything else is finished from Home (design note)
+// after sign-up. the account exists, the rest is finished from Home
 export function AccountReadyPage() {
   const navigate = useNavigate();
   const { session } = useSession();
@@ -42,7 +42,6 @@ export function AccountReadyPage() {
       <AppHeader businessName={businessName} logoUrl={null} />
       <ConfettiCannon fireOnMount />
 
-      {/* phones: content on top, button at the bottom. desktop: one centred card */}
       <main className="flex flex-1 flex-col px-4 pt-4 pb-6 lg:items-center lg:justify-center lg:pb-16">
         <div className="animate-step flex flex-1 flex-col lg:w-[520px] lg:flex-none lg:rounded-[16px] lg:border lg:border-[#eef1f5] lg:p-7 lg:shadow-[0_8px_24px_rgba(16,24,40,0.06)]">
           <GreetingBanner title={copy.title} subtitle={subtitle} focus="shards" />

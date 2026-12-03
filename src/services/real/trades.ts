@@ -1,5 +1,4 @@
-// the trade list and the mapping between a trade name (what screens use) and the backend's
-// trade id + alternateTrade. shared by sign up and the business profile
+// screens use trade names, the backend wants a trade id + alternateTrade
 
 import { AuthApiError } from '../authTypes';
 import { OTHER_TRADE_SLUG, type Trade } from '../businessTypes';
@@ -8,7 +7,7 @@ import { call } from './authReal';
 
 let cached: Promise<Trade[]> | null = null;
 
-/** fetched once per page load; a failure isn't cached so the next call retries */
+/** cached per page load, failures aren't cached */
 export function fetchTrades(): Promise<Trade[]> {
   cached ??= call(() => apiRequest<Trade[]>('/services', { anonymous: true })).catch((error: unknown) => {
     cached = null;
@@ -24,7 +23,7 @@ export function resetTradesCache() {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** "Plumbing" -> its id. anything not on the list -> "Others" plus the owner's words */
+/** unknown names go to 'others' with the name as alternateTrade */
 export async function toTradeFields(name: string): Promise<{ trade: string; alternateTrade?: string }> {
   const trades = await fetchTrades();
   const match = trades.find((trade) => trade.slug !== OTHER_TRADE_SLUG && same(trade.name, name));
@@ -34,7 +33,7 @@ export async function toTradeFields(name: string): Promise<{ trade: string; alte
   return { trade: other.id, alternateTrade: name.trim() };
 }
 
-/** what to show for a saved trade: the owner's words for "Others", otherwise the trade's name */
+/** alternateTrade for 'others', otherwise the trade name */
 export function tradeLabel(
   trade: { name: string; slug: string } | string | null,
   alternateTrade: string | null | undefined,

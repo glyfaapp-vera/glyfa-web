@@ -1,4 +1,3 @@
-// display rules for the calendar and hours screens, kept out of components so they're testable
 
 import { calendarCopy } from '@/data/calendarCopy';
 import { daysInclusive, parseDateKey, toMinutes } from '@/lib/availability';
@@ -28,7 +27,7 @@ export function validateWorkDay(day: WorkDay): WorkDayProblem | null {
 
 export type BreakProblem = 'ends-before-start' | 'outside-hours' | 'no-days';
 
-/** a break needs a day, must end after it starts, and must sit inside each day's hours */
+// a break has to fit inside the hours of every day it's on
 export function validateBreak(item: Omit<Break, 'id'>, weekly: WeeklyHours): BreakProblem | null {
   if (item.days.length === 0) return 'no-days';
   if (toMinutes(item.end) <= toMinutes(item.start)) return 'ends-before-start';
@@ -64,9 +63,8 @@ export function formatDays(days: readonly Weekday[]): string {
     .join(', ');
 }
 
-/** "Mon–Fri 9:00–18:00 · Sat 10:00–16:00" */
 export function summarizeWeekly(weekly: WeeklyHours): string {
-  // days that share the same hours, in week order
+  // group days with the same hours, keeping week order
   const groups = new Map<string, Weekday[]>();
   for (const day of WEEKDAYS) {
     const hours = weekly[day];
@@ -83,17 +81,13 @@ export function summarizeWeekly(weekly: WeeklyHours): string {
     .join(' · ');
 }
 
-/** "on working days", or "on Tue, Thu" when the break isn't on every working day */
 export function breakDays(item: Pick<Break, 'days'>, weekly: WeeklyHours): string {
   const working = WEEKDAYS.filter((day) => weekly[day].open);
   const everyWorkingDay = working.length > 0 && working.every((day) => item.days.includes(day));
   return everyWorkingDay ? summary.onWorkingDays : `on ${formatDays(item.days)}`;
 }
 
-/**
- * "Lunch 13:00–13:30 on working days". `short` leaves "on working days" off, for the
- * Calendar's "This week" panel (design)
- */
+/** `short` drops "on working days", for the week panel */
 export function summarizeBreaks(breaks: readonly Break[], weekly: WeeklyHours, short = false): string {
   if (breaks.length === 0) return summary.noBreaks;
   return [...breaks]
@@ -111,12 +105,11 @@ const dayOnly = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numer
 const monthShort = new Intl.DateTimeFormat('en-GB', { month: 'short' });
 const dayNumber = new Intl.DateTimeFormat('en-GB', { day: 'numeric' });
 
-/** "Tue 17 Nov" */
 export function formatDay(key: string): string {
   return dayMonth.format(parseDateKey(key)).replace(',', '');
 }
 
-/** "Fri 20 to Sun 22 Nov", "Mon 30 Nov to Wed 2 Dec", "Fri 20 Nov" */
+/** "Fri 20 to Sun 22 Nov", "Mon 30 Nov to Wed 2 Dec" */
 export function formatDaySpan(from: string, to: string, joiner = 'to'): string {
   if (from === to) return formatDay(from);
   const start = parseDateKey(from);
@@ -126,12 +119,10 @@ export function formatDaySpan(from: string, to: string, joiner = 'to'): string {
   return `${first} ${joiner} ${formatDay(to)}`;
 }
 
-/** "Fri 20 to Sun 22 Nov · 3 days" */
 export function formatDaysOffRange(from: string, to: string): string {
   return calendarCopy.daysOff.range(formatDaySpan(from, to), daysInclusive(from, to));
 }
 
-/** strip heading: "17 – 23 Nov" or "30 Nov – 6 Dec" */
 export function formatWeekLabel(start: string, end: string): string {
   const a = parseDateKey(start);
   const b = parseDateKey(end);
@@ -140,7 +131,6 @@ export function formatWeekLabel(start: string, end: string): string {
   return `${left} – ${dayNumber.format(b)} ${monthShort.format(b)}`;
 }
 
-/** upcoming days off: "Fri 20 – Sun 22 Nov · Leave and 1 more", or "None coming up" */
 export function summarizeDaysOff(daysOff: readonly DayOff[], today: string): string {
   const upcoming = daysOff.filter((item) => item.to >= today).sort((a, b) => a.from.localeCompare(b.from));
   const first = upcoming[0];
@@ -149,7 +139,6 @@ export function summarizeDaysOff(daysOff: readonly DayOff[], today: string): str
   return upcoming.length > 1 ? `${text} ${summary.andMore(upcoming.length - 1)}` : text;
 }
 
-/** "10am", "2:30pm", like the booking cards in the design */
 export function formatShortTime(iso: string): string {
   const date = new Date(iso);
   const hours = date.getHours();
@@ -159,10 +148,7 @@ export function formatShortTime(iso: string): string {
   return minutes ? `${hour12}:${String(minutes).padStart(2, '0')}${suffix}` : `${hour12}${suffix}`;
 }
 
-/**
- * customer times split for the preview. like the design, the midday break divides morning from
- * afternoon (12:00 and 12:30 sit under Morning before a 13:00 lunch); noon when there's no break
- */
+// split at the midday break if there is one, otherwise at noon
 export function groupTimes(times: readonly string[], breakStarts: readonly string[] = []) {
   const split = breakStarts.find((start) => start >= '11:00' && start <= '15:00') ?? '12:00';
   return {
@@ -171,7 +157,7 @@ export function groupTimes(times: readonly string[], breakStarts: readonly strin
   };
 }
 
-/** a weekday's hours with the stepper moved; stays within the day */
+// clamped to the day
 export function clampMinutes(value: number): number {
   return Math.min(Math.max(value, 0), 23 * 60 + 30);
 }

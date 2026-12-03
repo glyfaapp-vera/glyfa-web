@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-// from the auth designs: info is cyan, notice cream, success green, error red
 export type CalloutTone = 'info' | 'notice' | 'success' | 'error';
 
 export interface CalloutProps {
@@ -14,7 +13,7 @@ export interface CalloutProps {
 }
 
 const toneClasses: Record<CalloutTone, string> = {
-  // brighter cyan on mobile, from the HTML mockup
+  // brighter cyan on mobile
   info: 'border-[#00a0af]/25 bg-[#00f0ff] shadow-[0_4px_14px_rgba(0,220,235,0.45)] lg:border-[#22d3ee]/60 lg:bg-[#67e8f9] lg:shadow-none',
   notice: 'border-[#1d2939]/70 bg-[#fefde8]',
   success: 'border-[#32d583]/60 bg-[#f0fdf6]',

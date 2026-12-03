@@ -7,13 +7,13 @@ interface ProgressiveImageProps {
   alt: string;
   /** wrapper, fills its positioned parent by default */
   className?: string;
-  /** applied to both imgs, e.g. "object-top" */
+  /** applied to both imgs */
   imageClassName?: string;
   priority?: boolean;
   onLoad?: () => void;
 }
 
-// Blur-up image. Placeholder is a tiny Cloudinary variant, other URLs just fade in
+// blur-up image. the placeholder is a tiny Cloudinary variant, other URLs just fade in
 export function ProgressiveImage({ src, alt, className, imageClassName, priority = false, onLoad }: ProgressiveImageProps) {
   const placeholder = cloudinaryPlaceholder(src);
   const [loaded, setLoaded] = useState(false);

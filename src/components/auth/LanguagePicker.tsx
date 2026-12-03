@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 
 type MenuState = 'closed' | 'open' | 'closing';
 
-/** "EN ⌄" pill in the mobile header, reuses the GooeySelect goo */
+/** language pill in the mobile header, reuses the GooeySelect goo */
 export function LanguagePicker({ className }: { className?: string }) {
   const { language, setLanguage } = useLanguage();
   const [menu, setMenu] = useState<MenuState>('closed');

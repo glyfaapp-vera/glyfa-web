@@ -38,7 +38,7 @@ const STAFF_NAV: GooeyNavItem[] = [
   { key: 'more', label: navCopy.more, to: '/app/more', icon: <MoreIcon /> },
 ];
 
-/** /app/more -> "more". setup and settings screens reached from More keep More active */
+/** screens opened from More keep the More tab active */
 function activeKeyFor(pathname: string): string {
   const segment = pathname.replace(/^\/app\/?/, '').split('/')[0] ?? '';
   if (!segment) return 'home';
@@ -48,7 +48,6 @@ function activeKeyFor(pathname: string): string {
 
 type Load = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; business: BusinessProfileState; home: HomeSummary };
 
-// signed-in frame: header, sidebar on desktop, floating pill bar on phones
 export function AppShell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -68,7 +67,7 @@ export function AppShell() {
     void fetchData();
   }, [fetchData]);
 
-  // M-57: "Make sign-in quick" is offered once, after the first sign-in
+  // offer sign-in setup once, after the first sign-in
   useEffect(() => {
     let cancelled = false;
     securityApi
@@ -86,7 +85,7 @@ export function AppShell() {
   const role = business?.viewer.role ?? 'owner';
   const nav = role === 'staff' ? STAFF_NAV : OWNER_NAV;
   const activeKey = activeKeyFor(pathname);
-  // editing screens deeper in Calendar hide the tab bar so their actions sit at the bottom (M-16 design)
+  // hours editing screens hide the tab bar so their actions can sit at the bottom
   const hideTabBar = /^\/app\/calendar\/hours\/[^/]+/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
@@ -94,9 +93,7 @@ export function AppShell() {
     <div className="min-h-screen bg-white">
       <AppHeader businessName={business?.profile.name ?? null} logoUrl={logoUrl} />
 
-      {/* desktop: sidebar under the header logo; content capped so it stops short of the avatar (design) */}
       <div className="lg:grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-6">
-        {/* desktop sidebar */}
         <aside className="hidden lg:block">
           <div className="sticky top-[96px] min-h-[calc(100vh-120px)] rounded-[20px] border border-[#e4e7ec] bg-white p-2">
             {business && <GooeyNav items={nav} activeKey={activeKey} orientation="vertical" label={navCopy.label} />}
@@ -138,7 +135,6 @@ export function AppShell() {
         </main>
       </div>
 
-      {/* phones: floating pill bar */}
       {business && !hideTabBar && (
         <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 lg:hidden">
           <div className="w-full max-w-[380px] rounded-full border border-[#eef1f5] bg-white p-1.5 shadow-[0_8px_24px_rgba(16,24,40,0.12)]">

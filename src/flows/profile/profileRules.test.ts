@@ -91,7 +91,7 @@ describe('logo file', () => {
     expect(validateLogoFile({ type: 'image/png', size: 5 * mb + 1 })).toBe('too-big');
   });
 
-  it('formats sizes like the design', () => {
+  it('formats file sizes', () => {
     expect(formatFileSize(1.2 * mb)).toBe('1.2 MB');
     expect(formatFileSize(350 * 1024)).toBe('350 KB');
   });
@@ -109,7 +109,7 @@ describe('opening hours', () => {
     expect(validateDayHours({ open: false, opens: '', closes: '' })).toBeNull();
   });
 
-  it('summarises the default week like the design', () => {
+  it('summarises the default week', () => {
     expect(summariseHours(DEFAULT_HOURS)).toBe('Mon to Sat, Sun closed');
   });
 

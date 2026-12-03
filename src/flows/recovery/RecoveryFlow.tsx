@@ -33,7 +33,7 @@ const SLUGS: Record<RecoveryStep, string> = {
   'not-approved': 'not-approved',
 };
 
-/** 5-dash progress bar; steps not listed don't show it */
+// steps not listed have no progress bar
 const PROGRESS_INDEX: Partial<Record<RecoveryStep, number>> = {
   overview: 0,
   'new-number': 1,
@@ -59,7 +59,7 @@ export function RecoveryFlow() {
 
   const reference = draft.recoveryCase?.reference;
 
-  // real API: poll while under review (the mock has its own buttons)
+  // poll while under review. the mock has its own buttons
   useEffect(() => {
     if (step !== 'under-review' || !reference || mockControls) return;
     const check = () => void handleStatus(reference);

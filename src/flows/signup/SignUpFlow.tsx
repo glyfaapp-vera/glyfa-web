@@ -26,7 +26,6 @@ const SLUGS: Record<SignUpStep, string> = {
   ready: 'ready',
 };
 
-/** 5-dash progress bar; ready fills all of them */
 const PROGRESS_INDEX: Record<SignUpStep, number> = {
   welcome: 0,
   phone: 1,
@@ -36,7 +35,7 @@ const PROGRESS_INDEX: Record<SignUpStep, number> = {
   ready: 4,
 };
 
-// welcome/ready have no back link; about goes back to phone since the code is used up
+// about goes back to phone, the code is already used up
 const BACK_TO: Partial<Record<SignUpStep, SignUpStep>> = {
   phone: 'welcome',
   otp: 'phone',
@@ -60,7 +59,7 @@ export function SignUpFlow() {
 
   if (session && (step === 'welcome' || step === 'phone')) return <Navigate to="/app" replace />;
 
-  // refresh / new tab / typed URL can land on a step without its data
+  // a refresh or typed URL can land on a step without its data
   const fallback = missingRequirement(step, draft, Boolean(session));
   if (fallback) return <Navigate to={pathFor(fallback)} replace />;
 
@@ -134,7 +133,6 @@ export function SignUpFlow() {
               const completed = { ...form, ...values };
               const newSession = await authApi.createAccount(completed, draft.verificationToken ?? '');
               startSession(newSession);
-              // design: "Account ready" is its own screen in the app, then Home
               clearDraft();
               navigate('/app/welcome', { replace: true });
             }}
@@ -142,7 +140,7 @@ export function SignUpFlow() {
         );
 
       case 'ready':
-        // old address for the end of sign-up
+        // legacy end-of-signup URL
         return <Navigate to="/app/welcome" replace />;
 
       default: {

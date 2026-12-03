@@ -8,7 +8,6 @@ export interface SwitchProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   label: string;
 }
 
-// from the business profile components: dark track + yellow knob when on, grey when off
 export function Switch({ checked, onChange, label, className, disabled, ...rest }: SwitchProps) {
   return (
     <button

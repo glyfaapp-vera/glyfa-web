@@ -22,7 +22,7 @@ export interface GooeyNavItem {
 interface GooeyNavProps {
   items: readonly GooeyNavItem[];
   activeKey: string;
-  /** horizontal: floating bar on phones, inactive items are icon only. vertical: desktop sidebar */
+  /** horizontal is the phone bar (inactive items icon only), vertical the sidebar */
   orientation: 'horizontal' | 'vertical';
   label: string;
   className?: string;
@@ -35,27 +35,14 @@ interface Rect {
   height: number;
 }
 
-/**
- * The active item sits on one yellow pill. When it changes, the pill's front edge races to the new
- * item and its back edge follows a moment later, so the same pill stretches across and then
- * settles with a small bounce. It never splits into two. On hover (mouse) or keyboard focus, a
- * yellow droplet flows out of the pill to sit behind the item's icon and drains back when you
- * leave; the goo filter makes the two read as one liquid. Labels and icons sit in a sharp layer
- * above the filter.
- *
- * Phone bar (horizontal): press and slide along the bar and the pill lifts into a slightly bigger,
- * glowing bubble that follows the finger, stretching behind it the faster it moves and springing
- * back when it slows. The icon under the bubble swells like it's under a drop of water. Lifting
- * the finger opens that item; sliding well off the bar and letting go cancels. A tap still works
- * as a normal link. All of it is transforms and positions, no SVG filter, so it's the same on
- * iPhone and iPad (WebKit) as on Android.
- */
+// the active pill stretches to the new item, leading edge first, then settles.
+// the phone bar also does press-and-drag: a bubble follows the finger, release opens the item
 
 /** front edge: quick and smooth */
 const FRONT = '240ms cubic-bezier(0.25, 0.8, 0.3, 1)';
 /** back edge: catches up with a gentle overshoot */
 const BACK = '460ms cubic-bezier(0.3, 1.2, 0.5, 1) 40ms';
-/** the other axis, e.g. width changes when a label appears */
+/** the other axis, for when a label changes the width */
 const CROSS = '300ms cubic-bezier(0.25, 0.8, 0.3, 1)';
 
 /** hover droplet diameter, px */
@@ -63,7 +50,7 @@ const DROP = 30;
 
 /** finger movement before a press becomes a drag, px */
 const DRAG_SLOP = 6;
-/** bubble width while dragging, px; a little wider than an icon tab */
+/** bubble width while dragging, px */
 const BUBBLE_WIDTH = 50;
 /** how far the bubble pokes out above and below the bar while dragging, px */
 const BUBBLE_LIFT = 3;
@@ -71,7 +58,7 @@ const BUBBLE_LIFT = 3;
 const MAX_STRETCH = 30;
 /** release this far above or below the bar to cancel, px */
 const CANCEL_DISTANCE = 56;
-/** share of the gap to the finger the bubble closes each frame: a quick, liquid follow */
+/** fraction of the gap to the finger the bubble closes each frame */
 const FOLLOW = 0.45;
 
 interface DragTrack {
@@ -84,7 +71,7 @@ interface DragTrack {
   key: string | null;
   frame: number;
   reduceMotion: boolean;
-  /** item positions at the start; the layout doesn't change mid-drag */
+  /** item positions at drag start, the layout doesn't change mid-drag */
   slots: { key: string; x: number; width: number }[];
   box: { left: number; top: number; width: number; height: number };
 }
@@ -107,8 +94,8 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
   const [animate, setAnimate] = useState(false);
   const horizontal = orientation === 'horizontal';
   const navigate = useNavigate();
-  // while dragging, the bubble is moved straight on the element each frame (transform only), so
-  // React re-renders only when the item under the finger changes. smooth on phones and in Safari
+  // the drag sets the bubble's transform directly in rAF, so React only re-renders when the
+  // item under the finger changes. state updates per frame stutter on Safari
   const dragRef = useRef<DragTrack | null>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -186,7 +173,6 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
       startX: event.clientX,
       active: false,
       targetX: startX,
-      // lifts out of the active pill and flows to the finger
       bubbleX: pill.rect.x + pill.rect.width / 2,
       key: null,
       frame: 0,
@@ -320,12 +306,11 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
         className={cn(
           'relative flex',
           horizontal
-            ? // the bar owns horizontal touch: no scroll, no text selection, no iOS link preview on long press
+            ? // no scroll, text selection or iOS link preview while touching the bar
               'touch-none items-center justify-between gap-1 select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]'
             : 'flex-col gap-1',
         )}
       >
-        {/* goo layer: decorative, under the items */}
         <li aria-hidden="true" className="pointer-events-none absolute inset-0 list-none">
           <svg className="absolute h-0 w-0">
             <defs>
@@ -336,13 +321,9 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
               </filter>
             </defs>
           </svg>
-          {/* Safari (and every browser on iPhone) leaves streaks behind moving shapes under an SVG
-              filter, so the goo is skipped there. The pill doesn't need it, it's one element; only
-              the droplet's liquid bridge is lost */}
+          {/* WebKit leaves streaks behind moving shapes under an SVG filter, so no goo there */}
           <div className="absolute inset-0" style={GOO_SUPPORTED ? { filter: `url(#${filterId})` } : undefined}>
-            {/* the active pill: one body that stretches to the new item and settles */}
             <span className="absolute rounded-full bg-[#eeff00] motion-reduce:transition-none!" style={pillStyle} />
-            {/* hover droplet: same yellow, wobbles a little as it lands */}
             <span
               className={cn(
                 'absolute rounded-full bg-[#eeff00] motion-reduce:hidden',
@@ -351,7 +332,7 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
               style={dropletStyle}
             />
           </div>
-          {/* drag bubble: outside the goo filter so the filter isn't redrawn every frame */}
+          {/* outside the goo filter so the filter isn't redrawn every frame */}
           {horizontal && (
             <span
               ref={bubbleRef}
@@ -436,10 +417,7 @@ function pillTransition(horizontal: boolean, forward: boolean): string {
   return `${lead} ${FRONT}, ${trail} ${BACK}, ${crossStart} ${CROSS}, ${crossEnd} ${CROSS}`;
 }
 
-/**
- * Position of an item relative to the list. Not offsetLeft/offsetTop: each item sits in its own
- * positioned <li>, so those are always 0.
- */
+/** offsetLeft/Top are always 0 here, each item sits in its own positioned <li> */
 function rectWithin(element: HTMLElement, list: HTMLElement): Rect {
   const item = element.getBoundingClientRect();
   const box = list.getBoundingClientRect();

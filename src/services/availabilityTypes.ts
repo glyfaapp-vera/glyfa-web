@@ -1,8 +1,4 @@
-// shared by mock and real, both implement AvailabilityApi so tsc catches drift
-//
-// M-16 working hours and days off (GB0-132). Times are wall-clock "HH:MM" in the business's time
-// zone and dates are "YYYY-MM-DD". The server decides what customers are offered; the app shows it
-// and checks for clashes with existing bookings before anything is saved.
+// times are wall-clock "HH:MM" in the business's time zone, dates are "YYYY-MM-DD"
 
 import type { Weekday } from './businessTypes';
 import type { BookingStatus } from './homeTypes';
@@ -17,10 +13,9 @@ export interface WorkDay {
 
 export type WeeklyHours = Record<Weekday, WorkDay>;
 
-/** a break repeats on the weekdays listed, inside working hours. never offered to customers */
+/** repeats on the listed weekdays, never offered to customers */
 export interface Break {
   id: string;
-  /** e.g. "Lunch" */
   label: string;
   start: string;
   end: string;
@@ -29,7 +24,7 @@ export interface Break {
 
 export type DayOffReason = 'leave' | 'sick' | 'training' | 'other';
 
-/** whole days, inclusive. the reason stays inside the team */
+/** whole days, inclusive. reason is never shown to customers */
 export interface DayOff {
   id: string;
   from: string;
@@ -57,14 +52,13 @@ export interface CalendarBooking {
   /** ISO 8601 */
   endsAt: string;
   service: string;
-  /** first name only, per the permissions matrix */
   customerFirstName: string;
   status: BookingStatus;
   staffId: string;
   staffName: string;
 }
 
-/** owner: weekly hours and breaks. staff: only their own breaks and days off */
+/** staff can only change their own breaks and days off */
 export type AvailabilityChange =
   | { kind: 'weekly'; weekly: WeeklyHours; breaks: Break[] }
   | { kind: 'breaks'; breaks: Break[] }
@@ -75,21 +69,21 @@ export type ClashChoice = 'ask-to-rebook' | 'keep';
 
 export interface AppliedChange {
   availability: Availability;
-  /** first names of customers messaged to rebook. empty when the bookings were kept */
+  /** customers asked to rebook, empty when bookings were kept */
   rebookAsked: string[];
 }
 
 export interface AvailabilityApi {
-  /** owner: everyone in the team. staff: only themselves */
+  /** staff only get themselves */
   listPeople(): Promise<TeamPerson[]>;
-  /** staff get 403 for anyone but themselves */
+  /** 403 for staff asking about someone else */
   getAvailability(memberId: string): Promise<Availability>;
-  /** bookings between two dates, inclusive. memberId null means everyone (owner only) */
+  /** inclusive. null memberId = everyone, owner only */
   getBookings(from: string, to: string, memberId: string | null): Promise<CalendarBooking[]>;
-  /** upcoming bookings the change would leave outside working time. nothing is saved */
+  /** dry run, returns bookings the change would leave outside working time */
   checkChange(memberId: string, change: AvailabilityChange): Promise<CalendarBooking[]>;
-  /** staff get 403 for someone else, and for weekly hours (the owner sets those) */
+  /** 403 for staff on someone else or on weekly hours */
   applyChange(memberId: string, change: AvailabilityChange, onClash: ClashChoice): Promise<AppliedChange>;
-  /** start times a customer could book on that date, as the booking page shows them */
+  /** bookable start times on that date */
   getOpenTimes(memberId: string, date: string): Promise<string[]>;
 }

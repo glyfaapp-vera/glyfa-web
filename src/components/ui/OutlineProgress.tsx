@@ -6,7 +6,7 @@ interface OutlineProgressProps {
   progress: number | null;
   /** corner radius of the card it wraps, px */
   radius?: number;
-  /** accessible name while progress is shown, e.g. "Uploading your logo" */
+  /** accessible name while progress is shown */
   label: string;
   className?: string;
   children: ReactNode;
@@ -37,10 +37,7 @@ function outlinePath(width: number, height: number, radius: number) {
   ].join(' ');
 }
 
-/**
- * Draws progress around the edge of whatever it wraps, with a % badge on the top edge.
- * Follows real progress; the line only eases between the values it's given.
- */
+/** progress line around the wrapped element, with a % badge on the top edge */
 export function OutlineProgress({ progress, radius = 16, label, className, children }: OutlineProgressProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });

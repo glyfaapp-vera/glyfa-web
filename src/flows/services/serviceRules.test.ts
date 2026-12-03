@@ -15,7 +15,7 @@ const braids: ServiceDraft = {
 };
 
 describe('service money', () => {
-  it('works out what the owner keeps, like the design (₦3,400, 43%)', () => {
+  it('works out what the owner keeps (₦3,400, 43%)', () => {
     expect(amountKept(braids)).toBe(3400);
     expect(marginPercent(braids)).toBe(43);
   });

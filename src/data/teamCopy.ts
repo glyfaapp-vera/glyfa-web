@@ -1,5 +1,3 @@
-// owner and staff roles copy (M-45), from the Figma designs
-
 export const teamHeroCopy = {
   owner: { title: 'Your team, your rules', description: 'Staff see only what you allow.' },
   staff: { title: 'Your own bookings', description: 'Staff see only what the owner allows.' },

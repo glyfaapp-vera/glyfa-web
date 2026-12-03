@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-/** live result of a CSS media query, e.g. "(min-width: 1024px)" */
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {
@@ -13,5 +12,5 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** Tailwind's lg breakpoint, where the desktop layouts start */
+/** Tailwind's lg */
 export const useIsDesktop = () => useMediaQuery('(min-width: 1024px)');

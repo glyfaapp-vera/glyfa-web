@@ -1,11 +1,5 @@
-// business profile against the staging API (Swagger: /api/v1/docs). screens only see BusinessApi.
-//
-// differences from the screens' model, handled here:
-// - the backend saves by section (profile, location, opening hours, logo); the screens publish
-//   once, so saveProfile sends each section in turn
-// - the logo is stored as soon as it's uploaded, not on "Save and publish"
-// - "use my initials" isn't stored by the backend; it lasts until the page reloads
-// - no change history or roles yet: the viewer is always the owner, history is empty
+// backend saves per section, so saveProfile sends each one in turn. the logo is saved
+// on upload, and initials aren't stored at all (they last until reload)
 
 import { readStoredSession } from '@/session/sessionStore';
 import {
@@ -36,7 +30,7 @@ const API_DAYS: Record<Weekday, string> = {
 
 interface ApiDay {
   enabled: boolean;
-  /** a time of day sent as a 1970-01-01 date, e.g. "1970-01-01T09:00:00.000Z" */
+  /** time of day as a 1970-01-01 ISO date */
   openingTime?: string | null;
   closingTime?: string | null;
 }
@@ -65,8 +59,7 @@ interface ApiProfileResponse {
   business: ApiBusiness;
 }
 
-// TODO(backend): UTC or Lagos time? read and written as UTC so 09:00 stays 09:00 either way
-// (asked Daniel). if it's meant to be a real instant in WAT this needs a +1h shift
+// TODO(backend): UTC or WAT? treated as UTC so 09:00 round-trips. needs +1h if it's WAT
 export function toApiTime(hhmm: string): string {
   return `1970-01-01T${hhmm}:00.000Z`;
 }
@@ -109,10 +102,7 @@ export function toApiHours(hours: OpeningHours): Record<string, ApiDay> {
   );
 }
 
-/**
- * the profile's area (sent as city) and landmark. the state from sign-up doesn't count (decided
- * 2 Dec: a new owner starts with location to do), though the backend's completeness says it does
- */
+// the state from sign-up doesn't count as a location, even though backend completeness does
 function toLocation(api: ApiLocation | null): BusinessLocation | null {
   if (!api) return null;
   const area = api.city?.trim() || api.streetAddress?.trim() || '';
@@ -143,7 +133,7 @@ export const realBusinessApi: BusinessApi = {
         // TODO(backend): no roles yet, so whoever is signed in is the owner
         viewer: { role: 'owner', displayName: viewerName() },
         ownerName: viewerName(),
-        // TODO(backend): business.slug will give the public booking page once it exists
+        // TODO(backend): build from business.slug once the booking page exists
         bookingPageUrl: null,
       };
     }),
@@ -187,7 +177,7 @@ export const realBusinessApi: BusinessApi = {
     call(async () => {
       const form = new FormData();
       form.append('logo', file);
-      // slow on mobile data, so allow a minute and report progress
+      // can be slow on mobile data, hence the progress
       const { business } = await uploadWithProgress<ApiProfileResponse>('/business/logo', form, {
         onProgress,
         method: 'PUT',

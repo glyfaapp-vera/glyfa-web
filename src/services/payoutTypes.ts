@@ -1,12 +1,7 @@
-// shared by mock and real, both implement PayoutApi so tsc catches drift
-//
-// M-59 step-up authentication. Changing the payout bank account or phone number, or sharing
-// records, needs a fresh check first, even on a device that's already signed in. The server
-// gives out a short-lived step-up token when the check passes and refuses the change without it.
+// sensitive changes need a short-lived step-up token, even on a signed-in device
 
 export interface PayoutAccount {
   bankName: string;
-  /** last 4 digits */
   accountLast4: string;
   accountName: string;
   verified: boolean;
@@ -43,15 +38,14 @@ export interface StepUpRecoveryResult {
 
 export interface PayoutApi {
   getPayoutAccount(): Promise<PayoutAccount>;
-  /** throws PasskeyNoMatchError when the face or finger doesn't match */
+  /** throws PasskeyNoMatchError on a failed check */
   stepUpWithPasskey(): Promise<StepUpToken>;
   sendStepUpCode(channel?: 'whatsapp' | 'sms'): Promise<{ channel: 'whatsapp' | 'sms' }>;
-  /** 'wrong' when the code doesn't match */
   verifyStepUpCode(code: string): Promise<StepUpToken | 'wrong'>;
-  /** refused (403) without a valid step-up token. the server checks the account name first */
+  /** 403 without a valid step-up token */
   changePayoutAccount(input: { bankName: string; accountNumber: string }, stepUp: StepUpToken): Promise<PayoutChange>;
   uploadRecoveryProof(kind: RecoveryProof, file: File, onProgress?: (fraction: number) => void): Promise<{ fileId: string }>;
-  /** a person reviews it; affected sessions end when approved */
+  /** reviewed by a person, sessions are ended on approval */
   submitStepUpRecovery(fileIds: Record<RecoveryProof, string>): Promise<{ reference: string }>;
   getStepUpRecoveryStatus(reference: string): Promise<{ status: 'in-review' } | ({ status: 'approved' } & StepUpRecoveryResult)>;
 }

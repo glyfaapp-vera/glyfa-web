@@ -17,12 +17,11 @@ const copy = calendarCopy.breaks;
 interface BreaksStepProps extends HoursStepProps {
   onBack: () => void;
   onSubmit: SubmitChange;
-  /** the change being checked, so Back from the clash keeps the edits */
+  /** pending change, so Back from the clash keeps the edits */
   initial?: Break[];
 }
 
-// TODO(design): breaks on their own screen aren't designed; staff need it ("your breaks"), and
-// phones have no room for the weekly screen's desktop breaks panel. built from the same rows
+// TODO(design): no breaks screen yet, reuses the weekly screen's rows
 export function BreaksStep({ availability, onBack, onSubmit, initial }: BreaksStepProps) {
   const [breaks, setBreaks] = useState<Break[]>(initial ?? availability.breaks);
   const [adding, setAdding] = useState(false);

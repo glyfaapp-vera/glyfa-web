@@ -44,7 +44,7 @@ export function AboutStep({ initialFullName, initialDisplayName, onContinue }: A
             setFullName(event.target.value);
             setErrors((previous) => ({ ...previous, fullName: undefined }));
           }}
-          // suggest the first name as the public name ("Ngozi Okafor" -> "Ngozi")
+          // default the public name to the first name
           onBlur={() => {
             const firstName = fullName.trim().split(/\s+/)[0];
             if (!displayName.trim() && firstName) setDisplayName(firstName);

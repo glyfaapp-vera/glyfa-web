@@ -1,5 +1,4 @@
-// TODO(backend): paths and shapes are a proposal (see README, "Working hours and days off").
-// only this file needs updating, screens only see AvailabilityApi
+// TODO(backend): proposed paths, see README
 
 import type { AppliedChange, Availability, AvailabilityApi, AvailabilityChange, CalendarBooking, TeamPerson } from '../availabilityTypes';
 import { apiRequest } from '../http';
@@ -7,7 +6,7 @@ import { call } from './authReal';
 
 const member = (memberId: string) => `/availability/${encodeURIComponent(memberId)}`;
 
-/** each kind of change has its own endpoint, so the server can allow staff only breaks and days off */
+/** separate endpoints so the server can limit staff to breaks and days off */
 function changeRequest(memberId: string, change: AvailabilityChange) {
   switch (change.kind) {
     case 'weekly':

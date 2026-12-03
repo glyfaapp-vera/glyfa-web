@@ -9,13 +9,11 @@ interface OwnerOnlyNoticeProps {
   description: string;
   actionLabel: string;
   onAction: () => void;
-  /** e.g. "Access refused" under the text */
   callout?: { title: string; body: string };
-  /** the padlock, unless the screen isn't about access (e.g. "We can't find this booking") */
+  /** off for screens that aren't about access */
   showLock?: boolean;
 }
 
-/** what staff see when they open an owner-only screen, including by direct link */
 export function OwnerOnlyNotice({ title, description, actionLabel, onAction, callout, showLock = true }: OwnerOnlyNoticeProps) {
   return (
     <div className={`${stepRootClass} text-center`}>
@@ -35,7 +33,6 @@ export function OwnerOnlyNotice({ title, description, actionLabel, onAction, cal
   );
 }
 
-/** the 3D padlock, also used on "The check did not pass" */
 export function Padlock() {
   if (OWNER_ONLY_ILLUSTRATION_URL) {
     return <img src={OWNER_ONLY_ILLUSTRATION_URL} alt="" className="mx-auto mb-5 h-[120px] w-auto" />;

@@ -1,4 +1,4 @@
-// TODO(backend): proposal (see README, "Team"). only this file needs updating
+// TODO(backend): proposed paths, see README
 
 import type { BookingApi, BookingDetail } from '../bookingTypes';
 import { apiRequest } from '../http';

@@ -17,7 +17,6 @@ interface SignInPhoneStepProps {
   initialValue: string;
   onCodeSent: (input: { phoneInput: string; e164: string; result: SendOtpResult }) => void;
   onCreateAccount: () => void;
-  /** "I changed my phone number" -> recovery, with the number that wasn't found */
   onChangedNumber: (e164: string) => void;
 }
 

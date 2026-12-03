@@ -14,13 +14,13 @@ const LAST_START = 23 * 60 + 30;
 
 interface BreakDialogProps {
   weekly: WeeklyHours;
-  /** days ticked to start with: one day from the day editor, every working day otherwise */
+  /** one day from the day editor, otherwise every working day */
   initialDays: Weekday[];
   onAdd: (item: Omit<Break, 'id'>) => void;
   onClose: () => void;
 }
 
-// TODO(design): "Add a break" has no screen of its own yet; this follows the day pop-up's look
+// TODO(design): no add-break screen yet, borrows the day pop-up's look
 export function BreakDialog({ weekly, initialDays, onAdd, onClose }: BreakDialogProps) {
   const [label, setLabel] = useState('');
   const [start, setStart] = useState(13 * 60);

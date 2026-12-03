@@ -13,7 +13,6 @@ interface WelcomeStepProps {
 export function WelcomeStep({ onCreateAccount, onSignIn }: WelcomeStepProps) {
   return (
     <div>
-      {/* no hero panel on phones, so the heading carries the message */}
       <AuthHeading
         title={copy.title}
         description={copy.description}
@@ -37,7 +36,7 @@ export function WelcomeStep({ onCreateAccount, onSignIn }: WelcomeStepProps) {
   );
 }
 
-// tilted cards from the design, done in CSS so the text stays selectable
+// CSS rather than an image so the text stays selectable
 const cardStyles = [
   '-rotate-[4deg] border-[#22d3ee]/50 bg-[#a5f3fc]',
   'relative z-10 rotate-0 border-[#1d2939]/70 bg-[#fefde8]',

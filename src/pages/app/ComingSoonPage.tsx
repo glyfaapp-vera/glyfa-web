@@ -1,6 +1,4 @@
-// DESIGN-PENDING: placeholder for tabs and actions that aren't designed or built yet
-// (Who owes, Stock, Record and Calendar are later stories; services, team, booking link and
-// payout account have their own tickets)
+// DESIGN-PENDING: placeholder for tabs and actions that aren't built yet
 
 import { Navigate, useNavigate } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';

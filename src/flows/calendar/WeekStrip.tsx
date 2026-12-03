@@ -6,32 +6,28 @@ import { formatDay, formatWeekLabel } from './calendarRules';
 const copy = calendarCopy.calendar;
 
 export interface DayState {
-  /** yellow, like the picked day in the design */
   selected?: boolean;
-  /** pale yellow between the first and last day of a range */
+  /** days between the ends of a range */
   inRange?: boolean;
-  /** grey: closed or off */
+  /** closed or off */
   muted?: boolean;
-  /** has bookings */
   dot?: boolean;
   disabled?: boolean;
 }
 
 interface WeekStripProps {
-  /** first day shown, "YYYY-MM-DD" */
+  /** "YYYY-MM-DD" */
   start: string;
   canGoEarlier: boolean;
   onShift: (weeks: number) => void;
   dayState: (key: string) => DayState;
   onPick: (key: string) => void;
-  /** accessible name for the row of days */
   label: string;
   className?: string;
 }
 
 const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 
-/** "Earlier  17 – 23 Nov  Later" over seven day pills, shared by Calendar, Add days off and the customer preview */
 export function WeekStrip({ start, canGoEarlier, onShift, dayState, onPick, label, className }: WeekStripProps) {
   const days = weekFrom(start);
 

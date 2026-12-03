@@ -1,4 +1,3 @@
-// illustrations for the security screens
 
 import { PROFILE_SAVED_ILLUSTRATION_URL } from '@/data/assets';
 

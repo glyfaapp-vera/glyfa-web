@@ -33,7 +33,7 @@ describe('checkNigerianPhone', () => {
 });
 
 describe('formatPhoneForDisplay', () => {
-  it('shows a number the way the designs do', () => {
+  it('formats a number for display', () => {
     expect(formatPhoneForDisplay('+2348012345678')).toBe('0801 234 5678');
   });
 

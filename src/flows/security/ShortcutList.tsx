@@ -8,13 +8,12 @@ const KINDS: readonly ShortcutKind[] = ['passkey', 'google', 'apple'];
 
 interface ShortcutListProps {
   values: Record<ShortcutKind, boolean>;
-  /** false: the passkey row is greyed out with "Not available on this device" */
+  /** false greys out the passkey row */
   passkeyAvailable: boolean;
   busy: ShortcutKind | null;
   onChange: (kind: ShortcutKind, enabled: boolean) => void;
 }
 
-// design: rows turn cream with a dark switch when on
 export function ShortcutList({ values, passkeyAvailable, busy, onChange }: ShortcutListProps) {
   return (
     <ul className="flex flex-col gap-2.5">

@@ -1,10 +1,5 @@
-// fake working hours and days off backend (M-16). off with VITE_USE_MOCK_API=false
-//
-// the team matches teamMock: Ngozi (owner), Chioma and Blessing (staff). staff are always Chioma
-// and only see and change themselves; weekly hours are owner only.
-// Ngozi has two confirmed bookings a few working days ahead, so days off over them show the
-// clash screen. "Ask them to rebook" cancels those bookings here; "Keep" leaves them.
-// everything resets on reload
+// same team as teamMock, staff is always Chioma. Ngozi has two bookings a few
+// working days out, so a day off over them hits the clash screen. resets on reload
 
 import { applyChange, dateKey, findClashes, openTimes, weekdayOfKey } from '@/lib/availability';
 import { AuthApiError } from '../authTypes';
@@ -63,7 +58,7 @@ function booking(id: string, staffId: string, daysFromToday: number, hour: numbe
   return { id, startsAt: start.toISOString(), endsAt: end.toISOString(), service, customerFirstName: customer, status, staffId, staffName };
 }
 
-/** the next working days for Ngozi from a few days out, so the clash demo always has two */
+/** keeps the clash bookings a few working days ahead of today */
 function ngoziWorkingDays(count: number): number[] {
   const result: number[] = [];
   for (let offset = 3; result.length < count && offset < 30; offset++) {
@@ -74,7 +69,7 @@ function ngoziWorkingDays(count: number): number[] {
 
 const [clashA = 3, clashB = 4] = ngoziWorkingDays(2);
 
-/** every booking the calendar knows about. b1 to b3 are the same ones Home and the booking page use */
+/** b1-b3 are shared with Home and the booking page */
 export const MOCK_CALENDAR_BOOKINGS: CalendarBooking[] = [
   ...Object.entries(MOCK_STAFF_BOOKINGS).flatMap(([staffId, list]) =>
     list.map((item) => {

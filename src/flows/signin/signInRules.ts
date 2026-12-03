@@ -1,4 +1,3 @@
-// Sign-in draft (sessionStorage) and step guard, kept out of the screens for testing
 
 import type { SignInSummary } from '@/services/authApi';
 import type { OtpChannel, SignInStep } from '@/types/auth';

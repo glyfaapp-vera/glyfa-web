@@ -12,11 +12,10 @@ import { authApi } from '@/services/authApi';
 import type { OtpChannel } from '@/types/auth';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
-// M-03.1 Can't get the code?
 
 interface CantGetCodeStepProps {
   phone: string;
-  /** A new code was sent; go back to the code screen. */
+  /** called once a new code is sent */
   onCodeResent: (channel: OtpChannel) => void;
   onLostNumber: () => void;
 }
@@ -77,7 +76,6 @@ export function CantGetCodeStep({ phone, onCodeResent, onLostNumber }: CantGetCo
   );
 }
 
-// M-03.2 Lost your number?
 
 export function OverviewStep({ onStart, onGoBack }: { onStart: () => void; onGoBack: () => void }) {
   const copy = recoveryCopy.overview;
@@ -104,7 +102,6 @@ export function OverviewStep({ onStart, onGoBack }: { onStart: () => void; onGoB
   );
 }
 
-// M-03.3 Your new number
 
 interface NewNumberStepProps {
   oldPhone: string;

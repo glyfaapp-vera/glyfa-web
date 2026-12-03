@@ -1,4 +1,4 @@
-// line icons for the navigation and header, drawn in code so they stay sharp and take currentColor
+// inline SVG so the icons follow currentColor
 
 import type { SVGProps } from 'react';
 

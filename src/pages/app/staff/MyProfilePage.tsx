@@ -11,7 +11,7 @@ import { StaffLayout } from './StaffLayout';
 
 const copy = staffCopy.profile;
 
-// "Your profile" (M-45): one role per business, set by the owner
+// staff profile. one role per business, set by the owner
 export function MyProfilePage() {
   const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);

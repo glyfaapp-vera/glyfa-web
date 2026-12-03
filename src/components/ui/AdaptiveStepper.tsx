@@ -6,12 +6,12 @@ import { GOO_SUPPORTED } from '@/lib/goo';
 interface AdaptiveStepperProps {
   value: number;
   onChange: (value: number) => void;
-  /** accessible name, e.g. "Price" */
+  /** accessible name */
   label: string;
   min?: number;
   max?: number;
   step?: number;
-  /** what's shown and read out, e.g. "₦8,000" */
+  /** formatted value, shown and read out */
   format?: (value: number) => string;
   /** width of the value pill, px */
   valueWidth?: number;
@@ -33,12 +33,8 @@ interface Box {
   h: number;
 }
 
-/**
- * − value + on one light liquid surface. The number rolls up or down with each step. At the
- * minimum the − button melts into the value pill, and at the maximum the + does, so the stepper
- * keeps the same footprint. Based on beui's Adaptive Stepper, built on our own goo filter, with
- * a liquid glass finish (stepper.css)
- */
+// based on beui's adaptive stepper. at a limit the hidden button melts into the value pill
+// so the footprint stays the same
 export function AdaptiveStepper({
   value,
   onChange,
@@ -100,7 +96,6 @@ export function AdaptiveStepper({
 
   return (
     <div role="group" aria-label={label} className={cn('relative shrink-0', className)} style={{ width, height: SIZE }}>
-      {/* liquid layer */}
       {GOO_SUPPORTED && (
         <svg aria-hidden="true" className="absolute h-0 w-0">
           <defs>
@@ -121,7 +116,7 @@ export function AdaptiveStepper({
           />
         ))}
       </div>
-      {/* glass finish on top of the liquid, outside the goo filter so the joins stay clean */}
+      {/* outside the goo filter so the joins stay clean */}
       <div aria-hidden="true" className="absolute inset-0">
         {[minus, pill, plus].map((box, index) => (
           <span

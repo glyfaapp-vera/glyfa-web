@@ -1,6 +1,6 @@
 import { cn } from '@/lib/cn';
 
-/** "‹ Calendar" above a heading inside the app shell, same look as the auth screens' Back */
+/** back link above a page heading, styled like the auth Back button */
 export function BackLink({ label, onClick, className }: { label: string; onClick: () => void; className?: string }) {
   return (
     <button

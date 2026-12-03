@@ -1,9 +1,5 @@
-// app lock for biometric or passkey unlock (M-57)
-//
-// a passkey belongs to one device, so whether it's on here is remembered on this device.
-// with it on, the app opens locked in each new browser session; "Lock the app to try it" locks
-// it straight away. unlocking lasts until the browser is closed (sessionStorage).
-// the phone-number session itself is unchanged; this only gates the screens
+// app lock for passkey unlock. a passkey is per device, so the on/off flag is too.
+// unlocking lasts for the browser session. only gates the screens, not the session
 
 const PASSKEY_ON_KEY = 'glyfa.passkeyOn';
 const UNLOCKED_KEY = 'glyfa.unlocked';

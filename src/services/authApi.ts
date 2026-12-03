@@ -1,5 +1,4 @@
-// screens import from here. sign up/in and sessions use the real backend when 'auth' is live in
-// backendLive.ts (and VITE_USE_MOCK_API=false); recovery follows 'recovery', which isn't built yet
+// account and recovery go live separately, see backendLive.ts
 
 import type { AuthApi } from './authTypes';
 import { isLive } from './backendLive';
@@ -34,8 +33,8 @@ export const authApi: AuthApi = {
   getRecoveryDecision: recovery.getRecoveryDecision,
 };
 
-/** false while the real backend only sends codes by text, so SMS isn't described as a fallback */
+/** the real backend only sends SMS for now */
 export const WHATSAPP_CODES = !isLive('auth');
 
-/** recovery "Dev only" buttons. null with the real API */
+/** dev-only recovery buttons, null on the real API */
 export const mockControls = isLive('recovery') ? null : mockControlsImpl;

@@ -1,7 +1,4 @@
-// shared by mock and real, both implement HomeApi so tsc catches drift
-//
-// Home and navigation. Bookings and monthly counts come from features that aren't built yet,
-// so the real client is a proposal until those endpoints exist.
+// the real client is a guess until the bookings endpoints exist
 
 export type BookingStatus = 'confirmed' | 'pending' | 'cancelled';
 
@@ -10,13 +7,11 @@ export interface HomeBooking {
   /** ISO 8601 */
   startsAt: string;
   service: string;
-  /** first name only, per the permissions matrix */
   customerFirstName: string;
   status: BookingStatus;
 }
 
 export interface SetupProgress {
-  /** business profile details set, out of profileTotal */
   profileDone: number;
   profileTotal: number;
   servicesCount: number;
@@ -26,7 +21,7 @@ export interface SetupProgress {
 export interface MonthSummary {
   jobsDone: number;
   repeatCustomers: number;
-  /** jobs compared with last month */
+  /** vs last month */
   trend: 'up' | 'down' | 'same';
 }
 
@@ -34,13 +29,13 @@ export type HomeSummary =
   | {
       role: 'owner';
       setup: SetupProgress;
-      /** today's bookings, all staff */
+      /** all staff */
       today: HomeBooking[];
       month: MonthSummary;
     }
   | {
       role: 'staff';
-      /** upcoming bookings assigned to this staff member only */
+      /** upcoming, assigned to them only */
       myBookings: HomeBooking[];
     };
 

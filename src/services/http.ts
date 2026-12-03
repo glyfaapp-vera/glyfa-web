@@ -3,7 +3,7 @@
 import { API_TIMEOUT_MS, API_URL } from '@/config';
 import { notifySessionExpired, readStoredSession } from '@/session/sessionStore';
 
-/** code is the backend's error name (e.g. "ValidationError"), details its `data` */
+/** code is the backend's error name, details is its `data` */
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string | undefined;
@@ -50,7 +50,6 @@ function savedLanguage() {
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signal, timeoutMs = API_TIMEOUT_MS, anonymous = false } = options;
 
-  // abort on timeout or when the caller's signal aborts
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort('timeout'), timeoutMs);
   signal?.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
@@ -93,10 +92,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return unwrap<T>(payload);
 }
 
-/**
- * The backend wraps every success as { success, message, data } and every failure as
- * { success: false, statusCode, error, message, data? }. Screens only ever see `data`.
- */
+// backend wraps everything as { success, message, data }, callers only get data
 function unwrap<T>(payload: unknown): T {
   if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) {
     return (payload as { data: T }).data;
@@ -105,11 +101,11 @@ function unwrap<T>(payload: unknown): T {
 }
 
 interface ErrorBody {
-  /** short error name, e.g. "ValidationError", "Conflict" */
+  /** error name, or a nested error object */
   error?: string | { code?: string; message?: string; details?: unknown };
-  /** a string, or a list of validation messages */
+  /** list when it's validation errors */
   message?: string | string[];
-  /** extra fields, e.g. attemptsLeft, lockedUntil, resendAvailableAt */
+  /** attemptsLeft, lockedUntil, resendAvailableAt etc */
   data?: unknown;
 }
 
@@ -124,10 +120,7 @@ function toHttpError(status: number, payload: unknown): HttpError {
 /** 0 to 1 */
 export type UploadProgress = (fraction: number) => void;
 
-/**
- * Sends a file (POST by default) and reports upload progress. fetch can't report upload progress, so this
- * uses XMLHttpRequest. Same headers, session handling and errors as apiRequest.
- */
+// XHR because fetch can't report upload progress. otherwise behaves like apiRequest
 export function uploadWithProgress<T>(
   path: string,
   form: FormData,

@@ -1,8 +1,5 @@
-// fake service catalogue. off with VITE_USE_MOCK_API=false
-//
-// starts empty like a new owner; the "Dev only" button on Services fills in the design's four.
-// saved in localStorage so Home's setup checklist sees them after a refresh. overlaps are worked
-// out from the mock bookings: making Braids longer than 180 min runs into the 1pm booking
+// starts empty, fillWithSamples adds four. kept in localStorage so Home sees them after reload.
+// Braids over 180 min overlaps the 1pm booking
 
 import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
@@ -42,7 +39,6 @@ export const mockServiceControls = {
   clear: () => write([]),
 };
 
-/** for Home's setup checklist */
 export const mockServiceCount = () => read().length;
 
 function ownerOnly() {
@@ -57,7 +53,7 @@ async function saved(service: Service) {
 const allBookings = (): HomeBooking[] => Object.values(MOCK_STAFF_BOOKINGS).flat();
 
 function bookingsOf(service: Service) {
-  // today's and later, so the result doesn't depend on the time of day
+  // from midnight, so results don't depend on the time of day
   const startOfToday = new Date().setHours(0, 0, 0, 0);
   return allBookings().filter((booking) => booking.service === service.name && Date.parse(booking.startsAt) >= startOfToday);
 }

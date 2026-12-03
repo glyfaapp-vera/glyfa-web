@@ -46,8 +46,7 @@ const BACK: Partial<Record<TeamStep, TeamStep | 'more'>> = {
 
 type Load = { status: 'loading' } | { status: 'failed' } | { status: 'forbidden' } | { status: 'ready'; team: Team };
 
-// M-45 owner side: team list, add a staff member, who can see what, permission changes and the
-// staff preview. staff get "Not available to staff" on every address here, including direct links
+// staff get the owner-only notice on every team URL
 export function TeamFlow() {
   const navigate = useNavigate();
   const { step, goTo } = useFlowStep('/app/team', SLUGS);
@@ -183,7 +182,6 @@ function TeamList({ team, onAdd, onPermissions }: { team: Team; onAdd: () => voi
       <ul className="flex flex-col gap-2.5">
         {owner && (
           <li>
-            {/* design: the owner row is cyan, staff rows cream */}
             <ListRow title={copy.you(owner.name)} description={copy.ownerLine} className="border-[#22d3ee]/60 bg-[#00f0ff] lg:bg-[#67e8f9]" />
           </li>
         )}
@@ -220,7 +218,7 @@ function AddStaff({ team, onCancel, onInvited }: { team: Team; onCancel: () => v
 
   const digits = phone.replace(/\D/g, '');
   const complete = digits.length === 11 || (digits.startsWith('234') && digits.length === 13);
-  // design: the field turns red once a short number has been typed and left
+  // only flag a short number after blur
   const incomplete = touched && digits.length > 0 && !complete;
   const shownError = phoneError ?? (incomplete ? copy.errors.phoneIncomplete : null);
 
@@ -275,7 +273,6 @@ function AddStaff({ team, onCancel, onInvited }: { team: Team; onCancel: () => v
         </Callout>
       )}
       <StepActions>
-        {/* design: Send stays disabled until the number is a full 11 digits */}
         <Button type="submit" fullWidth loading={sending} disabled={!name.trim() || !complete}>
           {copy.submit}
         </Button>
@@ -348,7 +345,7 @@ function WhoSeesWhat({ previewName, onPreview, onChanges }: { previewName?: stri
                 checked={Boolean(showPhones)}
                 disabled={showPhones === null || saving}
                 label={copy.rows.phones.title}
-                // design: turning numbers on needs a confirmation, turning them off doesn't
+                // only turning numbers on needs confirming
                 onChange={(on) => (on ? setConfirming(true) : void save(false))}
               />
             }

@@ -1,6 +1,4 @@
-// sign up, sign in and sessions against the staging API (Swagger: /api/v1/docs).
-// recovery further down is still our proposal, the backend hasn't built it; it stays on the mock
-// until 'recovery' is live in backendLive.ts. screens only see AuthApi
+// recovery below isn't on the backend yet, it stays on the mock until it ships
 
 import { detectDevice, type DeviceType } from '@/lib/device';
 import { getDeviceId } from '@/lib/deviceId';
@@ -25,7 +23,7 @@ import { apiRequest, HttpError, NetworkError } from '../http';
 import { PasskeyNoMatchError } from '../securityTypes';
 import { toTradeFields } from './trades';
 
-// wire formats (ISO date strings), inside the { success, message, data } envelope http.ts unwraps
+// wire formats, dates are ISO strings
 
 interface CodeSentResponse {
   phoneNumber?: string;
@@ -63,10 +61,10 @@ interface ApiSession {
   isCurrent: boolean;
 }
 
-/** any failure becomes an AuthApiError. also used by the other API clients */
+/** maps any failure to AuthApiError. used by the other real clients too */
 export async function call<T>(
   request: () => Promise<T>,
-  /** per-endpoint meaning of a status, e.g. 503 on "send code" means the SMS didn't go */
+  /** per-endpoint overrides, like 503 -> 'send-failed' */
   byStatus: Partial<Record<number, AuthErrorCode>> = {},
 ): Promise<T> {
   try {
@@ -78,7 +76,7 @@ export async function call<T>(
     }
     if (error instanceof HttpError) {
       const mapped =
-        // the backend sends error names ("Conflict"), not codes, so this goes by HTTP status
+        // backend sends error names, not codes, so go by status
         byStatus[error.status] ??
         (error.status === 401
           ? 'unauthorized'
@@ -100,21 +98,18 @@ const toSent = (response: CodeSentResponse | null): SendOtpResult => ({
     Date.parse(response?.resendAvailableAt ?? '') || Date.now() + OTP_RESEND_COOLDOWN_SECONDS * 1000,
 });
 
-/** what the backend records about this browser. same deviceId on every sign-in */
+/** deviceId stays the same across sign-ins */
 function thisDevice() {
   const device = detectDevice();
   return { deviceId: getDeviceId(), platform: 'web' as const, model: device.name, osVersion: device.os };
 }
 
-/** the name customers see, falling back to the first name */
+/** customName, else first name */
 function displayNameOf(user: ApiUser): string {
   return user.customName?.trim() || user.fullName.trim().split(/\s+/)[0] || user.fullName;
 }
 
-/**
- * wrong code: 400 with attemptsLeft. expired or no code waiting: 400/404 without it.
- * five wrong: 429 with lockedUntil. anything else is a real error
- */
+// wrong: 400 + attemptsLeft. expired or none pending: 400/404. locked: 429 + lockedUntil
 async function checkCode<T>(request: () => Promise<T>): Promise<VerifyOtpResult<T>> {
   try {
     return { status: 'verified', value: await request() };
@@ -206,7 +201,7 @@ export const realAuthApi: AuthApi = {
       const displayName = displayNameOf(response.user);
       return {
         session: { token: response.accessToken, sessionId: response.sessionId, user: { displayName } },
-        // TODO(backend): the previous sign-in (time and device) isn't returned yet
+        // TODO(backend): previous sign-in isn't returned yet
         summary: { displayName },
       };
     }),
@@ -233,7 +228,7 @@ export const realAuthApi: AuthApi = {
       };
     }),
 
-  // TODO(backend): no sign-out endpoint yet, so end this session by id (asked Daniel to confirm)
+  // TODO(backend): no sign-out endpoint yet, so delete this session by id
   signOut: () =>
     call(async () => {
       const sessionId = readStoredSession()?.sessionId;
@@ -253,7 +248,7 @@ export const realAuthApi: AuthApi = {
       await apiRequest<unknown>('/auth/sessions/others', { method: 'DELETE' });
     }),
 
-  // recovery: our proposal, not on the backend yet (see the README, "Account recovery")
+  // TODO(backend): recovery paths are proposed, see README
 
   resendOtpByChannel: (phone, channel) =>
     call(async () =>

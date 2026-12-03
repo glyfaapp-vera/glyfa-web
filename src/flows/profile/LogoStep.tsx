@@ -24,12 +24,11 @@ type LogoState =
       previewUrl: string;
       /** 0 to 100 while uploading, null otherwise */
       progress: number | null;
-      /** reached 100, showing "Uploaded" for a moment before moving on */
+      /** at 100, holding "Uploaded" briefly */
       done: boolean;
       uploadFailed: boolean;
     };
 
-/** how long "Uploaded" stays up before the next screen */
 const UPLOADED_PAUSE_MS = 700;
 
 interface LogoStepProps {
@@ -129,7 +128,7 @@ export function LogoStep({ businessName, onSave }: LogoStepProps) {
           uploadingLabel={copy.uploading(formatFileSize(state.file.size))}
           progress={state.progress}
           done={state.done}
-          // a damaged file never loads, don't leave the shimmer running
+          // a broken file never loads, so stop the shimmer
           onUnreadable={() => setState({ stage: 'pick', problem: 'wrong-type' })}
         />
 
@@ -203,7 +202,7 @@ export function LogoStep({ businessName, onSave }: LogoStepProps) {
             </>
           )}
         </Button>
-        {/* phones only: most laptops would need webcam access for this */}
+        {/* phones only, laptops would need webcam access */}
         {!problem && (
           <Button variant="outline" fullWidth className="lg:hidden" onClick={() => cameraInputRef.current?.click()}>
             {copy.takePhoto}
@@ -227,11 +226,7 @@ interface LogoPreviewProps {
   onUnreadable: () => void;
 }
 
-/**
- * Shimmer until the photo has loaded, then fade it in. A big photo can take a moment
- * to decode on a low-end phone, and the box would otherwise sit empty.
- * Keyed by src in the parent, so picking another photo starts from the shimmer again.
- */
+// keyed by src, so a new photo restarts the shimmer
 function LogoPreview({ businessName, src, fileLabel, uploadingLabel, progress, done, onUnreadable }: LogoPreviewProps) {
   const [loaded, setLoaded] = useState(false);
   const fade = cn('transition-opacity duration-300 motion-reduce:transition-none', loaded ? 'opacity-100' : 'opacity-0');

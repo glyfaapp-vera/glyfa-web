@@ -1,4 +1,4 @@
-// screens import from here. real backend once 'availability' is live in backendLive.ts and VITE_USE_MOCK_API=false
+// mock until 'availability' is live in backendLive.ts
 
 import type { AvailabilityApi } from './availabilityTypes';
 import { isLive } from './backendLive';

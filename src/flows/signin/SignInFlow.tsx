@@ -16,7 +16,6 @@ import { DevicesStep } from './DevicesStep';
 import { SignedInStep } from './SignedInStep';
 import { SignInPhoneStep } from './SignInPhoneStep';
 
-/** first screen is /signin itself */
 const SLUGS: Record<SignInStep, string> = {
   phone: '',
   otp: 'code',
@@ -33,7 +32,7 @@ export function SignInFlow() {
 
   if (step === null) return <NotFoundPage />;
 
-  // signed in: skip phone/code. summary is also set right after verifying, which hands over to "Welcome back"
+  // summary is also set right after verifying, which moves on to Welcome back
   if (session && step === 'phone') return <Navigate to="/app" replace />;
   if (session && step === 'otp') {
     return <Navigate to={draft.summary ? pathFor('signed-in') : '/app'} replace />;
@@ -49,7 +48,6 @@ export function SignInFlow() {
     goTo('signed-in', { replace: true });
   }
 
-  // no progress bar in sign in, just "‹ Back"
   const back: Record<SignInStep, (() => void) | undefined> = {
     phone: () => navigate('/signup/welcome'),
     otp: () => goTo('phone'),

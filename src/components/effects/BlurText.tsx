@@ -9,7 +9,7 @@ interface BlurTextProps {
   delay?: number;
 }
 
-// Per-word blur-in, CSS only. Words stay plain text so screen readers and copy-paste are unaffected
+// per-word blur-in in CSS. words stay plain text for screen readers and copy-paste
 export function BlurText({ text, stagger = 120, delay = 80 }: BlurTextProps) {
   const words = text.split(' ');
   return (

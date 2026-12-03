@@ -1,7 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 
-// Canvas confetti. Fires nothing under reduced motion, so always pair it with a
-// visible success message
+// fires nothing under reduced motion, always pair it with a visible success message
 
 export interface FireOptions {
   /** page px, bottom-centre by default */

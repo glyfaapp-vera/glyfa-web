@@ -1,4 +1,4 @@
-// screens import from here. real backend once 'bookings' is live in backendLive.ts and VITE_USE_MOCK_API=false
+// mock until 'bookings' is live in backendLive.ts
 
 import { isLive } from './backendLive';
 import type { BookingApi } from './bookingTypes';

@@ -1,4 +1,4 @@
-// screens import from here. real backend once 'home' is live in backendLive.ts and VITE_USE_MOCK_API=false
+// mock until 'home' is live in backendLive.ts
 
 import { isLive } from './backendLive';
 import type { HomeApi } from './homeTypes';

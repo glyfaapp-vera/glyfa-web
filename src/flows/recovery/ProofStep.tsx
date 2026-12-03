@@ -22,7 +22,6 @@ interface ProofStepProps {
   onSubmit: (values: ProofValues) => Promise<void>;
 }
 
-/** M-03.4 Add your proof */
 export function ProofStep({ onSubmit }: ProofStepProps) {
   const { photos, pick, inputProps } = useProofPicker();
   const [customerPhone, setCustomerPhone] = useState<string | null>(null);

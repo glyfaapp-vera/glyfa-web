@@ -47,13 +47,11 @@ export interface PendingChange {
 export interface SavedChange {
   change: AvailabilityChange;
   rebookAsked: string[];
-  /** bookings left in place outside the new time */
+  /** bookings kept outside the new hours */
   kept: number;
 }
 
-// M-16 working hours and days off. the owner sets hours for everyone; staff change only their
-// own breaks and days off. a change that hits existing bookings shows the clash before anything
-// is saved, and the server refuses whatever the person isn't allowed to change
+// staff only edit their own breaks and days off, the server enforces it too
 export function HoursFlow() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -106,8 +104,7 @@ export function HoursFlow() {
     };
   }, [who]);
 
-  // a clash or saved result belongs to one visit: forget it once the person is back on hours.
-  // going Back from the clash keeps it, so the edit screen reopens with the same change
+  // reset once we're back on the hub. Back from the clash keeps the change
   useEffect(() => {
     if (step === 'hub') {
       setPending(null);
@@ -121,7 +118,6 @@ export function HoursFlow() {
   if (step === 'clash' && !pending) return <Navigate to={pathFor('hub')} replace />;
   if (step === 'saved' && !saved) return <Navigate to={pathFor('hub')} replace />;
 
-  /** check first; a clash goes to the clash screen, otherwise it's saved straight away */
   async function submit(change: AvailabilityChange) {
     if (!who) return;
     const clashes = await availabilityApi.checkChange(who, change);
@@ -169,7 +165,7 @@ export function HoursFlow() {
     content = showSkeleton ? <ListRowsSkeleton rows={4} /> : null;
   } else {
     const shared = { person, availability, staff };
-    // reopened from the clash: keep what was being changed
+    // reopened from the clash, keep the pending change
     const change = pending?.change;
     const editStep = (target: 'weekly' | 'breaks' | 'daysOff') => {
       switch (target) {
@@ -200,7 +196,6 @@ export function HoursFlow() {
         content = editStep(step);
         break;
       case 'clash': {
-        // desktop: the clash pops up over the screen the change came from (design)
         const origin = pending!.change.kind === 'days-off' ? 'daysOff' : pending!.change.kind;
         content = (
           <>
@@ -220,8 +215,7 @@ export function HoursFlow() {
   }
 
   return (
-    // phones: steps without the tab bar fill the screen so their actions sit at the bottom (design).
-    // the hub keeps the tab bar, so its button just follows the content
+    // the hub keeps the tab bar, so only the other steps fill the screen
     <div key={step} className={`animate-step flex flex-col ${step === 'hub' ? '' : 'max-lg:min-h-[calc(100dvh-7rem)]'}`}>
       {content}
     </div>

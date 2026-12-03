@@ -16,7 +16,7 @@ interface SignedInStepProps {
   onSeeDevices: () => void;
 }
 
-/** Shown after every sign-in, so the owner can spot a sign-in they did not make. */
+// shown after every sign-in so the owner can spot one they didn't make
 export function SignedInStep({ summary, onOpenBusiness, onSeeDevices }: SignedInStepProps) {
   const thisDevice = detectDevice();
   const description =

@@ -22,8 +22,6 @@ type Load =
   | { status: 'failed' }
   | { status: 'ready'; people: TeamPerson[]; availability: Record<string, Availability> };
 
-// M-16 Calendar: bookings by day. the owner sees everyone, staff see only their own.
-// hours, breaks and days off open from here
 export function CalendarPage() {
   const navigate = useNavigate();
   const { business } = useAppData();
@@ -52,7 +50,7 @@ export function CalendarPage() {
   }, [fetchPeople]);
 
   const people = load.status === 'ready' ? load.people : [];
-  // staff only ever see themselves; the owner starts on Everyone
+  // staff only ever see themselves
   const requested = params.get('who');
   const who: string | null = staff ? (people[0]?.id ?? null) : requested && people.some((person) => person.id === requested) ? requested : null;
   const days = weekFrom(weekStart);
@@ -74,7 +72,7 @@ export function CalendarPage() {
   const availability = load.status === 'ready' ? load.availability : {};
   const shown = useMemo(() => (who ? people.filter((person) => person.id === who) : people), [people, who]);
   const owner = people.find((person) => person.role === 'owner') ?? people[0];
-  // the "This week" panel shows one person's hours; Everyone shows the owner's, like the design
+  // Everyone falls back to the owner's hours
   const panelPerson = who ? availability[who] : owner ? availability[owner.id] : undefined;
 
   const working = (key: string) => shown.some((person) => availability[person.id] && workingWindow(availability[person.id]!, key));
@@ -120,7 +118,6 @@ export function CalendarPage() {
       ) : (
         <>
           {!staff && people.length > 1 && (
-            // phones: one scrolling row of chips, like the design
             <div className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
               <ChipGroup
                 label={copy.whose}
@@ -197,7 +194,6 @@ function Responsive({ mobile, desktop }: { mobile: string; desktop: string }) {
   );
 }
 
-/** "Tue 17 Nov · 9:00 – 18:00", "Tue 17 Nov · Ngozi is off", "Sun 22 Nov · Closed" */
 function dayLine(key: string, people: TeamPerson[], availability: Record<string, Availability>, single: boolean): string {
   const day = formatDay(key);
   const windows = people.map((person) => availability[person.id] && workingWindow(availability[person.id]!, key)).filter(Boolean) as { start: number; end: number }[];
@@ -241,7 +237,6 @@ interface DayTimelineProps {
   onOpen: (bookingId: string) => void;
 }
 
-/** hour lines for the working day, with bookings and breaks where they start */
 function DayTimeline({ dateKey: key, bookings, people, availability, showStaff, onOpen }: DayTimelineProps) {
   if (bookings === null) return <div className="mt-4"><ListRowsSkeleton rows={3} /></div>;
 
@@ -251,7 +246,7 @@ function DayTimeline({ dateKey: key, bookings, people, availability, showStaff, 
     return <p className="font-body mt-5 rounded-[12px] bg-[#f9fafb] px-4 py-6 text-center text-[14px] text-[#5b6475] lg:text-[13px]">{copy.noBookings}</p>;
   }
 
-  // breaks everyone shown shares (one person: all of theirs)
+  // only breaks shared by everyone shown
   const breakLists = people.filter((person) => availability[person.id] && workingWindow(availability[person.id]!, key)).map((person) => breaksOn(availability[person.id]!, key));
   const shared = (breakLists[0] ?? []).filter((item) => breakLists.every((list) => list.some((other) => other.start === item.start && other.end === item.end)));
 

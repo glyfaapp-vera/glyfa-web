@@ -1,4 +1,3 @@
-// Sign-up draft (sessionStorage) and step guard, kept out of the screens for testing
 
 import type { OtpChannel, SignUpFormData, SignUpStep } from '@/types/auth';
 
@@ -6,10 +5,10 @@ export const DRAFT_KEY = 'glyfa.signup';
 
 export interface SignUpDraft {
   form: SignUpFormData;
-  /** raw input, so the field shows it unchanged on Back */
+  /** raw input so Back shows it unchanged */
   phoneInput: string;
   otpSession: { channel: OtpChannel; resendAt: number } | null;
-  /** proof the phone was confirmed; single use, for creating the account */
+  /** single use, needed to create the account */
   verificationToken: string | null;
 }
 
@@ -20,7 +19,7 @@ export const EMPTY_DRAFT: SignUpDraft = {
   verificationToken: null,
 };
 
-/** Furthest usable step if `step` is missing data, else null. Completed steps redirect forward. */
+/** redirect target if `step` is missing data, else null. finished steps redirect forward */
 export function missingRequirement(step: SignUpStep, draft: SignUpDraft, signedIn: boolean): SignUpStep | null {
   switch (step) {
     case 'otp':

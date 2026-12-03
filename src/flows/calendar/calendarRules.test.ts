@@ -19,7 +19,7 @@ const weekly = Object.fromEntries(
 ) as WeeklyHours;
 
 describe('hours summaries', () => {
-  it('reads like the design', () => {
+  it('summarises hours and breaks', () => {
     expect(summarizeWeekly(weekly)).toBe('Mon–Fri 9:00–18:00 · Sat 10:00–16:00');
     expect(summarizeBreaks([{ id: 'k', label: 'Lunch', start: '13:00', end: '13:30', days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'] }], weekly)).toBe(
       'Lunch 13:00–13:30 on working days',
@@ -45,7 +45,7 @@ describe('hours summaries', () => {
 });
 
 describe('dates and times', () => {
-  it('formats day ranges like the design', () => {
+  it('formats day ranges', () => {
     expect(formatDaysOffRange('2026-11-20', '2026-11-22')).toBe('Fri 20 to Sun 22 Nov · 3 days');
     expect(formatDaySpan('2026-11-30', '2026-12-02')).toBe('Mon 30 Nov to Wed 2 Dec');
     expect(formatDaysOffRange('2026-11-20', '2026-11-20')).toBe('Fri 20 Nov · 1 day');
@@ -59,7 +59,7 @@ describe('dates and times', () => {
     expect(formatShortTime(new Date(2026, 10, 17, 12, 0).toISOString())).toBe('12pm');
   });
 
-  it('splits customer times at the midday break, like the design', () => {
+  it('splits customer times at the midday break', () => {
     expect(groupTimes(['09:00', '12:00', '12:30', '13:30', '17:00'], ['13:00'])).toEqual({
       morning: ['09:00', '12:00', '12:30'],
       afternoon: ['13:30', '17:00'],
