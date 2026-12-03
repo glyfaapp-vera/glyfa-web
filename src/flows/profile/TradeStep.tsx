@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
+import { Skeleton, SkeletonBox } from '@/components/ui/Skeleton';
 import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
-import { businessCopy, PROFILE_TRADES } from '@/data/businessCopy';
+import { businessCopy } from '@/data/businessCopy';
 import { cn } from '@/lib/cn';
 import { StepActions, stepRootClass } from '../shared/StepActions';
+import { matchTrade, useTrades } from '../shared/useTrades';
 
 const copy = businessCopy.trade;
 const OTHER = 'other';
@@ -17,18 +19,26 @@ interface TradeStepProps {
   onCancel: () => void;
 }
 
-/** a trade that isn't one of the chips (e.g. from sign-up's longer list) opens as Other */
-function initialSelection(value: string | null) {
+/** a trade that isn't one of the chips (typed under Other) opens as Other */
+function initialSelection(names: readonly string[], value: string | null) {
   if (!value) return { selected: null, other: '' };
-  const chip = PROFILE_TRADES.find((trade) => trade.toLowerCase() === value.toLowerCase());
+  const chip = matchTrade(names, value);
   return chip ? { selected: chip, other: '' } : { selected: OTHER, other: value };
 }
 
 export function TradeStep({ initialValue, onSave, onCancel }: TradeStepProps) {
-  const initial = initialSelection(initialValue);
-  const [selected, setSelected] = useState<string | null>(initial.selected);
-  const [other, setOther] = useState(initial.other);
+  const trades = useTrades();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [other, setOther] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  // the chips come from the backend, so the saved trade is matched once they arrive
+  useEffect(() => {
+    if (!trades.names) return;
+    const initial = initialSelection(trades.names, initialValue);
+    setSelected(initial.selected);
+    setOther(initial.other);
+  }, [trades.names, initialValue]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +58,9 @@ export function TradeStep({ initialValue, onSave, onCancel }: TradeStepProps) {
     onSave(selected);
   }
 
-  const options = [...PROFILE_TRADES.map((trade) => ({ value: trade, label: trade })), { value: OTHER, label: copy.other }];
+  const options = trades.names
+    ? [...trades.names.map((trade) => ({ value: trade, label: trade })), { value: OTHER, label: copy.other }]
+    : [];
 
   return (
     <form noValidate onSubmit={handleSubmit} className={stepRootClass}>
@@ -58,6 +70,23 @@ export function TradeStep({ initialValue, onSave, onCancel }: TradeStepProps) {
         <legend className="font-head mb-2.5 block text-[15px] font-semibold text-[#0b0f19] lg:text-[13px]">
           {copy.label}
         </legend>
+        {!trades.names && !trades.failed && (
+          <Skeleton label={copy.loading}>
+            <div className="flex flex-wrap gap-2">
+              {[96, 132, 84, 150, 110, 120].map((width) => (
+                <SkeletonBox key={width} className="h-9 rounded-full" style={{ width }} />
+              ))}
+            </div>
+          </Skeleton>
+        )}
+        {trades.failed && (
+          <Callout tone="error" live>
+            {copy.loadFailed}{' '}
+            <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void trades.retry()}>
+              {businessCopy.overview.retry}
+            </button>
+          </Callout>
+        )}
         <div className="flex flex-wrap gap-2">
           {options.map((option) => {
             const isSelected = selected === option.value;
@@ -108,7 +137,7 @@ export function TradeStep({ initialValue, onSave, onCancel }: TradeStepProps) {
       )}
 
       <StepActions>
-        <Button type="submit" fullWidth>
+        <Button type="submit" fullWidth disabled={!trades.names}>
           {copy.submit}
         </Button>
         <TextLink onClick={onCancel} className="mt-1">

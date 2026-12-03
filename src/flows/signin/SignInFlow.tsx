@@ -5,7 +5,7 @@ import { heroCopy, signInCopy } from '@/data/authCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { formatPhoneForDisplay } from '@/lib/phone';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { authApi } from '@/services/authApi';
+import { authApi, type SignedIn } from '@/services/authApi';
 import { useSession } from '@/session/SessionProvider';
 import type { SignInStep } from '@/types/auth';
 import { prepareRecovery } from '../recovery/startRecovery';
@@ -42,8 +42,7 @@ export function SignInFlow() {
   const fallback = missingRequirement(step, draft, Boolean(session));
   if (fallback) return <Navigate to={pathFor(fallback)} replace />;
 
-  async function handleVerified(verificationToken: string) {
-    const { session: newSession, summary } = await authApi.completeSignIn(verificationToken);
+  function handleSignedIn({ session: newSession, summary }: SignedIn) {
     setDraft((previous) => ({ ...previous, otpSession: null, summary }));
     startSession(newSession);
     // replace so Back from "Welcome back" skips the used code
@@ -88,13 +87,13 @@ export function SignInFlow() {
         return (
           <OtpStep
             key={otpSession.resendAt}
-            e164={draft.e164}
             phoneDisplay={formatPhoneForDisplay(draft.e164)}
             initialChannel={otpSession.channel}
             initialResendAt={otpSession.resendAt}
             submitLabel={signInCopy.otpSubmit}
             onResend={() => authApi.sendSignInOtp(draft.e164)}
-            onVerified={handleVerified}
+            verify={(code) => authApi.signInWithCode(draft.e164, code)}
+            onVerified={handleSignedIn}
             onChangeNumber={() => goTo('phone')}
             onCantGetCode={() => startRecovery('cant-get-code')}
             onLostNumber={() => startRecovery('overview')}

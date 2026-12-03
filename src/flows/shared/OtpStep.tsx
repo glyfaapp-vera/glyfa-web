@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { otpCopy as copy, toastCopy } from '@/data/authCopy';
 import { useCountdown } from '@/hooks/useCountdown';
 import { formatCountdown } from '@/lib/phone';
-import { authApi, OTP_LENGTH, type SendOtpResult } from '@/services/authApi';
+import { OTP_LENGTH, WHATSAPP_CODES, type SendOtpResult, type VerifyOtpResult } from '@/services/authApi';
 import type { OtpChannel } from '@/types/auth';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
@@ -18,8 +18,7 @@ type OtpStatus =
   | { kind: 'locked'; lockedUntil: number }
   | { kind: 'expired' };
 
-export interface OtpStepProps {
-  e164: string;
+export interface OtpStepProps<T> {
   phoneDisplay: string;
   initialChannel: OtpChannel;
   initialResendAt: number;
@@ -27,8 +26,10 @@ export interface OtpStepProps {
   submitLabel?: string;
   /** sign up and sign in resend through different endpoints */
   onResend: () => Promise<SendOtpResult>;
-  /** token proving the number, needed by the next API call */
-  onVerified: (verificationToken: string) => void | Promise<void>;
+  /** checks the code. sign up, sign in and recovery each verify through their own endpoint */
+  verify: (code: string) => Promise<VerifyOtpResult<T>>;
+  /** what a correct code gave back: a verification token, or the new session on sign in */
+  onVerified: (value: T) => void | Promise<void>;
   /** "Change my number" on the expired state; omit to hide */
   onChangeNumber?: () => void;
   /** recovery links ("Can't get the code?", "I lost access..."); omit to hide */
@@ -39,19 +40,19 @@ export interface OtpStepProps {
 }
 
 /** Enter the code: WhatsApp, SMS, wrong, locked and expired states */
-export function OtpStep({
-  e164,
+export function OtpStep<T>({
   phoneDisplay,
   initialChannel,
   initialResendAt,
   submitLabel = copy.submit,
   onResend,
+  verify,
   onVerified,
   onChangeNumber,
   onCantGetCode,
   onLostNumber,
   idleNotice,
-}: OtpStepProps) {
+}: OtpStepProps<T>) {
   const toast = useToast();
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OtpStatus>({ kind: 'idle' });
@@ -76,10 +77,10 @@ export function OtpStep({
     setIsChecking(true);
     setRequestError(null);
     try {
-      const result = await authApi.verifyOtp(e164, code);
+      const result = await verify(code);
       if (result.status === 'verified') {
         // keep loading while the next step is prepared; failures show below
-        await onVerified(result.verificationToken);
+        await onVerified(result.value);
         return;
       }
       setStatus(
@@ -141,6 +142,10 @@ export function OtpStep({
         </Callout>
       ) : isWrong ? null : idleNotice ? (
         <div className="mb-5">{idleNotice}</div>
+      ) : channel === 'sms' && !WHATSAPP_CODES ? (
+        <Callout tone="info" title={copy.sentText.title} live className="mb-5">
+          {copy.sentText.body}
+        </Callout>
       ) : channel === 'sms' ? (
         <Callout tone="notice" title={copy.sentSms.title} live className="mb-5">
           {copy.sentSms.body}

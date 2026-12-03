@@ -198,7 +198,6 @@ export function RecoveryFlow() {
         return (
           <OtpStep
             key={otpSession.resendAt}
-            e164={draft.newPhone}
             phoneDisplay={newPhoneDisplay}
             initialChannel={otpSession.channel}
             initialResendAt={otpSession.resendAt}
@@ -209,6 +208,7 @@ export function RecoveryFlow() {
               </Callout>
             }
             onResend={() => authApi.sendRecoveryConfirmOtp(caseReference, draft.newPhone)}
+            verify={(code) => authApi.verifyRecoveryCode(draft.newPhone, code)}
             onVerified={async (verificationToken) => {
               const { session, result } = await authApi.completeRecovery(caseReference, verificationToken);
               update({ result, otpSession: null });

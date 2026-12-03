@@ -28,8 +28,17 @@ npm run build   # output in dist/
 
 | Variable | What it does |
 | --- | --- |
-| `VITE_API_URL` | Backend base URL, no trailing slash |
-| `VITE_USE_MOCK_API` | `true` (default) uses the mock, `false` calls `VITE_API_URL` |
+| `VITE_API_URL` | Backend base URL including `/api/v1`, no trailing slash |
+| `VITE_USE_MOCK_API` | `true` (default) uses the mock everywhere. `false` uses the real backend for the parts that are live |
+
+To run against staging, put this in `.env.local` (ask the backend team for the URL; don't commit it) and use `npm run dev` (port 5173, which staging's CORS allows):
+
+```sh
+VITE_API_URL=<staging API URL>/api/v1
+VITE_USE_MOCK_API=false
+```
+
+Only the parts marked live in [src/services/backendLive.ts](src/services/backendLive.ts) call the backend: sign up, sign in, sessions and the business profile. Everything else (recovery, Home, passkeys, team, payout, services, bookings) stays on its mock until the backend ships it. Staging sends real SMS codes, so use a number you have.
 
 ## Testing with the mock
 
@@ -48,44 +57,40 @@ Recovery: put `fail` in a proof photo's filename to make the upload fail. The re
 
 ## For the backend
 
-All API calls go through one interface, `AuthApi` in [src/services/authTypes.ts](src/services/authTypes.ts). There are two versions of it. One is the mock. The other is [src/services/real/authReal.ts](src/services/real/authReal.ts) which makes the actual HTTP calls. Screens never call `fetch` directly, so when the real API differs from what's below, only `authReal.ts` should need to change.
+All API calls go through one interface per feature (`AuthApi` in [src/services/authTypes.ts](src/services/authTypes.ts), `BusinessApi`, and so on). Each has a mock and a real version in [src/services/real/](src/services/real/). Screens never call `fetch` directly, so when the backend changes, only the `*Real.ts` file should need to.
 
-The paths and payloads below are what I've assumed. Change whatever doesn't fit and I'll update the client.
+Every path below is relative to `VITE_API_URL` (`…/api/v1`). Responses come wrapped as `{ success, message, data }` and [http.ts](src/services/http.ts) hands the screens only `data`. Errors come as `{ statusCode, error, message, data? }`. There are no error codes, so the clients map by HTTP status.
 
-**Codes**
+**Sign up, sign in and sessions (live on staging)**
 
-| Method | Path | Body | Returns |
-| --- | --- | --- | --- |
-| POST | `/auth/signup/otp` | `{ phone }` | `{ channel, resendAvailableAt }` |
-| POST | `/auth/signin/otp` | `{ phone }` | `{ channel, resendAvailableAt }` |
-| POST | `/auth/otp/resend` | `{ phone, channel }` | `{ channel, resendAvailableAt }` |
-| POST | `/auth/otp/verify` | `{ phone, code }` | see below |
+The backend is the source of truth here: see the Swagger at `/api/v1/docs`. Client code is in [authReal.ts](src/services/real/authReal.ts).
 
-`channel` is `"whatsapp"` or `"sms"`, whichever the code actually went out on. Verify returns one of:
+| Method | Path | Used for |
+| --- | --- | --- |
+| POST | `/auth/signup/phone/check` | sign up: stop early if the number already has an account |
+| POST | `/auth/signup/phone/initiate` | sign up: send the code (and resend) |
+| POST | `/auth/signup/phone/verify` | sign up: check the code, get a `verificationToken` |
+| POST | `/auth/signup/register` | create the account and business, get the access token |
+| POST | `/auth/signin/phone/initiate` | sign in: send the code (and resend) |
+| POST | `/auth/signin/phone/verify` | sign in: check the code and sign straight in |
+| GET | `/auth/sessions` | "Where you are signed in" |
+| DELETE | `/auth/sessions/:id` | sign out one device, and this one on "Sign out" |
+| DELETE | `/auth/sessions/others` | sign out everywhere else |
+| GET | `/services` | the trade list for "What do you do?" (sign up and the profile) |
 
-```
-{ status: "verified", verificationToken }
-{ status: "wrong", attemptsRemaining }
-{ status: "locked", lockedUntil }
-{ status: "expired" }
-```
+How the screens' states map:
+- A wrong code is a 400 with `data.attemptsLeft`.
+- A 400 without it, a 404 (no code waiting) or a 409 (code already used) shows as expired.
+- A 429 with `lockedUntil` shows as locked.
+- A 503 when sending means the SMS didn't go out.
 
-**Accounts and sessions**
+`device` is `{ deviceId, platform: "web", model, osVersion }`. `deviceId` is a random UUID kept in the browser ([deviceId.ts](src/lib/deviceId.ts)). Codes only go by SMS for now, so the code screen doesn't mention WhatsApp when the real API is on.
 
-| Method | Path | Body | Returns |
-| --- | --- | --- | --- |
-| POST | `/auth/signup` | `{ phone, fullName, displayName, businessName, trade, location, verificationToken, device }` | `{ token, user: { displayName } }` |
-| POST | `/auth/signin` | `{ verificationToken, device }` | `{ session, summary }` |
-| POST | `/auth/signout` | | 204 |
-| GET | `/auth/sessions` | | `DeviceSession[]` |
-| DELETE | `/auth/sessions/:id` | | 204 |
-| DELETE | `/auth/sessions/others` | | 204 |
+Trades: screens use the trade's name. [trades.ts](src/services/real/trades.ts) sends the matching id, or the "Others" id plus `alternateTrade` for anything typed under "Other".
 
-`device` is `{ type, os, browser, name }` worked out from the browser, used for the "where you're signed in" list. Please read the User-Agent on your side too rather than trusting it.
+**Recovery (not on the backend yet, our proposal)**
 
-**Recovery**
-
-None of these need a session, since the user can't sign in yet.
+None of these need a session, since the user can't sign in yet. These stay on the mock until `recovery` is live in `backendLive.ts`.
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
@@ -104,18 +109,25 @@ Because these are open, `reference` needs to be long and random (not `REC-0001`)
 
 Exact shapes for everything are in [authTypes.ts](src/services/authTypes.ts) and [types/auth.ts](src/types/auth.ts). Phone numbers are E.164 (`+2348012345678`), dates are ISO 8601 strings.
 
-**Business profile (M-02)**
+**Business profile (M-02, live on staging)**
 
-All need a session. Client code is in [src/services/real/businessReal.ts](src/services/real/businessReal.ts) and shapes are in [src/services/businessTypes.ts](src/services/businessTypes.ts).
+All need a session. Client code is in [businessReal.ts](src/services/real/businessReal.ts), and the screens' shapes are in [businessTypes.ts](src/services/businessTypes.ts).
 
-| Method | Path | Body | Returns |
-| --- | --- | --- | --- |
-| GET | `/business/profile` | | `{ profile, viewer: { role, displayName }, ownerName, bookingPageUrl }` |
-| PUT | `/business/profile` | the whole `profile` | `{ profile, savedAt, savedBy: { name, role } }` |
-| POST | `/business/logo` | multipart `file` (PNG or JPG, max 5 MB) | `{ fileId, url }` |
-| GET | `/business/profile/history` | | change entries, newest first: `{ id, summary, actorName, actorRole, at }[]` |
+| Method | Path | Used for |
+| --- | --- | --- |
+| GET | `/business/profile` | the profile screen and the Home header |
+| PATCH | `/business/profile` | name and trade, on "Save and publish" |
+| PATCH | `/business/location` | area (`city`) and landmark, on "Save and publish" |
+| PUT | `/business/opening-hours` | all seven days, on "Save and publish" |
+| PUT | `/business/logo` | multipart `logo` (PNG or JPG here, max 5 MB), stored as soon as it's uploaded |
 
-`profile` fields are `null` until set. Opening hours are per weekday (`mon` to `sun`) as `{ open, opens, closes }` with 24-hour `"HH:MM"` times. The PUT must refuse staff (403) and record one history entry per changed field with who made it and when.
+Opening times go as `1970-01-01THH:MM:00.000Z` and are read back the same way, so 09:00 stays 09:00.
+
+Not on the backend yet, so handled in the client for now:
+- **Change history:** shows empty.
+- **Roles:** whoever is signed in is the owner.
+- **"Use my initials" for the logo:** lasts until the page reloads.
+- **Public booking page link:** hidden.
 
 **Team and roles (M-45)**
 
@@ -158,6 +170,8 @@ The bank list in [src/data/banks.ts](src/data/banks.ts) is a placeholder; the pa
 
 **Services (M-10)**
 
+Path clash: staging already uses `GET /services` for the trade list. The catalogue needs a different path (or the trades move to `/trades`) before this goes live.
+
 Owner only: staff get 403. Money is whole naira. Client code is in [src/services/real/serviceReal.ts](src/services/real/serviceReal.ts) and shapes are in [serviceTypes.ts](src/services/serviceTypes.ts).
 
 | Method | Path | Body | Returns |
@@ -177,11 +191,17 @@ A service can't be saved without a name, a time and a price. Editing never chang
 
 ### Still to agree
 
-- [ ] Error body. I'm expecting `{ error: { code, message, details? } }` and mapping `PHONE_ALREADY_REGISTERED`, `PHONE_NOT_FOUND`, `OTP_DELIVERY_FAILED`. Anything else shows a generic "something went wrong on our side". Staging currently returns the NestJS default (`{ statusCode, message, error }`) with no code field. Either add a `code` or tell me what to map from.
-- [ ] Bearer token in localStorage or an httpOnly cookie? Cookie is safer; either works on this side.
-- [ ] Base path. Is everything under `/api/v1`?
-- [ ] OTP resend cooldown. Using 60s; the design shows 0:45. (PM)
-- [ ] Trades list for "What do you do?" and the locations list (states only or LGAs too?). Both are hardcoded placeholders. Should they come from an endpoint?
+- [ ] Opening hours: are the `1970-01-01T09:00Z` times UTC or Lagos time? Read and written as-is for now.
+- [ ] Sign out this session: is `DELETE /auth/sessions/:ownId` right, or will there be a sign-out endpoint?
+- [ ] The 200 response of `/auth/signup/phone/initiate` isn't documented. We check the number first, then read `resendAvailableAt`.
+- [ ] The previous sign-in (time and device) for the "Signed in" screen isn't returned yet.
+- [ ] Trade list has no hair or beauty trades, while the service catalogue examples are salon services (product).
+- [ ] `/services` clash between the trade list and the service catalogue (see Services).
+- [ ] Business names must be unique (409). Intended?
+- [ ] WhatsApp codes: the design sends by WhatsApp first; staging sends SMS only (product).
+- [ ] Bearer token in localStorage (staging issues a 30-day token) or an httpOnly cookie? Cookie is safer.
+- [ ] OTP resend cooldown. Staging sends `resendAvailableAt`; the design shows 0:45. (PM)
+- [ ] Locations list for sign up (states only or LGAs too?). Still a hardcoded list of states.
 - [ ] Contact support. The button exists in recovery but there's no screen or address for it yet.
 - [ ] Role and business in the sign-up and sign-in responses. The app needs them to know which screens to show (GB0-112). Currently sign-up returns only `{ token, user: { displayName } }`.
 - [ ] Idempotency key. Which header (`Idempotency-Key`?) do creates like bookings and payments send so retries don't duplicate (GB0-96)?
@@ -208,5 +228,7 @@ src/
 All the text shown on screen (titles, labels, error messages) is in [src/data/authCopy.ts](src/data/authCopy.ts) instead of being written inside each component. That makes it easy to edit wording or translate later.
 
 ## Deploying
+
+Before the first deploy, the backend must add the web app's domain to its CORS allowlist (Daniel has said he'll do this once we have the domain). Until then every API call from the live site is blocked by the browser. Staging currently allows `http://localhost:5173` only.
 
 It's a single-page app, so every path needs to serve `index.html`. [public/_redirects](public/_redirects) handles that on Netlify and Cloudflare Pages. Elsewhere you'll need the equivalent rewrite.

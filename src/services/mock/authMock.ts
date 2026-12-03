@@ -22,6 +22,7 @@ import {
   type RecoveryDecision,
   type RecoveryStatus,
   type SendOtpResult,
+  type VerifyOtpResult,
 } from '../authTypes';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -35,6 +36,7 @@ const sent = (channel: SendOtpResult['channel']): SendOtpResult => ({
 
 const fakeSession = (displayName: string): AuthSession => ({
   token: `mock_${Math.random().toString(36).slice(2, 12)}`,
+  sessionId: 's1',
   user: { displayName },
 });
 
@@ -56,6 +58,34 @@ let sessions: DeviceSession[] = [
   { id: 's3', deviceName: 'iPad', deviceType: 'tablet', location: 'Abuja', lastActiveAt: hoursAgo(24 * 4), isCurrent: false },
   { id: 's4', deviceName: 'Chrome on Windows', deviceType: 'computer', location: 'Lagos', lastActiveAt: hoursAgo(24 * 6), isCurrent: false },
 ];
+
+/** 'ok' for a correct code, otherwise the screen state to show */
+function checkCode(phone: string, code: string): 'ok' | Exclude<VerifyOtpResult, { status: 'verified' }> {
+  let state = attempts.get(phone);
+  if (!state) {
+    state = { wrongTries: 0, lockedUntil: null };
+    attempts.set(phone, state);
+  }
+
+  if (state.lockedUntil !== null) {
+    if (Date.now() < state.lockedUntil) return { status: 'locked', lockedUntil: state.lockedUntil };
+    state.lockedUntil = null;
+    state.wrongTries = 0;
+  }
+
+  if (code === '0000') return { status: 'expired' };
+  if (code === '1234') {
+    attempts.delete(phone);
+    return 'ok';
+  }
+
+  state.wrongTries += 1;
+  if (state.wrongTries >= OTP_MAX_ATTEMPTS) {
+    state.lockedUntil = Date.now() + OTP_LOCK_MINUTES * 60 * 1000;
+    return { status: 'locked', lockedUntil: state.lockedUntil };
+  }
+  return { status: 'wrong', attemptsRemaining: OTP_MAX_ATTEMPTS - state.wrongTries };
+}
 
 let nextRecoveryOutcome: RecoveryStatus['status'] = 'in-review';
 
@@ -89,48 +119,37 @@ export const mockAuthApi: AuthApi = {
     return sent(channel);
   },
 
-  async verifyOtp(phone, code) {
+  async verifySignUpCode(phone, code) {
     await wait(400);
-    let state = attempts.get(phone);
-    if (!state) {
-      state = { wrongTries: 0, lockedUntil: null };
-      attempts.set(phone, state);
-    }
+    const result = checkCode(phone, code);
+    return result === 'ok' ? { status: 'verified', value: `verify_${phone}` } : result;
+  },
 
-    if (state.lockedUntil !== null) {
-      if (Date.now() < state.lockedUntil) return { status: 'locked', lockedUntil: state.lockedUntil };
-      state.lockedUntil = null;
-      state.wrongTries = 0;
-    }
+  async signInWithCode(phone, code) {
+    await wait(500);
+    const result = checkCode(phone, code);
+    if (result !== 'ok') return result;
+    return {
+      status: 'verified',
+      value: {
+        session: fakeSession('Ngozi'),
+        summary: {
+          displayName: 'Ngozi',
+          previousSignIn: { at: hoursAgo(24 * 8 + 7), deviceName: 'Tecno Spark 10' },
+        },
+      },
+    };
+  },
 
-    if (code === '0000') return { status: 'expired' };
-    if (code === '1234') {
-      attempts.delete(phone);
-      return { status: 'verified', verificationToken: `verify_${phone}` };
-    }
-
-    state.wrongTries += 1;
-    if (state.wrongTries >= OTP_MAX_ATTEMPTS) {
-      state.lockedUntil = Date.now() + OTP_LOCK_MINUTES * 60 * 1000;
-      return { status: 'locked', lockedUntil: state.lockedUntil };
-    }
-    return { status: 'wrong', attemptsRemaining: OTP_MAX_ATTEMPTS - state.wrongTries };
+  async verifyRecoveryCode(phone, code) {
+    await wait(400);
+    const result = checkCode(phone, code);
+    return result === 'ok' ? { status: 'verified', value: `verify_${phone}` } : result;
   },
 
   async createAccount(form) {
     await wait(600);
     return fakeSession(form.displayName);
-  },
-
-  async completeSignIn() {
-    await wait(300);
-    return {
-      session: fakeSession('Ngozi'),
-      summary: {
-        displayName: 'Ngozi',
-        previousSignIn: { at: hoursAgo(24 * 8 + 7), deviceName: 'Tecno Spark 10' },
-      },
-    };
   },
 
   async signOut() {

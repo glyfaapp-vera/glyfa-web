@@ -19,9 +19,12 @@ interface SignedInStepProps {
 /** Shown after every sign-in, so the owner can spot a sign-in they did not make. */
 export function SignedInStep({ summary, onOpenBusiness, onSeeDevices }: SignedInStepProps) {
   const thisDevice = detectDevice();
-  const description = summary.previousSignIn
-    ? copy.lastSignIn(formatDateTime(summary.previousSignIn.at), summary.previousSignIn.deviceName)
-    : copy.firstSignIn;
+  const description =
+    summary.previousSignIn === undefined
+      ? copy.noRecord
+      : summary.previousSignIn
+        ? copy.lastSignIn(formatDateTime(summary.previousSignIn.at), summary.previousSignIn.deviceName)
+        : copy.firstSignIn;
 
   return (
     <div>

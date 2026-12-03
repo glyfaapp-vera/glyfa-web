@@ -5,7 +5,7 @@ import { Callout } from '@/components/ui/Callout';
 import { TextField } from '@/components/ui/TextField';
 import { signUpCopy } from '@/data/authCopy';
 import { checkNigerianPhone } from '@/lib/phone';
-import { authApi, AuthApiError, type SendOtpResult } from '@/services/authApi';
+import { authApi, AuthApiError, WHATSAPP_CODES, type SendOtpResult } from '@/services/authApi';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
 const copy = signUpCopy.phone;
@@ -43,7 +43,7 @@ export function PhoneStep({ initialValue, onCodeSent, onSignInInstead }: PhoneSt
       if (error instanceof AuthApiError && error.code === 'already-registered') {
         setIsRegistered(true);
       } else if (error instanceof AuthApiError && error.code === 'send-failed') {
-        setSendError(copy.errors.sendFailed);
+        setSendError(WHATSAPP_CODES ? copy.errors.sendFailed : copy.errors.sendFailedTextOnly);
       } else {
         setSendError(requestErrorMessage(error));
       }
@@ -110,7 +110,7 @@ export function PhoneStep({ initialValue, onCodeSent, onSignInInstead }: PhoneSt
           >
             {copy.submit}
           </Button>
-          {!fieldError && <AuthFootnote>{copy.footnote}</AuthFootnote>}
+          {!fieldError && <AuthFootnote>{WHATSAPP_CODES ? copy.footnote : copy.footnoteTextOnly}</AuthFootnote>}
         </>
       )}
     </form>

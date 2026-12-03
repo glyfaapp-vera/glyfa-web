@@ -12,13 +12,16 @@ class FakeXhr {
   timeout = 0;
   withCredentials = false;
   headers: Record<string, string> = {};
+  method = '';
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
   ontimeout: (() => void) | null = null;
   constructor() {
     FakeXhr.last = this;
   }
-  open() {}
+  open(method: string) {
+    this.method = method;
+  }
   setRequestHeader(name: string, value: string) {
     this.headers[name] = value;
   }
@@ -57,6 +60,17 @@ describe('uploadWithProgress', () => {
 
     await expect(request).rejects.toMatchObject({ status: 413, code: 'FILE_TOO_LARGE' });
     await expect(request).rejects.toBeInstanceOf(HttpError);
+  });
+
+  it('can PUT, and returns only `data` from the envelope', async () => {
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    const request = uploadWithProgress('/business/logo', new FormData(), { method: 'PUT' });
+    const xhr = FakeXhr.last;
+    expect(xhr.method).toBe('PUT');
+    xhr.status = 200;
+    xhr.responseText = '{"success":true,"message":"ok","data":{"business":{"logo":"https://x/logo.webp"}}}';
+    xhr.onload?.();
+    await expect(request).resolves.toEqual({ business: { logo: 'https://x/logo.webp' } });
   });
 
   it('turns a dropped connection and a timeout into NetworkErrors', async () => {

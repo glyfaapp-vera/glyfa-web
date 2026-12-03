@@ -66,34 +66,41 @@ describe('sending codes (test numbers)', () => {
 
 describe('verifying codes', () => {
   it('1234 is correct and returns a verification token', async () => {
-    expect(await run(mockAuthApi.verifyOtp('+2348020000001', '1234'))).toEqual({
+    expect(await run(mockAuthApi.verifySignUpCode('+2348020000001', '1234'))).toEqual({
       status: 'verified',
-      verificationToken: 'verify_+2348020000001',
+      value: 'verify_+2348020000001',
     });
   });
 
+  it('a correct sign-in code signs straight in', async () => {
+    const result = await run(mockAuthApi.signInWithCode('+2348020000006', '1234'));
+    expect(result.status).toBe('verified');
+    if (result.status === 'verified') expect(result.value.session.token).toMatch(/^mock_/);
+    expect(await run(mockAuthApi.signInWithCode('+2348020000007', '0000'))).toEqual({ status: 'expired' });
+  });
+
   it('0000 is expired', async () => {
-    expect(await run(mockAuthApi.verifyOtp('+2348020000002', '0000'))).toEqual({ status: 'expired' });
+    expect(await run(mockAuthApi.verifySignUpCode('+2348020000002', '0000'))).toEqual({ status: 'expired' });
   });
 
   it('counts down the tries left, then locks for 15 minutes after 5 wrong codes', async () => {
     const phone = '+2348020000003';
     for (const left of [4, 3, 2, 1]) {
-      expect(await run(mockAuthApi.verifyOtp(phone, '9999'))).toEqual({ status: 'wrong', attemptsRemaining: left });
+      expect(await run(mockAuthApi.verifySignUpCode(phone, '9999'))).toEqual({ status: 'wrong', attemptsRemaining: left });
     }
-    const locked = await run(mockAuthApi.verifyOtp(phone, '9999'));
+    const locked = await run(mockAuthApi.verifySignUpCode(phone, '9999'));
     expect(locked.status).toBe('locked');
 
     // right code still refused while locked
-    expect((await run(mockAuthApi.verifyOtp(phone, '1234'))).status).toBe('locked');
+    expect((await run(mockAuthApi.verifySignUpCode(phone, '1234'))).status).toBe('locked');
 
     vi.advanceTimersByTime(OTP_LOCK_MINUTES * 60 * 1000);
-    expect((await run(mockAuthApi.verifyOtp(phone, '1234'))).status).toBe('verified');
+    expect((await run(mockAuthApi.verifySignUpCode(phone, '1234'))).status).toBe('verified');
   });
 
   it('keeps tries separate for each number', async () => {
-    await run(mockAuthApi.verifyOtp('+2348020000004', '9999'));
-    expect(await run(mockAuthApi.verifyOtp('+2348020000005', '9999'))).toEqual({
+    await run(mockAuthApi.verifySignUpCode('+2348020000004', '9999'));
+    expect(await run(mockAuthApi.verifySignUpCode('+2348020000005', '9999'))).toEqual({
       status: 'wrong',
       attemptsRemaining: 4,
     });
