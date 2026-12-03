@@ -1,5 +1,14 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
+import { Link, useNavigate } from 'react-router';
 import { cn } from '@/lib/cn';
 import { GOO_SUPPORTED } from '@/lib/goo';
 
@@ -33,6 +42,13 @@ interface Rect {
  * yellow droplet flows out of the pill to sit behind the item's icon and drains back when you
  * leave; the goo filter makes the two read as one liquid. Labels and icons sit in a sharp layer
  * above the filter.
+ *
+ * Phone bar (horizontal): press and slide along the bar and the pill lifts into a slightly bigger,
+ * glowing bubble that follows the finger, stretching behind it the faster it moves and springing
+ * back when it slows. The icon under the bubble swells like it's under a drop of water. Lifting
+ * the finger opens that item; sliding well off the bar and letting go cancels. A tap still works
+ * as a normal link. All of it is transforms and positions, no SVG filter, so it's the same on
+ * iPhone and iPad (WebKit) as on Android.
  */
 
 /** front edge: quick and smooth */
@@ -44,6 +60,43 @@ const CROSS = '300ms cubic-bezier(0.25, 0.8, 0.3, 1)';
 
 /** hover droplet diameter, px */
 const DROP = 30;
+
+/** finger movement before a press becomes a drag, px */
+const DRAG_SLOP = 6;
+/** bubble width while dragging, px; a little wider than an icon tab */
+const BUBBLE_WIDTH = 50;
+/** how far the bubble pokes out above and below the bar while dragging, px */
+const BUBBLE_LIFT = 3;
+/** most the bubble stretches behind a fast finger, px */
+const MAX_STRETCH = 30;
+/** release this far above or below the bar to cancel, px */
+const CANCEL_DISTANCE = 56;
+/** bubble follows the finger with a small liquid overshoot */
+const FOLLOW = '150ms cubic-bezier(0.2, 0.9, 0.25, 1.2)';
+
+interface DragTrack {
+  pointerId: number;
+  startX: number;
+  lastX: number;
+  lastTime: number;
+  /** px per ms, smoothed */
+  velocity: number;
+  active: boolean;
+  key: string | null;
+  /** item positions at the start; the layout doesn't change mid-drag */
+  slots: { key: string; x: number; width: number }[];
+  box: { left: number; top: number; height: number };
+}
+
+interface DragView {
+  /** finger position within the list */
+  x: number;
+  /** item under the finger, null when it's far enough off the bar to cancel */
+  key: string | null;
+  stretch: number;
+  /** 1 moving right, -1 moving left */
+  direction: 1 | -1;
+}
 export function GooeyNav({ items, activeKey, orientation, label, className }: GooeyNavProps) {
   const filterId = `goo-nav-${useId().replace(/:/g, '')}`;
   const listRef = useRef<HTMLUListElement>(null);
@@ -57,6 +110,13 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
   // no slide on the first measurement, only between items
   const [animate, setAnimate] = useState(false);
   const horizontal = orientation === 'horizontal';
+  const navigate = useNavigate();
+  const dragRef = useRef<DragTrack | null>(null);
+  const [drag, setDrag] = useState<DragView | null>(null);
+  const settleTimer = useRef<number | undefined>(undefined);
+  const releaseTimer = useRef<number | undefined>(undefined);
+  /** set on a drag release so the link under the finger doesn't also get the click */
+  const swallowClick = useRef(false);
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -81,6 +141,21 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
     observer.observe(list);
     return () => observer.disconnect();
   }, [activeKey, items, horizontal]);
+
+  // released on another item: the bubble holds its place until the new item is active, then the
+  // pill stretches from there to it (one layout pass, so it never jumps back to the old item)
+  useLayoutEffect(() => {
+    setDrag(null);
+    window.clearTimeout(releaseTimer.current);
+  }, [activeKey]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(settleTimer.current);
+      window.clearTimeout(releaseTimer.current);
+    },
+    [],
+  );
 
   useLayoutEffect(() => {
     if (!rect || animate) return;
@@ -109,25 +184,150 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hoverKey, activeKey, rect]);
 
+  function bubbleRect(view: DragView, listWidth: number, listHeight: number): Rect {
+    const lead = view.x + (view.direction * BUBBLE_WIDTH) / 2;
+    const trail = view.x - (view.direction * BUBBLE_WIDTH) / 2 - view.direction * view.stretch;
+    const left = Math.max(-BUBBLE_LIFT, Math.min(lead, trail));
+    const right = Math.min(listWidth + BUBBLE_LIFT, Math.max(lead, trail));
+    return { x: left, y: -BUBBLE_LIFT, width: right - left, height: listHeight + BUBBLE_LIFT * 2 };
+  }
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLUListElement>) {
+    const list = listRef.current;
+    if (!horizontal || !list || event.button > 0 || !event.isPrimary) return;
+    const box = list.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      lastX: event.clientX,
+      lastTime: event.timeStamp,
+      velocity: 0,
+      active: false,
+      key: null,
+      slots: items.flatMap((item) => {
+        const element = itemRefs.current.get(item.key);
+        if (!element) return [];
+        const slot = rectWithin(element, list);
+        return [{ key: item.key, x: slot.x, width: slot.width }];
+      }),
+      box: { left: box.left, top: box.top, height: box.height },
+    };
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLUListElement>) {
+    const track = dragRef.current;
+    const list = listRef.current;
+    if (!track || !list || event.pointerId !== track.pointerId) return;
+    if (!track.active) {
+      if (Math.abs(event.clientX - track.startX) < DRAG_SLOP) return;
+      track.active = true;
+      setHoverKey(null);
+      list.setPointerCapture(event.pointerId);
+    }
+
+    const elapsed = Math.max(1, event.timeStamp - track.lastTime);
+    const instant = (event.clientX - track.lastX) / elapsed;
+    track.velocity = track.velocity * 0.6 + instant * 0.4;
+    track.lastX = event.clientX;
+    track.lastTime = event.timeStamp;
+
+    const x = event.clientX - track.box.left;
+    const offBar =
+      event.clientY < track.box.top - CANCEL_DISTANCE ||
+      event.clientY > track.box.top + track.box.height + CANCEL_DISTANCE;
+    const key = offBar ? null : slotAt(track.slots, x);
+    if (key && key !== track.key) navigator.vibrate?.(8);
+    track.key = key;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setDrag({
+      x,
+      key,
+      stretch: reduceMotion ? 0 : Math.min(MAX_STRETCH, Math.abs(track.velocity) * 24),
+      direction: track.velocity >= 0 ? 1 : -1,
+    });
+    // finger paused: let the stretch spring back
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => setDrag((view) => (view ? { ...view, stretch: 0 } : view)), 70);
+  }
+
+  function handlePointerEnd(event: ReactPointerEvent<HTMLUListElement>, cancelled: boolean) {
+    const track = dragRef.current;
+    if (!track || event.pointerId !== track.pointerId) return;
+    dragRef.current = null;
+    window.clearTimeout(settleTimer.current);
+    if (!track.active) return; // a tap: the link handles it
+
+    swallowClick.current = true;
+    window.setTimeout(() => {
+      swallowClick.current = false;
+    }, 0);
+
+    const target = cancelled ? null : items.find((item) => item.key === track.key);
+    if (!target || target.key === activeKey) {
+      setDrag(null);
+      return;
+    }
+    // remember where the bubble let go, so the pill stretches from here to the new item
+    setPill((previous) =>
+      previous && drag
+        ? { ...previous, rect: bubbleRect({ ...drag, stretch: 0 }, previous.listWidth, previous.listHeight) }
+        : previous,
+    );
+    navigate(target.to);
+    // if the route doesn't change after all, don't leave the bubble hanging
+    releaseTimer.current = window.setTimeout(() => setDrag(null), 800);
+  }
+
   // positioned by all four edges, so each edge can move at its own speed
-  const pillStyle: CSSProperties = pill
+  const dragRect = drag && pill ? bubbleRect(drag, pill.listWidth, pill.listHeight) : null;
+  const pillStyle: CSSProperties = dragRect && pill
+    ? {
+        left: dragRect.x,
+        top: dragRect.y,
+        right: pill.listWidth - (dragRect.x + dragRect.width),
+        bottom: pill.listHeight - (dragRect.y + dragRect.height),
+        transition: `left ${FOLLOW}, right ${FOLLOW}, top ${CROSS}, bottom ${CROSS}, box-shadow ${CROSS}`,
+        boxShadow: '0 6px 18px rgba(196, 214, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7)',
+      }
+    : pill
     ? {
         left: pill.rect.x,
         top: pill.rect.y,
         right: pill.listWidth - (pill.rect.x + pill.rect.width),
         bottom: pill.listHeight - (pill.rect.y + pill.rect.height),
-        transition: animate ? pillTransition(horizontal, pill.forward) : 'none',
+        transition: animate ? `${pillTransition(horizontal, pill.forward)}, box-shadow ${CROSS}` : 'none',
       }
     : { opacity: 0 };
-  const dropletStyle = hoverRect
+  // hidden while dragging, or it would show as a dot on the item the bubble left
+  const dropletStyle = hoverRect && !drag
     ? { left: hoverRect.x, top: hoverRect.y, width: hoverRect.width, height: hoverRect.height }
     : { opacity: 0 };
+  /** the icon that swells under the bubble */
+  const lensKey = drag?.key ?? null;
 
   return (
     <nav aria-label={label} className={className}>
       <ul
         ref={listRef}
-        onPointerLeave={() => setHoverKey(null)} className={cn('relative flex', horizontal ? 'items-center justify-between gap-1' : 'flex-col gap-1')}>
+        onPointerLeave={() => setHoverKey(null)}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(event) => handlePointerEnd(event, false)}
+        onPointerCancel={(event) => handlePointerEnd(event, true)}
+        onClickCapture={(event) => {
+          if (!swallowClick.current) return;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+        className={cn(
+          'relative flex',
+          horizontal
+            ? // the bar owns horizontal touch: no scroll, no text selection, no iOS link preview on long press
+              'touch-none items-center justify-between gap-1 select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]'
+            : 'flex-col gap-1',
+        )}
+      >
         {/* goo layer: decorative, under the items */}
         <li aria-hidden="true" className="pointer-events-none absolute inset-0 list-none">
           <svg className="absolute h-0 w-0">
@@ -166,6 +366,8 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
                   else itemRefs.current.delete(item.key);
                 }}
                 to={item.to}
+                // a mouse drag along the bar would otherwise start the browser's own link drag
+                draggable={false}
                 // mouse only: touch taps would leave the droplet stuck on the tapped item
                 onPointerEnter={(event) => {
                   if (event.pointerType === 'mouse') setHoverKey(item.key);
@@ -184,7 +386,14 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
                   active ? 'font-semibold text-[#0b0f19]' : 'hover:text-[#0b0f19]',
                 )}
               >
-                {item.icon}
+                <span
+                  className={cn(
+                    'inline-flex transition-transform duration-200 ease-[cubic-bezier(0.3,1.5,0.5,1)] motion-reduce:transition-none',
+                    lensKey === item.key && 'scale-[1.22] motion-reduce:scale-100',
+                  )}
+                >
+                  {item.icon}
+                </span>
                 {(!horizontal || active) && <span className={cn(horizontal && 'animate-step')}>{item.label}</span>}
               </Link>
             </li>
@@ -193,6 +402,21 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
       </ul>
     </nav>
   );
+}
+
+/** the item under x, or the nearest one when x is in a gap or past the ends */
+function slotAt(slots: { key: string; x: number; width: number }[], x: number): string | null {
+  let nearest: string | null = null;
+  let best = Infinity;
+  for (const slot of slots) {
+    if (x >= slot.x && x <= slot.x + slot.width) return slot.key;
+    const distance = Math.min(Math.abs(x - slot.x), Math.abs(x - (slot.x + slot.width)));
+    if (distance < best) {
+      best = distance;
+      nearest = slot.key;
+    }
+  }
+  return nearest;
 }
 
 function pillTransition(horizontal: boolean, forward: boolean): string {
