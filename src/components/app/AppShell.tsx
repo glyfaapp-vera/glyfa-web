@@ -139,7 +139,7 @@ export function AppShell() {
       {/* phones: floating pill bar */}
       {business && (
         <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 lg:hidden">
-          <div className="w-full max-w-[380px] rounded-full border border-[#eef1f5] bg-white/95 p-1.5 shadow-[0_8px_24px_rgba(16,24,40,0.12)] backdrop-blur-md">
+          <div className="w-full max-w-[380px] rounded-full border border-[#eef1f5] bg-white p-1.5 shadow-[0_8px_24px_rgba(16,24,40,0.12)]">
             <GooeyNav items={nav} activeKey={activeKey} orientation="horizontal" label={navCopy.label} />
           </div>
         </div>
