@@ -86,6 +86,8 @@ export function AppShell() {
   const role = business?.viewer.role ?? 'owner';
   const nav = role === 'staff' ? STAFF_NAV : OWNER_NAV;
   const activeKey = activeKeyFor(pathname);
+  // editing screens deeper in Calendar hide the tab bar so their actions sit at the bottom (M-16 design)
+  const hideTabBar = /^\/app\/calendar\/hours\/[^/]+/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (
@@ -101,7 +103,7 @@ export function AppShell() {
           </div>
         </aside>
 
-        <main className="min-w-0 px-4 pt-4 pb-32 lg:max-w-[960px] lg:px-0 lg:pt-0 lg:pb-6">
+        <main className={`min-w-0 px-4 pt-4 lg:max-w-[960px] lg:px-0 lg:pt-0 lg:pb-6 ${hideTabBar ? 'pb-6' : 'pb-32'}`}>
           {load.status === 'ready' && (
             <Outlet context={{ business: load.business, home: load.home, reload: fetchData } satisfies AppData} />
           )}
@@ -137,7 +139,7 @@ export function AppShell() {
       </div>
 
       {/* phones: floating pill bar */}
-      {business && (
+      {business && !hideTabBar && (
         <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 lg:hidden">
           <div className="w-full max-w-[380px] rounded-full border border-[#eef1f5] bg-white p-1.5 shadow-[0_8px_24px_rgba(16,24,40,0.12)]">
             <GooeyNav items={nav} activeKey={activeKey} orientation="horizontal" label={navCopy.label} />

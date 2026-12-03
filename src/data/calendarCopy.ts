@@ -1,0 +1,198 @@
+// Calendar, working hours and days off copy (M-16), from the Figma designs
+
+import type { DayOffReason } from '@/services/availabilityTypes';
+
+export const REASONS: readonly DayOffReason[] = ['leave', 'sick', 'training', 'other'];
+
+export const calendarCopy = {
+  calendar: {
+    title: 'Calendar',
+    description: 'The customer confirms each booking, never you.',
+    descriptionDesktop: 'Your visits. The customer confirms each booking, never you.',
+    everyone: 'Everyone',
+    whose: 'Whose bookings',
+    earlier: 'Earlier',
+    later: 'Later',
+    earlierLabel: 'Show the week before',
+    laterLabel: 'Show the next week',
+    hours: 'Hours',
+    hoursAndDaysOff: 'Hours and days off',
+    /** "Tue 17 Nov · 9:00 – 18:00" */
+    dayLine: (day: string, hours: string) => `${day} · ${hours}`,
+    dayLineOpen: (day: string, hours: string) => `${day} · open ${hours}`,
+    closed: 'Closed',
+    dayOff: (who: string | null) => (who ? `${who} is off` : 'Day off'),
+    noBookings: 'No bookings on this day.',
+    breakRow: (label: string, range: string) => `${label} break · ${range}`,
+    breakNotOffered: 'not offered to customers',
+    /** "10am · Ada" */
+    bookingTitle: (time: string, customer: string) => `${time} · ${customer}`,
+    bookingWith: (service: string, staff: string) => `${service} with ${staff}`,
+    status: { confirmed: 'Confirmed', pending: 'Waiting', cancelled: 'Cancelled' },
+    hasBookings: 'Has bookings',
+    notWorking: 'Not working',
+    loadFailed: 'We could not load the calendar.',
+    retry: 'Try again',
+    thisWeek: 'This week',
+    weekHours: 'Hours',
+    weekBreak: 'Break',
+    weekDaysOff: 'Days off',
+    noDaysOffThisWeek: 'None this week',
+    neverOfferedTitle: 'Never offered',
+    neverOfferedShort: 'Customers only see times inside hours, outside breaks and days off.',
+  },
+
+  hub: {
+    title: 'Hours and days off',
+    description: 'Customers can only book inside these times.',
+    back: 'Calendar',
+    whose: 'Whose hours',
+    weekly: 'Weekly hours',
+    breaks: 'Breaks',
+    daysOff: 'Days off and leave',
+    neverOfferedTitle: 'Never offered',
+    neverOffered: 'Times outside these hours, breaks and days off are never shown to customers.',
+    preview: 'Preview as a customer',
+    loadFailed: 'We could not load these hours.',
+    retry: 'Try again',
+  },
+
+  staffHub: {
+    title: 'Your hours',
+    description: (owner: string) => `Weekly hours are set by ${owner}.`,
+    setByOwner: 'Set by the owner',
+    canChangeTitle: 'What you can change',
+    canChange: (owner: string) => `Your breaks and days off. ${owner} sees every change.`,
+    addDaysOff: 'Add days off',
+  },
+
+  summary: {
+    closedAllWeek: 'Closed all week',
+    noBreaks: 'No breaks',
+    onWorkingDays: 'on working days',
+    noDaysOff: 'None coming up',
+    andMore: (count: number) => `and ${count} more`,
+  },
+
+  weekly: {
+    title: 'Weekly hours',
+    description: (name: string) => `${name}'s hours. Tap a day to change it.`,
+    descriptionOwn: 'Your hours. Tap a day to change it.',
+    editDay: (day: string) => `Change ${day}`,
+    openToggle: (day: string) => `Working on ${day}`,
+    closed: 'Closed',
+    submit: 'Save hours',
+    saved: 'Hours saved',
+    breaksTitle: 'Breaks',
+  },
+
+  day: {
+    description: (name: string, day: string) => `${name}'s hours on ${day}s.`,
+    descriptionOwn: (day: string) => `Your hours on ${day}s.`,
+    starts: 'Starts',
+    ends: 'Ends',
+    breaks: 'Breaks',
+    noBreaks: 'No breaks on this day.',
+    addBreak: 'Add a break',
+    removeBreak: (label: string) => `Remove ${label} from this day`,
+    remove: 'Remove',
+    endsBeforeTitle: 'Ends before it starts',
+    endsBefore: (start: string) => `End time must be after ${start}. Nothing is saved yet.`,
+    save: (day: string) => `Save ${day}`,
+    cancel: 'Cancel',
+    close: 'Close',
+    back: 'Back',
+  },
+
+  breaks: {
+    title: 'Breaks',
+    description: 'Breaks sit inside a working day. Customers never see them as free times.',
+    empty: 'No breaks yet.',
+    add: 'Add a break',
+    remove: 'Remove',
+    removeLabel: (label: string) => `Remove ${label}`,
+    submit: 'Save breaks',
+    saved: 'Breaks saved',
+    /** "13:00 – 13:30 · Mon to Fri" */
+    detail: (range: string, days: string) => `${range} · ${days}`,
+  },
+
+  breakDialog: {
+    title: 'Add a break',
+    label: 'Name',
+    labelPlaceholder: 'Lunch',
+    defaultLabel: 'Break',
+    starts: 'Starts',
+    ends: 'Ends',
+    days: 'Which days',
+    endsBefore: 'The break must end after it starts.',
+    outsideHours: 'Keep the break inside working hours.',
+    noDays: 'Pick at least one day.',
+    save: 'Add break',
+    cancel: 'Cancel',
+  },
+
+  daysOff: {
+    title: 'Add days off',
+    description: (name: string) => `${name}. Customers cannot book these days.`,
+    descriptionOwn: 'Customers cannot book these days.',
+    pickFirst: 'Tap the first day off, then the last.',
+    pickLast: 'Now tap the last day, or check bookings for one day.',
+    /** "Fri 20 to Sun 22 Nov · 3 days" */
+    range: (span: string, days: number) => `${span} · ${days} ${days === 1 ? 'day' : 'days'}`,
+    why: 'Why',
+    reasons: { leave: 'Leave', sick: 'Sick', training: 'Training', other: 'Other' } satisfies Record<DayOffReason, string>,
+    reasonTitle: 'Reason stays inside the team',
+    reason: 'Customers just see no times on these days.',
+    check: 'Check bookings',
+    cancel: 'Cancel',
+    pickDay: (day: string) => `Pick ${day}`,
+    past: 'Past',
+  },
+
+  clash: {
+    title: (count: number) => `This clashes with ${count} ${count === 1 ? 'booking' : 'bookings'}`,
+    description: (span: string) => `${span}. Choose what happens to them.`,
+    descriptionHours: 'These bookings fall outside the new hours. Choose what happens to them.',
+    /** "Fri 20 Nov, 10am · Ada" */
+    row: (day: string, time: string, customer: string) => `${day}, ${time} · ${customer}`,
+    nothingSavedTitle: 'Nothing is saved yet',
+    nothingSaved: 'Your change applies only after you choose.',
+    rebook: 'Ask them to rebook',
+    keep: 'Keep these bookings',
+    cancel: 'Cancel the change',
+  },
+
+  saved: {
+    daysOffTitle: 'Days off saved',
+    daysOff: (span: string) => `Customers cannot book ${span}.`,
+    hoursTitle: 'Hours saved',
+    hours: 'Customers can only book inside the new hours.',
+    breaksTitle: 'Breaks saved',
+    breaks: 'Customers never see break times as free.',
+    rebookTitle: (count: number) => `${count} ${count === 1 ? 'customer' : 'customers'} asked to rebook`,
+    rebook: (names: string) => `${names} get a WhatsApp message with new times.`,
+    keptTitle: 'Bookings kept',
+    kept: 'Those bookings stay as they are. Customers were not messaged.',
+    back: 'Back to hours',
+    addMore: 'Add more days off',
+  },
+
+  preview: {
+    title: 'What customers see',
+    description: (name: string, day: string) => `${name}'s open times on ${day}.`,
+    descriptionDesktop: (name: string) => `${name}'s open times, exactly as the booking page shows them.`,
+    morning: 'Morning',
+    afternoon: 'Afternoon',
+    none: 'No open times on this day.',
+    hiddenTitle: 'Hidden on purpose',
+    hidden: 'Breaks, days off and booked times never appear here.',
+    back: 'Back to hours',
+    loadFailed: 'We could not load the open times.',
+  },
+
+  errors: {
+    saveFailed: 'We could not save this. Nothing was changed. Try again.',
+    checkFailed: 'We could not check bookings. Nothing was changed. Try again.',
+  },
+} as const;

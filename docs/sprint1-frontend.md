@@ -113,6 +113,9 @@ Built against the mock. Designs: "Service catalogue" (Desktop and Mobile).
 - Times outside working hours are never offered to customers.
 - Staff change only their own availability.
 - If a change clashes with existing bookings, show the clash **before** saving.
+- **Built (mock):** Calendar (bookings by day, Everyone or one person, week strip), Hours and days off, Weekly hours with the day editor, Breaks, Add days off, the clash screen, Days off saved, What customers see, and staff "Your hours".
+- **Not designed yet, built to match:** "Add a break", a Breaks screen (staff and phones need one), and the saved screen after a weekly hours clash. The desktop clash shows as a page, not a pop-up.
+- **Open:** removing a day off, half days, staff hours versus business opening hours, and the rebook message channel (see README, "Still to agree").
 
 ## Applies to every screen
 

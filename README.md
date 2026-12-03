@@ -183,6 +183,25 @@ Owner only: staff get 403. Money is whole naira. Client code is in [src/services
 
 A service can't be saved without a name, a time and a price. Editing never changes bookings already made: they keep the accepted price, duration, deposit and policy (X-06). Materials, commission and margin are owner only and must never be sent to customers.
 
+**Working hours and days off (M-16)**
+
+The owner sets weekly hours for everyone. Staff change only their own breaks and days off, so weekly hours from staff and anything for someone else get 403. Times are `"HH:MM"` in the business's time zone and dates are `"YYYY-MM-DD"`. Client code is in [src/services/real/availabilityReal.ts](src/services/real/availabilityReal.ts) and shapes are in [availabilityTypes.ts](src/services/availabilityTypes.ts).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/availability/people` | | `[{ id, name, role }]`: everyone for the owner, only themselves for staff |
+| GET | `/availability/:memberId` | | `{ memberId, weekly, breaks, daysOff }` |
+| GET | `/calendar/bookings?from&to&memberId` | | `[{ id, startsAt, endsAt, service, customerFirstName, status, staffId, staffName }]`; no `memberId` means everyone (owner only) |
+| POST | `/availability/:memberId/check` | the change (below) | `{ clashes: [booking] }`: upcoming bookings the change would leave outside working time. Saves nothing |
+| PUT | `/availability/:memberId/weekly` | `{ weekly, breaks, onClash }` | `{ availability, rebookAsked: [firstName] }` (owner only) |
+| PUT | `/availability/:memberId/breaks` | `{ breaks, onClash }` | same |
+| POST | `/availability/:memberId/days-off` | `{ from, to, reason, onClash }` | same |
+| GET | `/availability/:memberId/open-times?date` | | `{ times: ["09:00", …] }`, exactly what the booking page offers |
+
+A change is `{ kind: "weekly", weekly, breaks }`, `{ kind: "breaks", breaks }` or `{ kind: "days-off", from, to, reason }`. `reason` is `leave`, `sick`, `training` or `other` and is never sent to customers. `onClash` is `ask-to-rebook` (message those customers with new times) or `keep` (leave the bookings as they are).
+
+The server must never offer a time outside working hours, inside a break or on a day off, whatever the app sends (GB0-132). A booking already kept outside hours shouldn't be reported as a clash again.
+
 **Every request sends**
 
 - `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)
@@ -207,6 +226,9 @@ A service can't be saved without a name, a time and a price. Editing never chang
 - [ ] Idempotency key. Which header (`Idempotency-Key`?) do creates like bookings and payments send so retries don't duplicate (GB0-96)?
 - [ ] Error code for an invalid or outdated change, for example editing something that was already cancelled (GB0-95), so the app can show a message and reload.
 - [ ] Error code for "step-up check required" (GB0-116), so the app knows when to ask for a fresh code.
+- [ ] Working hours: must a staff member's hours sit inside the business opening hours? Not enforced in the app yet (product).
+- [ ] Days off: half days, removing a day off, and whether staff need the owner's approval ("where allowed" in the permissions matrix) (product, design).
+- [ ] "Ask them to rebook" sends WhatsApp in the design; staging sends SMS only. Which channel, and what does the message say? (product)
 
 ## Docs
 

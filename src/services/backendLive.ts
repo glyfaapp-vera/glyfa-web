@@ -18,6 +18,8 @@ export const BACKEND_LIVE = {
   payout: false,
   services: false,
   bookings: false,
+  /** working hours, breaks and days off (M-16) */
+  availability: false,
 } as const;
 
 export type BackendPart = keyof typeof BACKEND_LIVE;
