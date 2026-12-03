@@ -102,7 +102,7 @@ Built against the mock. Designs: "Service catalogue" (Desktop and Mobile).
 - **Deposit:** required (customer can't book without paying), optional (offered) or none (no payment step); as a percentage or a fixed amount.
 - **What it costs you** (owner only): materials, staff commission and buffer time, with "You keep" and the margin.
 - **Editing a price or time** never changes bookings already made. A longer time that runs into existing bookings shows "This overlaps …" and needs a choice: keep them as booked, review each, or cancel.
-- **Steppers** (price, deposit, materials, commission): + / − in ₦500 or 5% steps, tap the number to type an exact amount (decided 2 Dec). At a limit the button melts into the value.
+- **Steppers** (price, deposit, materials, commission): + / − in ₦500 or 5% steps, tap the number to type an exact amount (decided 2 Dec). At a limit the button melts into the value. Liquid glass finish (decided 3 Dec).
 - **Durations** 30 to 240 min on add and edit (decided 2 Dec).
 - **Staff** get "Not available to staff" until a staff view is designed (decided 2 Dec).
 - **Not designed yet:** Review each booking, and whether deposits need a payout account first.
