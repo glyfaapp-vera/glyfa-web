@@ -13,5 +13,7 @@ export default defineConfig({
     restoreMocks: true,
     unstubGlobals: true,
     unstubEnvs: true,
+    // a developer's .env.local (real API, mock off) mustn't change what the tests see
+    env: { VITE_API_URL: '', VITE_USE_MOCK_API: 'true' },
   },
 });

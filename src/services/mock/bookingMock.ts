@@ -4,6 +4,7 @@
 import { AuthApiError } from '../authTypes';
 import type { BookingApi, BookingDetail } from '../bookingTypes';
 import { mockBusinessControls } from './businessMock';
+import { MOCK_CALENDAR_BOOKINGS } from './availabilityMock';
 import { MOCK_SIGNED_IN_STAFF_ID, MOCK_STAFF_BOOKINGS, mockShowPhonesToStaff } from './teamMock';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -15,7 +16,11 @@ function find(id: string) {
     const booking = bookings.find((item) => item.id === id);
     if (booking) return { booking, memberId };
   }
-  return null;
+  // the calendar's other bookings (M-16)
+  const extra = MOCK_CALENDAR_BOOKINGS.find((item) => item.id === id);
+  if (!extra) return null;
+  const { id: bookingId, startsAt, service, customerFirstName, status } = extra;
+  return { booking: { id: bookingId, startsAt, service, customerFirstName, status }, memberId: extra.staffId };
 }
 
 export const mockBookingApi: BookingApi = {

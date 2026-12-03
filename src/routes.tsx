@@ -9,6 +9,8 @@ import { SignUpFlow } from '@/flows/signup/SignUpFlow';
 import { BusinessProfileFlow } from '@/flows/profile/BusinessProfileFlow';
 import { TeamFlow } from '@/flows/team/TeamFlow';
 import { PayoutFlow } from '@/flows/payout/PayoutFlow';
+import { CalendarPage } from '@/flows/calendar/CalendarPage';
+import { HoursFlow } from '@/flows/calendar/HoursFlow';
 import { ServiceFlow } from '@/flows/services/ServiceFlow';
 import { BookingPage } from '@/pages/app/staff/BookingPage';
 import { LockedPage } from '@/pages/app/staff/LockedPage';
@@ -47,6 +49,9 @@ function StartRedirect() {
  *                   more-proof, confirm, back-in, decision, not-approved
  *  /app             Home inside the app shell (header, sidebar, pill bar), signed in only
  *  /app/more        Your business
+ *  /app/calendar    bookings by day (M-16); owner sees everyone, staff their own
+ *  /app/calendar/hours/:step?  working hours and days off (M-16): (hours), weekly, breaks,
+ *                   days-off, clash, saved, preview. ?who=<memberId> picks whose
  *  /app/welcome     Account ready, after sign-up
  *  /app/team/:step? team (owner): (list), add, invited, permissions, changes, preview
  *  /app/payout/:step? payout account with step-up (M-59): (account), confirm, code, change,
@@ -66,7 +71,6 @@ function StartRedirect() {
 const PLACEHOLDERS: [string, string][] = [
   ['who-owes', navCopy.whoOwes],
   ['stock', navCopy.stock],
-  ['calendar', navCopy.calendar],
   ['record', navCopy.record],
   ['booking-link', 'Booking link'],
   ['customers', 'Customers and contacts'],
@@ -103,6 +107,8 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <HomePage /> },
               { path: 'more', element: <MorePage /> },
+              { path: 'calendar', element: <CalendarPage /> },
+              { path: 'calendar/hours/:step?', element: <HoursFlow /> },
               ...PLACEHOLDERS.map(([path, title]) => ({
                 path,
                 element: <ComingSoonPage key={path} title={title} ownerOnly={OWNER_ONLY_PLACEHOLDERS.has(path)} />,

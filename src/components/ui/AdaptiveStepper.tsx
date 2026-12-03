@@ -23,7 +23,8 @@ interface AdaptiveStepperProps {
 
 const SIZE = 36;
 const GAP = 6;
-const SURFACE = '#f2f4f7';
+/** the liquid that joins the shapes while they melt */
+const SURFACE = '#eef0f3';
 
 interface Box {
   x: number;
@@ -35,7 +36,8 @@ interface Box {
 /**
  * − value + on one light liquid surface. The number rolls up or down with each step. At the
  * minimum the − button melts into the value pill, and at the maximum the + does, so the stepper
- * keeps the same footprint. Based on beui's Adaptive Stepper, built on our own goo filter.
+ * keeps the same footprint. Based on beui's Adaptive Stepper, built on our own goo filter, with
+ * a liquid glass finish (stepper.css)
  */
 export function AdaptiveStepper({
   value,
@@ -114,8 +116,18 @@ export function AdaptiveStepper({
         {[minus, pill, plus].map((box, index) => (
           <span
             key={index}
-            className={cn('stepper-shape absolute rounded-full', index === 1 && hasError && 'outline-2 outline-[#d92d20]')}
+            className="stepper-shape absolute rounded-full"
             style={{ ...at(box), background: SURFACE }}
+          />
+        ))}
+      </div>
+      {/* glass finish on top of the liquid, outside the goo filter so the joins stay clean */}
+      <div aria-hidden="true" className="absolute inset-0">
+        {[minus, pill, plus].map((box, index) => (
+          <span
+            key={index}
+            className={cn('stepper-shape stepper-glass absolute rounded-full', index === 1 && hasError && 'outline-2 outline-[#d92d20]')}
+            style={{ ...at(box), opacity: box.w === 0 ? 0 : 1 }}
           />
         ))}
       </div>

@@ -102,7 +102,7 @@ Built against the mock. Designs: "Service catalogue" (Desktop and Mobile).
 - **Deposit:** required (customer can't book without paying), optional (offered) or none (no payment step); as a percentage or a fixed amount.
 - **What it costs you** (owner only): materials, staff commission and buffer time, with "You keep" and the margin.
 - **Editing a price or time** never changes bookings already made. A longer time that runs into existing bookings shows "This overlaps …" and needs a choice: keep them as booked, review each, or cancel.
-- **Steppers** (price, deposit, materials, commission): + / − in ₦500 or 5% steps, tap the number to type an exact amount (decided 2 Dec). At a limit the button melts into the value.
+- **Steppers** (price, deposit, materials, commission): + / − in ₦500 or 5% steps, tap the number to type an exact amount (decided 2 Dec). At a limit the button melts into the value. Liquid glass finish (decided 3 Dec).
 - **Durations** 30 to 240 min on add and edit (decided 2 Dec).
 - **Staff** get "Not available to staff" until a staff view is designed (decided 2 Dec).
 - **Not designed yet:** Review each booking, and whether deposits need a payout account first.
@@ -113,6 +113,9 @@ Built against the mock. Designs: "Service catalogue" (Desktop and Mobile).
 - Times outside working hours are never offered to customers.
 - Staff change only their own availability.
 - If a change clashes with existing bookings, show the clash **before** saving.
+- **Built (mock):** Calendar (bookings by day, Everyone or one person, week strip), Hours and days off, Weekly hours with the day editor, Breaks, Add days off, the clash screen, Days off saved, What customers see, and staff "Your hours".
+- **Not designed yet, built to match:** "Add a break", a Breaks screen (staff and phones need one), and the saved screen after a weekly hours clash. The desktop clash shows as a page, not a pop-up.
+- **Open:** removing a day off, half days, staff hours versus business opening hours, and the rebook message channel (see README, "Still to agree").
 
 ## Applies to every screen
 
