@@ -113,7 +113,7 @@ export function HoursFlow() {
     if (step === 'saved') setPending(null);
   }, [step]);
 
-  if (step === null) return <NotFoundPage />;
+  if (step === null) return <NotFoundPage embedded />;
   if (staff && step === 'weekly') return <Navigate to={pathFor('hub')} replace />;
   if (step === 'clash' && !pending) return <Navigate to={pathFor('hub')} replace />;
   if (step === 'saved' && !saved) return <Navigate to={pathFor('hub')} replace />;

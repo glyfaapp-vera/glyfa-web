@@ -29,6 +29,10 @@ export const OWNER_ONLY_ILLUSTRATION_URL =
 // home and navigation
 
 // e_trim strips the padding so the header height is the logo itself
+// just the star from the wordmark, for when WebGL isn't available
+export const GLYFA_MARK_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_crop,x_0,y_0,w_0.29,h_1.0/e_trim/w_400/f_auto,q_auto/v1796222892/glfalogo.png';
+
 export const GLYFA_WORDMARK_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/e_trim/f_auto,q_auto/v1796222892/glfalogo.png';
 
