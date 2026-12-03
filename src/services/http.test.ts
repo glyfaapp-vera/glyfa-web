@@ -83,6 +83,34 @@ describe('apiRequest', () => {
     expect(error).toMatchObject({ status: 404, code: 'PHONE_NOT_FOUND', message: 'No account', details: { field: 'phone' } });
   });
 
+  it('returns only `data` from the backend envelope', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { success: true, message: 'Done', data: { id: 'b1' } }));
+    await expect(apiRequest('/business/profile')).resolves.toEqual({ id: 'b1' });
+  });
+
+  it('reads the backend error envelope: message, error name and data', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(429, {
+        success: false,
+        statusCode: 429,
+        error: 'Too Many Requests',
+        message: 'Wait before requesting another sign-in code',
+        data: { resendAvailableAt: '2026-12-02T10:01:00.000Z' },
+      }),
+    );
+    await expect(apiRequest('/auth/signin/phone/initiate')).rejects.toMatchObject({
+      status: 429,
+      code: 'Too Many Requests',
+      message: 'Wait before requesting another sign-in code',
+      details: { resendAvailableAt: '2026-12-02T10:01:00.000Z' },
+    });
+  });
+
+  it('joins a list of validation messages', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(400, { statusCode: 400, error: 'ValidationError', message: ['a', 'b'] }));
+    await expect(apiRequest('/x')).rejects.toMatchObject({ message: 'a. b', code: 'ValidationError' });
+  });
+
   it('still fails clearly when the error body is not JSON', async () => {
     fetchMock.mockResolvedValue(new Response('Bad gateway', { status: 502 }));
     await expect(apiRequest('/x')).rejects.toMatchObject({ status: 502, code: undefined });

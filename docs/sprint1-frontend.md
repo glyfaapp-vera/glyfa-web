@@ -16,7 +16,7 @@ Who can see what is in [permissions.md](permissions.md).
 | Service catalogue (M-10) | GB0-128 To Do | GB0-131 To Do | GB0-130 In Dev |
 | Working hours and days off (M-16) | GB0-132 To Do | GB0-133 To Do | GB0-134 To Do |
 
-No backend work has started yet, so new screens are built against the mock API first, the same way auth was.
+Staging (3 Dec) has sign up, sign in, sessions, the business profile and the trade list; the web app uses them when `VITE_USE_MOCK_API=false`. Everything else is still built against the mock first. Which parts are live is set in `src/services/backendLive.ts`.
 
 ## Sign up (M-01, GB0-106)
 
@@ -30,7 +30,7 @@ Built on the `business-profile` branch against the mock API. Designs: "M-02 · B
 - The owner sets the name, trade, location, opening hours and logo.
 - Changes show on the public booking page within 1 minute. Don't promise "instant" in the copy.
 - Each important change records who made it and when. The change history is owner only.
-- **Trade:** pick one chip; "Other" opens a free-text field, saved as typed. The trade shows under the name on the booking page.
+- **Trade:** pick one chip; "Other" opens a free-text field, saved as typed. The chips come from the backend's trade list (`GET /services`), the same list sign-up uses; "Other" is sent as the backend's "Others" trade plus `alternateTrade`. The trade shows under the name on the booking page.
 - **Location (decided 2 Dec):** the state chosen at sign-up and the profile's area and landmark are separate fields. Sign-up keeps the state dropdown and doesn't fill the profile's location, so a new owner starts at 2 of 5 done, as in the design.
 - **Opening hours:** Sunday starts closed. The day pop-up's Save stays disabled only while an open day has invalid times; saving a day as closed is allowed.
 - **Logo:** PNG or JPG up to 5 MB. "Take a photo" shows on phones only, since on a laptop it would just open the file picker.
@@ -40,8 +40,12 @@ Built on the `business-profile` branch against the mock API. Designs: "M-02 · B
 Still open:
 
 - Save model. Does each row's Save publish straight away, or does "Save and publish" publish everything? Built as one publish at the end.
-- Sign-up's trade dropdown (15 trades) vs the profile's 6 chips: should sign-up switch to the chips?
-- Sign-up and the profile both send a field called `location` with different meanings. Agree names with the backend (e.g. `state` for sign-up).
+- The trade list on staging has no hair or beauty trades (product, asked 3 Dec).
+- Sign-up's "Other" trade field reuses the profile's "Describe your trade" field; Tobi to confirm it's fine on sign-up.
+- Sign-up sends the state as `location.state`; the profile sends its area as `location.city`. The backend marks location complete from the state alone, the app doesn't (decision above).
+- "Use my initials" for the logo isn't stored by the backend, and the change history and roles aren't built yet.
+- The backend stores the logo as soon as it's uploaded, not on "Save and publish".
+- Before deploying: the backend must allow the web app's domain in CORS (Daniel will add it once we have the domain).
 
 ## Home and navigation
 

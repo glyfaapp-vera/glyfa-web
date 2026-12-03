@@ -37,6 +37,11 @@ export const otpCopy = {
     title: 'Sent on WhatsApp',
     body: 'If it has not arrived in a minute, we send it by text. It works once and expires in 10 minutes.',
   },
+  // the backend only sends codes by text for now (no WhatsApp yet), so no "WhatsApp did not go through"
+  sentText: {
+    title: 'We texted you the code',
+    body: 'It works once and expires in 10 minutes.',
+  },
   sentSms: {
     title: 'We texted you the code',
     body: 'WhatsApp did not go through, so we sent it by text message instead. It expires in 10 minutes.',
@@ -76,11 +81,14 @@ export const signUpCopy = {
     placeholder: '0800 000 0000',
     submit: 'Send code',
     footnote: 'We send the code on WhatsApp first. If it does not arrive, we text it.',
+    // while the backend only sends codes by text (WHATSAPP_CODES false)
+    footnoteTextOnly: 'We send the code by text message.',
     errors: {
       tooShort: 'That looks too short. Nigerian numbers have 11 digits, like 0801 234 5678.',
       // not in the design: right length, wrong prefix
       invalid: 'That does not look like a Nigerian mobile number. Check it and try again.',
       sendFailed: 'We could not send a code by WhatsApp or text. Check the number and try again.',
+      sendFailedTextOnly: 'We could not send a code by text. Check the number and try again.',
     },
     alreadyRegistered: {
       title: 'This number already has an account',
@@ -107,7 +115,18 @@ export const signUpCopy = {
     title: 'Your business',
     description: 'Tell us what you do. You can change this later.',
     businessName: { label: 'Business name' },
-    trade: { label: 'What do you do?', helper: 'Pick the closest match.' },
+    trade: {
+      label: 'What do you do?',
+      helper: 'Pick the closest match.',
+      // "Other" and its field follow the profile's trade screen (Tobi's design)
+      other: 'Other',
+      otherLabel: 'Describe your trade',
+      otherHelper: 'Two or three words is enough.',
+      // not in the design
+      loading: 'Loading trades…',
+      loadFailed: 'We could not load the list of trades.',
+      retry: 'Try again',
+    },
     location: { label: 'Where do you work?', helper: 'Pick your state. Type to search.' },
     submit: 'Create my account',
     footnote: {
@@ -121,6 +140,7 @@ export const signUpCopy = {
     errors: {
       businessName: 'Enter your business name.',
       trade: 'Pick the closest match from the list.',
+      otherTrade: 'Describe your trade to continue.',
       location: 'Pick your state from the list.',
     },
   },
@@ -135,6 +155,7 @@ export const signInCopy = {
     label: 'Phone number',
     placeholder: '0800 000 0000',
     helper: 'We send the code on WhatsApp first. If it does not arrive, we text it.',
+    helperTextOnly: 'We send the code by text message.',
     submit: 'Send code',
     createAccount: 'New to glyfa? Create an account',
     notFound: {
@@ -153,6 +174,8 @@ export const signInCopy = {
     title: (name: string) => (name ? `Welcome back, ${name}` : 'Welcome back'),
     lastSignIn: (when: string, device: string) => `Last sign-in: ${when} on a ${device}.`,
     firstSignIn: 'This is your first sign-in on record.',
+    // not in the design: shown until the backend returns the previous sign-in
+    noRecord: 'If a sign-in looks wrong, check where you are signed in.',
     thisDevice: {
       title: (type: 'phone' | 'tablet' | 'computer') => `This ${type}`,
       description: 'Signed in just now',
@@ -348,25 +371,6 @@ export const toastCopy = {
   signedOut: { title: 'You are signed out' },
   sessionExpired: { title: 'Your session ended', description: 'Sign in again to carry on.' },
 } as const;
-
-// TODO(pm): placeholder list for "What do you do?". need the real one or an endpoint for it
-export const TRADES = [
-  'Barber',
-  'Carpenter',
-  'Caterer',
-  'Electrician',
-  'Event planner',
-  'Fashion designer',
-  'Hairdresser',
-  'Makeup artist',
-  'Mechanic',
-  'Nail technician',
-  'Painter',
-  'Phone repairer',
-  'Photographer',
-  'Plumber',
-  'Tailor',
-] as const;
 
 // TODO(backend): placeholder (36 states + FCT). states, LGAs or towns? and the exact values
 export const LOCATIONS = [

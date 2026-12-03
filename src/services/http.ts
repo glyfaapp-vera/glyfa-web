@@ -3,7 +3,7 @@
 import { API_TIMEOUT_MS, API_URL } from '@/config';
 import { notifySessionExpired, readStoredSession } from '@/session/sessionStore';
 
-/** code is the backend's error code, if it sent one */
+/** code is the backend's error name (e.g. "ValidationError"), details its `data` */
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string | undefined;
@@ -87,34 +87,59 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!response.ok) {
     if (response.status === 401 && session) notifySessionExpired();
 
-    // TODO(backend): confirm error body shape { error: { code, message, details? } }
-    const error = (payload as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
-    throw new HttpError(
-      response.status,
-      error?.message ?? `Request failed with status ${response.status}`,
-      error?.code,
-      error?.details,
-    );
+    throw toHttpError(response.status, payload);
   }
 
+  return unwrap<T>(payload);
+}
+
+/**
+ * The backend wraps every success as { success, message, data } and every failure as
+ * { success: false, statusCode, error, message, data? }. Screens only ever see `data`.
+ */
+function unwrap<T>(payload: unknown): T {
+  if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) {
+    return (payload as { data: T }).data;
+  }
   return payload as T;
+}
+
+interface ErrorBody {
+  /** short error name, e.g. "ValidationError", "Conflict" */
+  error?: string | { code?: string; message?: string; details?: unknown };
+  /** a string, or a list of validation messages */
+  message?: string | string[];
+  /** extra fields, e.g. attemptsLeft, lockedUntil, resendAvailableAt */
+  data?: unknown;
+}
+
+function toHttpError(status: number, payload: unknown): HttpError {
+  const body = (payload ?? {}) as ErrorBody;
+  const nested = typeof body.error === 'object' ? body.error : undefined;
+  const message = Array.isArray(body.message) ? body.message.join('. ') : body.message ?? nested?.message;
+  const code = typeof body.error === 'string' ? body.error : nested?.code;
+  return new HttpError(status, message ?? `Request failed with status ${status}`, code, body.data ?? nested?.details);
 }
 
 /** 0 to 1 */
 export type UploadProgress = (fraction: number) => void;
 
 /**
- * POSTs a file and reports upload progress. fetch can't report upload progress, so this
+ * Sends a file (POST by default) and reports upload progress. fetch can't report upload progress, so this
  * uses XMLHttpRequest. Same headers, session handling and errors as apiRequest.
  */
 export function uploadWithProgress<T>(
   path: string,
   form: FormData,
-  { onProgress, timeoutMs = 60_000 }: { onProgress?: UploadProgress; timeoutMs?: number } = {},
+  {
+    onProgress,
+    timeoutMs = 60_000,
+    method = 'POST',
+  }: { onProgress?: UploadProgress; timeoutMs?: number; method?: 'POST' | 'PUT' } = {},
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${API_URL}${path}`);
+    xhr.open(method, `${API_URL}${path}`);
     xhr.timeout = timeoutMs;
     xhr.withCredentials = true;
     xhr.setRequestHeader('Accept', 'application/json');
@@ -136,14 +161,11 @@ export function uploadWithProgress<T>(
       }
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress?.(1);
-        resolve(payload as T);
+        resolve(unwrap<T>(payload));
         return;
       }
       if (xhr.status === 401 && session) notifySessionExpired();
-      const error = (payload as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
-      reject(
-        new HttpError(xhr.status, error?.message ?? `Request failed with status ${xhr.status}`, error?.code, error?.details),
-      );
+      reject(toHttpError(xhr.status, payload));
     };
 
     xhr.send(form);

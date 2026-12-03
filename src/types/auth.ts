@@ -54,8 +54,9 @@ export interface SignUpFormData {
   fullName: string;
   displayName: string;
   businessName: string;
-  /** "trade" in GBO-15. free text for now, may become a list */
+  /** a trade name from the backend's list, or what the owner typed under "Other" */
   trade: string;
+  /** state, from LOCATIONS */
   location: string;
 }
 

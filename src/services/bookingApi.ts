@@ -1,10 +1,10 @@
-// screens import from here. VITE_USE_MOCK_API=false switches to the real backend (mock by default)
+// screens import from here. real backend once 'bookings' is live in backendLive.ts and VITE_USE_MOCK_API=false
 
-import { USE_MOCK_API } from '@/config';
+import { isLive } from './backendLive';
 import type { BookingApi } from './bookingTypes';
 import { mockBookingApi } from './mock/bookingMock';
 import { realBookingApi } from './real/bookingReal';
 
 export * from './bookingTypes';
 
-export const bookingApi: BookingApi = USE_MOCK_API ? mockBookingApi : realBookingApi;
+export const bookingApi: BookingApi = isLive('bookings') ? realBookingApi : mockBookingApi;

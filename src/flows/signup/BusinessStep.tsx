@@ -1,12 +1,13 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AuthFootnote, AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { GooeySelect } from '@/components/ui/GooeySelect';
 import { TextField } from '@/components/ui/TextField';
-import { LOCATIONS, signUpCopy, TRADES } from '@/data/authCopy';
+import { LOCATIONS, signUpCopy } from '@/data/authCopy';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
+import { matchTrade, useTrades } from '../shared/useTrades';
 
 const copy = signUpCopy.business;
 
@@ -22,7 +23,7 @@ interface BusinessStepProps {
   onSubmit: (values: BusinessValues) => Promise<void>;
 }
 
-type BusinessErrors = Partial<Record<keyof BusinessValues, string>>;
+type BusinessErrors = Partial<Record<keyof BusinessValues | 'otherTrade', string>>;
 
 /** case/space-insensitive match against the list */
 function findOption<T extends string>(options: readonly T[], input: string) {
@@ -32,7 +33,19 @@ function findOption<T extends string>(options: readonly T[], input: string) {
 
 export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
   const [values, setValues] = useState<BusinessValues>(initialValues);
+  const [otherTrade, setOtherTrade] = useState('');
   const [errors, setErrors] = useState<BusinessErrors>({});
+  const trades = useTrades();
+  const tradeOptions = trades.names ? [...trades.names, copy.trade.other] : [];
+
+  // coming back with a trade the owner typed under "Other": reopen it that way
+  useEffect(() => {
+    const names = trades.names;
+    const saved = initialValues.trade.trim();
+    if (!names || !saved || matchTrade(names, saved) || saved === copy.trade.other) return;
+    setValues((previous) => ({ ...previous, trade: copy.trade.other }));
+    setOtherTrade(saved);
+  }, [trades.names, initialValues.trade]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState<string | null>(null);
 
@@ -45,11 +58,15 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
     event.preventDefault();
     if (isSubmitting) return;
 
-    const trade = findOption(TRADES, values.trade);
+    const picked = findOption(tradeOptions, values.trade);
+    const isOther = picked === copy.trade.other;
+    // "Other" saves the owner's own words
+    const trade = isOther ? otherTrade.trim() : picked;
     const location = findOption(LOCATIONS, values.location);
     const nextErrors: BusinessErrors = {
       businessName: values.businessName.trim() ? undefined : copy.errors.businessName,
-      trade: trade ? undefined : copy.errors.trade,
+      trade: picked ? undefined : copy.errors.trade,
+      otherTrade: isOther && !trade ? copy.errors.otherTrade : undefined,
       location: location ? undefined : copy.errors.location,
     };
     setErrors(nextErrors);
@@ -87,12 +104,38 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
 
         <GooeySelect
           label={copy.trade.label}
-          options={TRADES}
+          options={tradeOptions}
           value={values.trade}
           onChange={(value) => update('trade', value)}
           hasError={Boolean(errors.trade)}
           helperText={errors.trade ?? copy.trade.helper}
+          emptyText={trades.names ? undefined : copy.trade.loading}
         />
+
+        {trades.failed && (
+          <Callout tone="error" live>
+            {copy.trade.loadFailed}{' '}
+            <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void trades.retry()}>
+              {copy.trade.retry}
+            </button>
+          </Callout>
+        )}
+
+        {findOption(tradeOptions, values.trade) === copy.trade.other && (
+          <TextField
+            className="animate-step"
+            label={copy.trade.otherLabel}
+            autoFocus
+            maxLength={40}
+            value={otherTrade}
+            onChange={(event) => {
+              setOtherTrade(event.target.value);
+              setErrors((previous) => ({ ...previous, otherTrade: undefined }));
+            }}
+            hasError={Boolean(errors.otherTrade)}
+            helperText={errors.otherTrade ?? copy.trade.otherHelper}
+          />
+        )}
 
         <GooeySelect
           label={copy.location.label}

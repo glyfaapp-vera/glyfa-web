@@ -1,10 +1,10 @@
-// screens import from here. VITE_USE_MOCK_API=false switches to the real backend (mock by default)
+// screens import from here. real backend once 'payout' is live in backendLive.ts and VITE_USE_MOCK_API=false
 
-import { USE_MOCK_API } from '@/config';
+import { isLive } from './backendLive';
 import { mockPayoutApi } from './mock/payoutMock';
 import type { PayoutApi } from './payoutTypes';
 import { realPayoutApi } from './real/payoutReal';
 
 export * from './payoutTypes';
 
-export const payoutApi: PayoutApi = USE_MOCK_API ? mockPayoutApi : realPayoutApi;
+export const payoutApi: PayoutApi = isLive('payout') ? realPayoutApi : mockPayoutApi;

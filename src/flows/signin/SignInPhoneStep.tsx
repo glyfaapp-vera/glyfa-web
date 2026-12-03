@@ -6,7 +6,7 @@ import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { signInCopy, signUpCopy } from '@/data/authCopy';
 import { checkNigerianPhone } from '@/lib/phone';
-import { authApi, AuthApiError, type SendOtpResult } from '@/services/authApi';
+import { authApi, AuthApiError, WHATSAPP_CODES, type SendOtpResult } from '@/services/authApi';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
 const copy = signInCopy.phone;
@@ -54,7 +54,7 @@ export function SignInPhoneStep({
       if (error instanceof AuthApiError && error.code === 'not-found') {
         setNotFound(true);
       } else if (error instanceof AuthApiError && error.code === 'send-failed') {
-        setSendError(formatErrors.sendFailed);
+        setSendError(WHATSAPP_CODES ? formatErrors.sendFailed : formatErrors.sendFailedTextOnly);
       } else {
         setSendError(requestErrorMessage(error));
       }
@@ -88,7 +88,7 @@ export function SignInPhoneStep({
           setNotFound(false);
         }}
         hasError={errorText !== null}
-        helperText={errorText ?? copy.helper}
+        helperText={errorText ?? (WHATSAPP_CODES ? copy.helper : copy.helperTextOnly)}
       />
 
       {sendError && (

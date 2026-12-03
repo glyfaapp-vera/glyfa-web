@@ -7,6 +7,17 @@ export const BUSINESS_NAME_MAX_LENGTH = 50;
 export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 export const LOGO_TYPES = ['image/png', 'image/jpeg'] as const;
 
+/** one entry in the backend's trade list (GET /services on staging) */
+export interface Trade {
+  id: string;
+  name: string;
+  description: string;
+  slug: string;
+}
+
+/** the backend's catch-all trade; the owner's own words go in alternateTrade */
+export const OTHER_TRADE_SLUG = 'others';
+
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
 export const WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -75,6 +86,8 @@ export interface SavedProfile {
 }
 
 export interface BusinessApi {
+  /** trades to pick from, including the "Others" catch-all. works before sign-in */
+  listTrades(): Promise<Trade[]>;
   getProfile(): Promise<BusinessProfileState>;
   /** publishes the whole profile, the server records each material change */
   saveProfile(profile: BusinessProfile): Promise<SavedProfile>;

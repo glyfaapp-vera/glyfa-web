@@ -10,6 +10,7 @@ import type {
   BusinessProfile,
   BusinessRole,
   ProfileChange,
+  Trade,
 } from '../businessTypes';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -24,6 +25,20 @@ function readRole(): BusinessRole {
     return 'owner';
   }
 }
+
+// same as staging's GET /services on 2026-12-03, so the mock picks from the real list
+const TRADES: Trade[] = [
+  { id: 'trade-ac', name: 'Air Conditioning Repair', slug: 'air-conditioning-repair', description: 'Installation, servicing, and repair of split and window air-conditioning units.' },
+  { id: 'trade-carpentry', name: 'Carpentry & Joinery', slug: 'carpentry-joinery', description: 'Custom furniture, cabinet fitting, door repairs, and general woodwork.' },
+  { id: 'trade-electrical', name: 'Electrical Services', slug: 'electrical-services', description: 'Electrical fault finding, wiring, lighting, socket installation, and appliance connections for homes and small businesses.' },
+  { id: 'trade-generator', name: 'Generator Repair', slug: 'generator-repair', description: 'Routine servicing and repair of petrol and diesel generators.' },
+  { id: 'trade-cleaning', name: 'Home Cleaning', slug: 'home-cleaning', description: 'Routine and deep cleaning for homes, offices, and move-in or move-out spaces.' },
+  { id: 'trade-others', name: 'Others', slug: 'others', description: 'Choose this option when your trade or service is not listed, then enter it in the alternate trade field.' },
+  { id: 'trade-painting', name: 'Painting & Decorating', slug: 'painting-decorating', description: 'Interior and exterior surface preparation, painting, and finishing.' },
+  { id: 'trade-pest', name: 'Pest Control', slug: 'pest-control', description: 'Inspection and treatment for termites, rodents, cockroaches, and other household pests.' },
+  { id: 'trade-plumbing', name: 'Plumbing', slug: 'plumbing', description: 'Installation and repair of water pipes, taps, toilets, pumps, and drainage fixtures.' },
+  { id: 'trade-solar', name: 'Solar Installation', slug: 'solar-installation', description: 'Residential solar panel, inverter, and battery installation and maintenance.' },
+];
 
 let profile: BusinessProfile = {
   name: "Ngozi's Hair Studio",
@@ -76,6 +91,11 @@ export const mockBusinessControls = {
 };
 
 export const mockBusinessApi: BusinessApi = {
+  async listTrades() {
+    await wait(300);
+    return structuredClone(TRADES);
+  },
+
   async getProfile() {
     await wait(500);
     const role = readRole();

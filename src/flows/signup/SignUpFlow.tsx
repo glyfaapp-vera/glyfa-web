@@ -97,11 +97,11 @@ export function SignUpFlow() {
         return (
           <OtpStep
             key={otpSession.resendAt}
-            e164={form.phone}
             phoneDisplay={formatPhoneForDisplay(form.phone)}
             initialChannel={otpSession.channel}
             initialResendAt={otpSession.resendAt}
             onResend={() => authApi.sendSignUpOtp(form.phone)}
+            verify={(code) => authApi.verifySignUpCode(form.phone, code)}
             onVerified={(verificationToken) => {
               update({ verificationToken, otpSession: null });
               // replace so Back from about skips the used code

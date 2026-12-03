@@ -1,13 +1,13 @@
-// screens import from here. VITE_USE_MOCK_API=false switches to the real backend (mock by default)
+// screens import from here. real backend once 'services' is live in backendLive.ts and VITE_USE_MOCK_API=false
 
-import { USE_MOCK_API } from '@/config';
+import { isLive } from './backendLive';
 import { mockServiceApi, mockServiceControls as mockControlsImpl } from './mock/serviceMock';
 import { realServiceApi } from './real/serviceReal';
 import type { ServiceApi } from './serviceTypes';
 
 export * from './serviceTypes';
 
-export const serviceApi: ServiceApi = USE_MOCK_API ? mockServiceApi : realServiceApi;
+export const serviceApi: ServiceApi = isLive('services') ? realServiceApi : mockServiceApi;
 
 /** null with the real API */
-export const mockServiceControls = USE_MOCK_API ? mockControlsImpl : null;
+export const mockServiceControls = isLive('services') ? null : mockControlsImpl;

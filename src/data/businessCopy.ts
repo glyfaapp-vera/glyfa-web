@@ -17,8 +17,7 @@ export const businessHeroCopy = {
   },
 } as const;
 
-// TODO(pm): the design shows these chips; sign-up uses a longer list (TRADES in authCopy). needs one final list
-export const PROFILE_TRADES = ['Mechanic', 'Hairdresser', 'Makeup artist', 'Tailor', 'Electrician', 'Caterer'] as const;
+// trade chips come from the backend's list (GET /services), the same one sign-up uses
 
 export const businessCopy = {
   overview: {
@@ -65,6 +64,9 @@ export const businessCopy = {
     other: 'Other',
     otherLabel: 'Describe your trade',
     otherHelper: 'Two or three words is enough.',
+    // not in the design
+    loading: 'Loading trades',
+    loadFailed: 'We could not load the list of trades.',
     errors: {
       none: 'Pick a trade to continue.',
       otherEmpty: 'Describe your trade to continue.',

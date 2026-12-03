@@ -7,7 +7,7 @@ export const OTP_LENGTH = 4;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_LOCK_MINUTES = 15;
 export const OTP_EXPIRY_MINUTES = 10;
-// TODO(pm): cooldown isn't specified anywhere (design shows "Send again in 0:45"), 60s is a guess
+// staging sends resendAvailableAt with each code; this is only the fallback if it's missing
 export const OTP_RESEND_COOLDOWN_SECONDS = 60;
 export const PROOF_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -36,9 +36,11 @@ export class AuthApiError extends Error {
   }
 }
 
-/** token: whatever the backend uses to identify the session */
+/** token: the bearer access token */
 export interface AuthSession {
   token: string;
+  /** this session's id, used to sign it out. missing on mock sessions saved before it existed */
+  sessionId?: string;
   user: { displayName: string };
 }
 
@@ -49,17 +51,25 @@ export interface SendOtpResult {
   resendAvailableAt: number;
 }
 
-export type VerifyOtpResult =
-  /** pass verificationToken on to the next call */
-  | { status: 'verified'; verificationToken: string }
+/**
+ * T is what a correct code gives back: a verification token for sign up and recovery,
+ * the new session for sign in
+ */
+export type VerifyOtpResult<T = string> =
+  | { status: 'verified'; value: T }
   | { status: 'wrong'; attemptsRemaining: number }
   | { status: 'locked'; lockedUntil: number }
   | { status: 'expired' };
 
 export interface SignInSummary {
   displayName: string;
-  /** null on first sign-in */
-  previousSignIn: { at: string; deviceName: string } | null;
+  /** null on first sign-in, undefined when the backend doesn't say */
+  previousSignIn?: { at: string; deviceName: string } | null;
+}
+
+export interface SignedIn {
+  session: AuthSession;
+  summary: SignInSummary;
 }
 
 export interface RecoverySubmission {
@@ -101,19 +111,24 @@ export interface AuthApi {
   // codes
   sendSignUpOtp(phone: string): Promise<SendOtpResult>;
   sendSignInOtp(phone: string): Promise<SendOtpResult>;
-  /** "Try WhatsApp again" / "Text me the code" */
-  resendOtpByChannel(phone: string, channel: OtpChannel): Promise<SendOtpResult>;
-  verifyOtp(phone: string, code: string): Promise<VerifyOtpResult>;
+  /** sign up: a correct code gives a token for createAccount */
+  verifySignUpCode(phone: string, code: string): Promise<VerifyOtpResult>;
+  /** sign in: a correct code signs straight in */
+  signInWithCode(phone: string, code: string): Promise<VerifyOtpResult<SignedIn>>;
 
   // accounts and sessions
   createAccount(form: SignUpFormData, verificationToken: string): Promise<AuthSession>;
-  completeSignIn(verificationToken: string): Promise<{ session: AuthSession; summary: SignInSummary }>;
+  /** ends this session on the server */
   signOut(): Promise<void>;
   listSessions(): Promise<DeviceSession[]>;
   signOutSession(sessionId: string): Promise<void>;
   signOutOtherSessions(): Promise<void>;
 
   // recovery
+  /** "Try WhatsApp again" / "Text me the code" */
+  resendOtpByChannel(phone: string, channel: OtpChannel): Promise<SendOtpResult>;
+  /** confirms the new number; a correct code gives a token for completeRecovery */
+  verifyRecoveryCode(phone: string, code: string): Promise<VerifyOtpResult>;
   uploadProofPhoto(file: File): Promise<{ fileId: string }>;
   submitRecovery(submission: RecoverySubmission): Promise<RecoveryCase>;
   getRecoveryStatus(reference: string): Promise<RecoveryStatus>;
