@@ -1,5 +1,3 @@
-// Calendar, working hours and days off copy (M-16), from the Figma designs
-
 import type { DayOffReason } from '@/services/availabilityTypes';
 
 export const REASONS: readonly DayOffReason[] = ['leave', 'sick', 'training', 'other'];

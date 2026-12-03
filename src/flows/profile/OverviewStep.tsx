@@ -12,7 +12,7 @@ const copy = businessCopy.overview;
 
 interface OverviewStepProps {
   draft: BusinessProfile;
-  /** published profile is complete: rows show Edit instead of Done / To do */
+  /** rows show Edit once the profile is published and complete */
   setupComplete: boolean;
   hasUnsavedChanges: boolean;
   bookingPageUrl: string | null;

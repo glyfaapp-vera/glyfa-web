@@ -23,7 +23,6 @@ interface HubStepProps extends HoursStepProps {
   onOpen: (step: 'weekly' | 'breaks' | 'daysOff' | 'preview') => void;
 }
 
-/** owner: "Hours and days off" for anyone on the team. staff: "Your hours" */
 export function HubStep({ person, availability, staff, people, ownerName, onBack, onWho, onOpen }: HubStepProps) {
   const today = dateKey(new Date());
   const weekly = summarizeWeekly(availability.weekly);
@@ -36,11 +35,10 @@ export function HubStep({ person, availability, staff, people, ownerName, onBack
         <BackLink label={copy.back} onClick={onBack} />
         <AuthHeading title={staffCopy.title} description={`${person.name}. ${staffCopy.description(ownerName)}`} />
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-5">
-          {/* design: on desktop "Add days off" sits inside this card; on phones it comes after the note */}
           <div className="lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-4">
             <ul className="flex flex-col gap-2.5">
               <li>
-                {/* the owner sets weekly hours, so it's shown but can't be opened */}
+                {/* staff can see weekly hours, only the owner edits them */}
                 <ListRow title={copy.weekly} description={`${weekly} · ${staffCopy.setByOwner}`} className="border-[#1d2939]/70 bg-[#fefde8]" />
               </li>
               <li>

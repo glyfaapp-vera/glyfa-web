@@ -18,11 +18,10 @@ const copy = calendarCopy.daysOff;
 interface DaysOffStepProps extends HoursStepProps {
   onBack: () => void;
   onSubmit: SubmitChange;
-  /** the change being checked, so Back from the clash keeps what was picked */
+  /** pending change, so Back from the clash keeps the picked days */
   initial?: { from: string; to: string; reason: DayOffReason };
 }
 
-/** tap the first and last day on the week strip, pick why, then check bookings before saving */
 export function DaysOffStep({ person, availability, staff, onBack, onSubmit, initial }: DaysOffStepProps) {
   const today = dateKey(new Date());
   const [weekStart, setWeekStart] = useState(initial && initial.from > today ? initial.from : today);
@@ -33,7 +32,7 @@ export function DaysOffStep({ person, availability, staff, onBack, onSubmit, ini
   const [error, setError] = useState(false);
   const last = to ?? from;
 
-  // first tap starts the range, second tap ends it; a tap before the start starts again
+  // first tap starts the range, second ends it. tapping before the start restarts it
   function pick(key: string) {
     setError(false);
     if (!from || to || key < from) {

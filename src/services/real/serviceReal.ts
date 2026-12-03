@@ -1,4 +1,4 @@
-// TODO(backend): proposal (see README, "Services"). only this file needs updating
+// TODO(backend): proposed paths, see README
 
 import { apiRequest } from '../http';
 import type { Service, ServiceApi, ServiceChangeCheck, ServiceSaved } from '../serviceTypes';

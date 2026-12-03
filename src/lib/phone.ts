@@ -2,7 +2,7 @@ export type PhoneCheck =
   | { ok: true; e164: string }
   | { ok: false; reason: 'too-short' | 'invalid' };
 
-/** Nigerian mobile -> E.164. Accepts 0803..., 803..., +234 803..., 234803... with any spacing. */
+/** accepts 0803..., 803..., +234 803..., 234803..., any spacing */
 export function checkNigerianPhone(input: string): PhoneCheck {
   let digits = input.replace(/\D/g, '');
 
@@ -17,7 +17,7 @@ export function checkNigerianPhone(input: string): PhoneCheck {
   return { ok: true, e164: `+234${digits}` };
 }
 
-/** +2348012345678 -> "0801 234 5678" (as in the designs) */
+/** +2348012345678 -> "0801 234 5678" */
 export function formatPhoneForDisplay(e164: string): string {
   const match = /^\+234(\d{3})(\d{3})(\d{4})$/.exec(e164);
   if (!match) return e164;
@@ -25,7 +25,7 @@ export function formatPhoneForDisplay(e164: string): string {
   return `0${a} ${b} ${c}`;
 }
 
-/** m:ss, 892 -> "14:52" */
+/** 892 -> "14:52" */
 export function formatCountdown(totalSeconds: number): string {
   const safe = Math.max(0, Math.ceil(totalSeconds));
   const minutes = Math.floor(safe / 60);

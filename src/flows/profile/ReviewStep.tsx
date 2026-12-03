@@ -63,7 +63,7 @@ export function ReviewStep({ draft, onPublish, onKeepEditing }: ReviewStepProps)
   );
 }
 
-/** the top of the public booking page, as customers will see it */
+/** preview of the public booking page header */
 export function BookingPagePreview({ profile }: { profile: BusinessProfile }) {
   const name = profile.name ?? '';
   const logoUrl = profile.logo?.kind === 'photo' ? profile.logo.url : null;

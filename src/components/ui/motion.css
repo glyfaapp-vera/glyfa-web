@@ -1,4 +1,4 @@
-/* Keyframes for ui/ and effects/, imported by the components. Slow on purpose */
+/* keyframes for ui/ and effects/, slow on purpose */
 
 @keyframes toast-in {
   from {
@@ -11,8 +11,8 @@
   }
 }
 
-/* Gradient is fixed to the viewport and shared by every piece, so one band of light
- * crosses them all together and skips the gaps */
+/* gradient is fixed to the viewport so one band of light crosses every piece and skips
+ * the gaps */
 @keyframes skeleton-sweep {
   from {
     background-position: 100vw 0;
@@ -48,7 +48,7 @@
   }
 }
 
-/* Goo menu. These shapes sit under the SVG filter */
+/* goo menu, these shapes sit under the SVG filter */
 
 /* squeezes out of the field first */
 @keyframes goo-capsule-in {
@@ -96,8 +96,7 @@
 .goo-from-right .goo-panel { transform-origin: 100% 0; }
 .goo-closing .goo-text { animation: goo-text-out 180ms ease-out both; }
 
-/* opening upwards (phones, inside a bottom sheet): capsule under the menu, panel grows up,
-   droplets rise instead of falling */
+/* menu opening upwards: capsule under the menu, droplets rise instead of falling */
 @keyframes goo-drop-up {
   0% { transform: translateY(0) scale(0.4); opacity: 0; }
   20% { opacity: 1; }

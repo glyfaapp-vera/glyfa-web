@@ -9,7 +9,7 @@ export interface FeedbackModalProps {
   description?: string;
   primaryLabel?: string;
   secondaryLabel?: string;
-  /** e.g. until the form inside is valid */
+  /** e.g. while the form inside is invalid */
   primaryDisabled?: boolean;
   onPrimary?: () => void;
   onSecondary?: () => void;
@@ -18,8 +18,8 @@ export interface FeedbackModalProps {
   className?: string;
 }
 
-// Native <dialog> so focus trap, Escape and inert background come for free.
-// Scroll lock needs `html:has(dialog[open]) { overflow: hidden; }` in index.css
+// native <dialog> for the focus trap, Escape and inert background.
+// scroll lock needs `html:has(dialog[open]) { overflow: hidden; }` in index.css
 export function FeedbackModal({
   open,
   title,
@@ -34,7 +34,7 @@ export function FeedbackModal({
   className,
 }: FeedbackModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  // so dragging from the content out onto the backdrop doesn't close it
+  // a drag from the content out onto the backdrop shouldn't close it
   const pressStartedOnBackdropRef = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
@@ -68,7 +68,7 @@ export function FeedbackModal({
       }}
       className={cn(
         'bg-white p-0 backdrop:bg-[#0b0f19]/60 backdrop:backdrop-blur-[2px] motion-safe:backdrop:animate-backdrop-in',
-        // phones: sheet from the bottom edge, as in the mobile designs
+        // phones: bottom sheet
         'mx-0 mt-auto mb-0 w-full max-w-none rounded-t-[24px] border-0 motion-safe:animate-sheet',
         // desktop: centred card
         'lg:m-auto lg:w-[calc(100%-2rem)] lg:max-w-md lg:rounded-[16px] lg:border-2 lg:border-[#0b0f19] lg:shadow-[0_6px_0_#0b0f19] lg:origin-bottom motion-safe:lg:animate-dialog-pop',
@@ -91,7 +91,6 @@ export function FeedbackModal({
 
         {children && <div className="mt-4">{children}</div>}
 
-        {/* design: full-width primary, Cancel as a text link underneath */}
         <div className="mt-6 flex flex-col gap-4">
           <Button variant="primary" fullWidth disabled={primaryDisabled} onClick={onPrimary ?? onClose}>
             {primaryLabel}

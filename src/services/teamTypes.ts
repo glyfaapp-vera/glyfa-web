@@ -1,7 +1,4 @@
-// shared by mock and real, both implement TeamApi so tsc catches drift
-//
-// M-45 team management. Failures are thrown as AuthApiError so screens can reuse
-// requestErrorMessage.
+// errors are thrown as AuthApiError so screens can use requestErrorMessage
 
 import type { HomeBooking } from './homeTypes';
 
@@ -11,7 +8,7 @@ export interface TeamMember {
   /** E.164 */
   phone: string;
   role: 'owner' | 'staff';
-  /** e.g. "Stylist". TODO(design): the add form has no field for it yet */
+  /** TODO(design): the add form has no field for this yet */
   title?: string;
   /** ISO 8601 */
   joinedAt: string;
@@ -22,30 +19,28 @@ export interface TeamInvite {
   name: string;
   /** E.164 */
   phone: string;
-  /** ISO 8601, last time the invite went out */
+  /** ISO 8601, last send */
   sentAt: string;
 }
 
 export interface Team {
   members: TeamMember[];
-  /** sent but not accepted yet */
   invites: TeamInvite[];
   plan: {
     name: string;
-    /** staff seats, pending invites count against it */
+    /** pending invites count against it */
     staffLimit: number;
   };
 }
 
-/** "Who can see what": only the phone number setting can change, the rest is fixed */
+/** only the phone setting is configurable */
 export interface PermissionSettings {
-  /** on: staff see the customer's number on their own bookings. off: hidden everywhere */
+  /** staff only ever see numbers on their own bookings */
   showPhonesToStaff: boolean;
 }
 
 export interface PermissionChange {
   id: string;
-  /** e.g. "Phone numbers turned on" */
   summary: string;
   actorName: string;
   actorRole: 'owner' | 'staff';
@@ -53,13 +48,12 @@ export interface PermissionChange {
   at: string;
 }
 
-/** what a staff member sees on Home, for "See what Chioma sees" */
+/** what a staff member sees on Home */
 export interface StaffPreview {
   name: string;
   bookings: HomeBooking[];
 }
 
-/** the signed-in person's own profile, staff or owner */
 export interface MyProfile {
   name: string;
   role: 'owner' | 'staff';
@@ -73,12 +67,11 @@ export interface TeamApi {
   inviteStaff(input: { name: string; phone: string }): Promise<TeamInvite>;
   resendInvite(inviteId: string): Promise<TeamInvite>;
   cancelInvite(inviteId: string): Promise<void>;
-  /** ends their access at once; their past bookings stay with the business */
+  /** past bookings stay with the business */
   removeMember(memberId: string): Promise<{ removedAt: string }>;
 
-  // permissions, owner only (staff get 403)
+  // owner only, staff get 403
   getPermissions(): Promise<PermissionSettings>;
-  /** records the change with the owner's name and the time */
   setShowPhonesToStaff(on: boolean): Promise<PermissionChange>;
   /** newest first */
   getPermissionChanges(): Promise<PermissionChange[]>;

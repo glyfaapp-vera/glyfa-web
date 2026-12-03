@@ -1,4 +1,4 @@
-// request and response shapes from the staging Swagger (/api/v1/docs, 2026-12-03)
+// shapes from staging Swagger at /api/v1/docs
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeStoredSession } from '@/session/sessionStore';

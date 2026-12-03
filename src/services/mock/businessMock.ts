@@ -1,8 +1,5 @@
-// fake business profile backend with delays. off with VITE_USE_MOCK_API=false
-//
-// starts like a freshly signed-up owner: name and trade set, the rest to do (2 of 5)
-// logo: "fail" in the filename fails the upload
-// viewer role: owner by default, staff via mockBusinessControls (the "Dev only" buttons on /app)
+// starts with name and trade set. "fail" in a logo filename fails the upload.
+// switch to staff with mockBusinessControls
 
 import { AuthApiError } from '../authTypes';
 import type {
@@ -26,7 +23,7 @@ function readRole(): BusinessRole {
   }
 }
 
-// same as staging's GET /services on 2026-12-03, so the mock picks from the real list
+// copy of staging's GET /services
 const TRADES: Trade[] = [
   { id: 'trade-ac', name: 'Air Conditioning Repair', slug: 'air-conditioning-repair', description: 'Installation, servicing, and repair of split and window air-conditioning units.' },
   { id: 'trade-carpentry', name: 'Carpentry & Joinery', slug: 'carpentry-joinery', description: 'Custom furniture, cabinet fitting, door repairs, and general woodwork.' },
@@ -68,7 +65,7 @@ const FIELD_LABELS: Record<keyof BusinessProfile, string> = {
   logo: 'Logo',
 };
 
-// one history entry per material change, like the server is expected to do
+// one history entry per changed field
 function describeChanges(before: BusinessProfile, after: BusinessProfile): string[] {
   return (Object.keys(FIELD_LABELS) as (keyof BusinessProfile)[])
     .filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]))
@@ -124,8 +121,7 @@ export const mockBusinessApi: BusinessApi = {
   },
 
   async uploadLogo(file, onProgress) {
-    // about 2 seconds with uneven steps, like a real upload on mobile data.
-    // "fail" in the filename stops at about 60% and fails
+    // ~2s in uneven steps. "fail" in the name stops around 60%
     const fails = file.name.toLowerCase().includes('fail');
     let sent = 0;
     while (sent < 1) {
@@ -134,7 +130,7 @@ export const mockBusinessApi: BusinessApi = {
       if (fails && sent > 0.6) throw new AuthApiError('network', 'Upload failed');
       onProgress?.(sent);
     }
-    // object URL stands in for the CDN URL the server would return
+    // stands in for the CDN url
     return { fileId: `logo_${Math.random().toString(36).slice(2, 10)}`, url: URL.createObjectURL(file) };
   },
 

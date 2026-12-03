@@ -16,7 +16,7 @@ interface LocationStepProps {
   onCancel: () => void;
 }
 
-// TODO(pm): sign-up picks a state from a list, this is a free-text area. needs one format
+// TODO(pm): sign-up uses a state list, this is free text. pick one format
 export function LocationStep({ initialValue, onSave, onCancel }: LocationStepProps) {
   const [area, setArea] = useState(initialValue?.area ?? '');
   const [landmark, setLandmark] = useState(initialValue?.landmark ?? '');

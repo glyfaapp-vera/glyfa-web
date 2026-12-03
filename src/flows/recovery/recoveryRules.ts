@@ -1,4 +1,3 @@
-// Recovery draft (sessionStorage) and step guard, kept out of the screens for testing
 
 import type { RecoveryCase, RecoveryResult, RecoveryStatus } from '@/services/authApi';
 import type { OtpChannel, RecoveryEntry, RecoveryStep } from '@/types/auth';
@@ -13,7 +12,7 @@ export interface RecoveryDraft {
   notApprovedReason: string;
   otpSession: { channel: OtpChannel; resendAt: number } | null;
   result: RecoveryResult | null;
-  /** Where Back goes from screens reachable from more than one place. */
+  /** where Back goes on screens with more than one way in */
   proofBackTo: RecoveryStep;
   decisionBackTo: RecoveryStep;
 }
@@ -34,7 +33,7 @@ export const EMPTY_DRAFT: RecoveryDraft = {
 /** redirect target if `step` is missing data, else null */
 export function missingRequirement(step: RecoveryStep, draft: RecoveryDraft): RecoveryStep | null {
   const hasCase = Boolean(draft.recoveryCase);
-  // finished: every earlier step redirects to "You are back in"
+  // once finished, earlier steps all redirect to the end
   if (draft.result && step !== 'back-in' && step !== 'decision-log') return 'back-in';
   switch (step) {
     case 'proof':

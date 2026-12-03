@@ -1,8 +1,4 @@
-// fake team backend with delays. off with VITE_USE_MOCK_API=false
-//
-// starts with the owner and two staff (2 of 5 on the Team plan), like the M-45 design.
-// inviting a number ending in 0000 fails, to see the error state.
-// staff ("Dev only" switch on More) get a forbidden error on everything owner only
+// inviting a number ending 0000 fails. staff get forbidden on owner-only calls
 
 import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
@@ -52,7 +48,7 @@ export const MOCK_STAFF_BOOKINGS: Record<string, HomeBooking[]> = {
   m3: [{ id: 'b2', startsAt: at(0, 13), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' }],
 };
 
-/** in the mock, staff are always signed in as Chioma */
+/** staff are always signed in as Chioma */
 export const MOCK_SIGNED_IN_STAFF_ID = 'm2';
 
 export function mockShowPhonesToStaff(): boolean {

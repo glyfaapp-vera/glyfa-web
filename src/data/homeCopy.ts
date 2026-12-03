@@ -1,5 +1,3 @@
-// Home and navigation copy, from the Figma designs
-
 export const navCopy = {
   home: 'Home',
   whoOwes: 'Who owes',
@@ -57,7 +55,7 @@ export const homeCopy = {
       payout: { title: 'Payout account', description: 'Your earnings go to this bank account' },
       security: { title: 'Sign in and security', description: 'Face ID and extra checks' },
     },
-    // TODO(design): no account menu designed yet, sign out lives here for now
+    // TODO(design): move to an account menu once there is one
     signOut: 'Sign out',
     devOnly: 'Dev only',
     devRole: 'View as',
@@ -70,7 +68,7 @@ export const homeCopy = {
     nextBody: 'Finish the rest from Home, in your own time.',
     goHome: 'Go to Home',
   },
-  // DESIGN-PENDING: screens that aren't designed or built yet
+  // DESIGN-PENDING: unbuilt screens
   comingSoon: {
     description: 'This part of glyfa is on its way.',
     back: 'Back to Home',

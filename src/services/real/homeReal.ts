@@ -1,5 +1,4 @@
-// TODO(backend): proposal. bookings and monthly counts depend on features that aren't built yet.
-// only this file needs updating, screens only see HomeApi
+// TODO(backend): proposed, needs bookings to exist first
 
 import { apiRequest } from '../http';
 import type { HomeApi, HomeSummary } from '../homeTypes';

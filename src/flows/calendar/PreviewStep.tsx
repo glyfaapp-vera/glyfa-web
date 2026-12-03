@@ -14,7 +14,7 @@ import { WeekStrip } from './WeekStrip';
 
 const copy = calendarCopy.preview;
 
-/** the open times exactly as the booking page shows them: no breaks, days off or booked times */
+// open times as customers see them, minus breaks, days off and bookings
 export function PreviewStep({ person, availability, onBack }: HoursStepProps & { onBack: () => void }) {
   const today = dateKey(new Date());
   const [weekStart, setWeekStart] = useState(today);

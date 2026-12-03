@@ -1,14 +1,7 @@
-// fake backend with delays. off with VITE_USE_MOCK_API=false
-//
-// test numbers (last 4 digits):
-//   …5678  has an account ("already registered" on sign up, signs in fine)
-//   …1111  has an account, WhatsApp fails so the code goes by SMS
-//   …0000  WhatsApp and SMS both fail
-//   other  sign up sends by WhatsApp, sign in says "number not found"
-//
-// codes: 1234 ok, 0000 expired, anything else wrong (5 wrong = 15 min lock)
-// proof photos: "fail" in the filename fails the upload
-// recovery outcome: "Dev only" buttons (mockControls)
+// numbers by last 4: 5678 registered, 1111 registered + WhatsApp fails, 0000 sends fail,
+// anything else is unregistered
+// codes: 1234 ok, 0000 expired, else wrong (5 wrong locks for 15 min)
+// "fail" in a proof photo filename fails the upload
 
 import { detectDevice } from '@/lib/device';
 import type { DeviceSession } from '@/types/auth';
@@ -89,7 +82,7 @@ function checkCode(phone: string, code: string): 'ok' | Exclude<VerifyOtpResult,
 
 let nextRecoveryOutcome: RecoveryStatus['status'] = 'in-review';
 
-// backs the "Dev only" buttons
+// backs the dev-only buttons
 export const mockControls = {
   setNextRecoveryOutcome(outcome: RecoveryStatus['status']) {
     nextRecoveryOutcome = outcome;

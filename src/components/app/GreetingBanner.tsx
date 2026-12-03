@@ -6,16 +6,12 @@ import { cn } from '@/lib/cn';
 interface GreetingBannerProps {
   title: string;
   subtitle?: string;
-  /**
-   * which part of the desktop art shows: 'star' centres the crystal star (Home, More),
-   * 'shards' shows the shards rising above it (Account ready). phones always use Tobi's crop
-   */
+  /** desktop crop of the art, phones always use the same crop */
   focus?: 'star' | 'shards';
   className?: string;
 }
 
-// the yellow crystal banner from the Home designs. the art has no text, so greetings and dates
-// can change freely
+// the art has no baked-in text, the greeting and date render on top
 export function GreetingBanner({ title, subtitle, focus = 'star', className }: GreetingBannerProps) {
   return (
     <div

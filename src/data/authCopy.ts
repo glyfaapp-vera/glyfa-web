@@ -1,5 +1,3 @@
-// auth screen copy, from the Figma designs
-
 export const heroCopy = {
   // sign up + sign in
   main: {
@@ -37,7 +35,7 @@ export const otpCopy = {
     title: 'Sent on WhatsApp',
     body: 'If it has not arrived in a minute, we send it by text. It works once and expires in 10 minutes.',
   },
-  // the backend only sends codes by text for now (no WhatsApp yet), so no "WhatsApp did not go through"
+  // backend only sends SMS for now, so no WhatsApp failure variant
   sentText: {
     title: 'We texted you the code',
     body: 'It works once and expires in 10 minutes.',
@@ -81,11 +79,11 @@ export const signUpCopy = {
     placeholder: '0800 000 0000',
     submit: 'Send code',
     footnote: 'We send the code on WhatsApp first. If it does not arrive, we text it.',
-    // while the backend only sends codes by text (WHATSAPP_CODES false)
+    // when WHATSAPP_CODES is false
     footnoteTextOnly: 'We send the code by text message.',
     errors: {
       tooShort: 'That looks too short. Nigerian numbers have 11 digits, like 0801 234 5678.',
-      // not in the design: right length, wrong prefix
+      // right length, wrong prefix
       invalid: 'That does not look like a Nigerian mobile number. Check it and try again.',
       sendFailed: 'We could not send a code by WhatsApp or text. Check the number and try again.',
       sendFailedTextOnly: 'We could not send a code by text. Check the number and try again.',
@@ -104,7 +102,6 @@ export const signUpCopy = {
     fullName: { label: 'Your full name', helper: 'Use the name on your ID. We check it later.' },
     displayName: { label: 'Name customers see', helper: 'Shown on your booking link.' },
     submit: 'Continue',
-    // not in the design
     errors: {
       fullName: 'Enter your full name.',
       displayName: 'Enter the name customers will see.',
@@ -118,11 +115,10 @@ export const signUpCopy = {
     trade: {
       label: 'What do you do?',
       helper: 'Pick the closest match.',
-      // "Other" and its field follow the profile's trade screen (Tobi's design)
+      // matches the business profile trade screen
       other: 'Other',
       otherLabel: 'Describe your trade',
       otherHelper: 'Two or three words is enough.',
-      // not in the design
       loading: 'Loading trades…',
       loadFailed: 'We could not load the list of trades.',
       retry: 'Try again',
@@ -136,7 +132,6 @@ export const signUpCopy = {
       privacy: 'Privacy Notice',
       after: '. Your records stay yours.',
     },
-    // not in the design
     errors: {
       businessName: 'Enter your business name.',
       trade: 'Pick the closest match from the list.',
@@ -174,7 +169,7 @@ export const signInCopy = {
     title: (name: string) => (name ? `Welcome back, ${name}` : 'Welcome back'),
     lastSignIn: (when: string, device: string) => `Last sign-in: ${when} on a ${device}.`,
     firstSignIn: 'This is your first sign-in on record.',
-    // not in the design: shown until the backend returns the previous sign-in
+    // until the backend returns the previous sign-in
     noRecord: 'If a sign-in looks wrong, check where you are signed in.',
     thisDevice: {
       title: (type: 'phone' | 'tablet' | 'computer') => `This ${type}`,
@@ -197,7 +192,6 @@ export const signInCopy = {
     signOut: 'Sign out',
     signOutAll: 'Sign out of all other devices',
     footnote: 'Signing out never deletes your records.',
-    // not in the design
     loadFailed: 'We could not load your devices. Check your connection and try again.',
     retry: 'Try again',
   },
@@ -237,7 +231,6 @@ export const recoveryCopy = {
     newLabel: 'New number',
     placeholder: '0800 000 0000',
     submit: 'Continue',
-    // not in the design
     sameAsOld: 'This is the number you lost. Enter a number you can use now.',
   },
 
@@ -255,7 +248,6 @@ export const recoveryCopy = {
     uploading: 'Adding…',
     retry: 'Try again',
     submit: 'Send for review',
-    // not in the design
     customerLabel: "Customer's phone number",
     customerSave: 'Save',
     customerCancel: 'Cancel',
@@ -335,7 +327,7 @@ export const recoveryCopy = {
   },
 } as const;
 
-// no designs yet, placeholder wording
+// placeholder wording
 export const pageCopy = {
   notFound: {
     title: 'We could not find that page',
@@ -372,7 +364,7 @@ export const toastCopy = {
   sessionExpired: { title: 'Your session ended', description: 'Sign in again to carry on.' },
 } as const;
 
-// TODO(backend): placeholder (36 states + FCT). states, LGAs or towns? and the exact values
+// TODO(backend): placeholder list of states. confirm states vs LGAs vs towns
 export const LOCATIONS = [
   'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue',
   'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo',

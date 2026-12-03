@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { businessApi, OTHER_TRADE_SLUG } from '@/services/businessApi';
 
-/** the backend's trade names, without its "Others" catch-all (screens show their own "Other") */
+/** backend trade names minus "Others", screens add their own Other */
 export function useTrades() {
   const [names, setNames] = useState<string[] | null>(null);
   const [failed, setFailed] = useState(false);

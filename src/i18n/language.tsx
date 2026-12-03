@@ -8,10 +8,7 @@ export interface Language {
   short: string;
   /** native name, shown in the menu */
   name: string;
-  /**
-   * false = shows "Soon" and can't be picked, so nobody chooses Hausa and gets English.
-   * Flip once the copy exists.
-   */
+  /** false until the copy exists: shown as coming soon and can't be picked */
   available: boolean;
 }
 

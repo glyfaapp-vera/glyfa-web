@@ -1,5 +1,4 @@
-// step-up authentication copy (M-59), from the Figma designs. on web "this phone" reads
-// "this device", since it may be a laptop
+// says "device" rather than "phone" since web may be a laptop
 
 export const stepUpHeroCopy = {
   title: 'One more check',

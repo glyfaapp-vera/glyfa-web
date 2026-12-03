@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HttpError, NetworkError, uploadWithProgress } from './http';
 
-// minimal XMLHttpRequest stand-in: tests drive progress and the response by hand
+// fake XHR, tests drive progress and the response by hand
 class FakeXhr {
   static last: FakeXhr;
   upload: { onprogress: ((event: { lengthComputable: boolean; loaded: number; total: number }) => void) | null } = {

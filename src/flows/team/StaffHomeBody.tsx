@@ -8,12 +8,11 @@ import type { HomeBooking } from '@/services/homeTypes';
 
 interface StaffHomeBodyProps {
   bookings: HomeBooking[];
-  /** owner's "See what Chioma sees": same screen, nothing can be opened or changed */
+  /** owner's preview, read-only */
   preview?: boolean;
 }
 
-// staff Home below the greeting (M-45): their own bookings, ask the owner, and the areas they
-// can't open. shared by the real staff Home and the owner's preview
+// shared by staff Home and the owner's preview
 export function StaffHomeBody({ bookings, preview = false }: StaffHomeBodyProps) {
   const navigate = useNavigate();
 

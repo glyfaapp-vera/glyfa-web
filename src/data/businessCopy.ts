@@ -1,5 +1,3 @@
-// business profile copy (M-02), from the Figma designs
-
 import { BUSINESS_NAME_MAX_LENGTH } from '@/services/businessTypes';
 
 export const businessHeroCopy = {
@@ -16,8 +14,6 @@ export const businessHeroCopy = {
     description: 'Staff see bookings. The profile stays with the owner.',
   },
 } as const;
-
-// trade chips come from the backend's list (GET /services), the same one sign-up uses
 
 export const businessCopy = {
   overview: {
@@ -64,7 +60,6 @@ export const businessCopy = {
     other: 'Other',
     otherLabel: 'Describe your trade',
     otherHelper: 'Two or three words is enough.',
-    // not in the design
     loading: 'Loading trades',
     loadFailed: 'We could not load the list of trades.',
     errors: {
@@ -156,12 +151,10 @@ export const businessCopy = {
   cancel: 'Cancel',
 } as const;
 
-// toasts aren't in M-02; motion and feedback are a frontend call (reuses the app's existing toast)
 export const businessToastCopy = {
   saveFailed: { title: 'Your profile was not saved' },
-  /** first time a field is set */
   fieldAdded: (label: string) => ({ title: `${label} added` }),
-  /** a set field changed. the hint is for edits after setup, when the owner lands back on the overview */
+  /** the hint is for edits after setup */
   fieldUpdated: (label: string, withPublishHint: boolean) => ({
     title: `${label} updated`,
     description: withPublishHint ? 'Not live yet. Review and save to publish.' : undefined,

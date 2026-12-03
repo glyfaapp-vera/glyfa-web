@@ -27,7 +27,7 @@ type Load =
   | { status: 'not-found' }
   | { status: 'ready'; booking: BookingDetail };
 
-// a staff member's own booking (M-45). someone else's booking, even by its address, is refused
+// staff can only open their own bookings, even by direct URL
 export function BookingPage() {
   const { bookingId = '' } = useParams();
   const navigate = useNavigate();
@@ -37,7 +37,7 @@ export function BookingPage() {
   const [markFailed, setMarkFailed] = useState<string | null>(null);
   const [owner, setOwner] = useState(false);
 
-  // owners can open every booking and get the owner panel; staff only their own
+  // owners can open every booking and get the owner panel, staff only their own
   useEffect(() => {
     let cancelled = false;
     businessApi

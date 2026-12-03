@@ -12,8 +12,7 @@ export type ProofUpload =
   | { status: 'added'; fileId: string; fileName: string }
   | { status: 'failed'; error: string };
 
-// Photo ID, Selfie and Business proof for step-up recovery. one hidden file input, uploads with
-// real progress shown in the row's pill
+// one hidden file input, real upload progress in each row's pill
 export function useRecoveryProofs() {
   const inputRef = useRef<HTMLInputElement>(null);
   const target = useRef<RecoveryProof | null>(null);

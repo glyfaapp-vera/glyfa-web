@@ -10,16 +10,11 @@ export interface AuthLayoutProps {
   hero: AuthHeroProps;
   /** shows the Back link */
   onBack?: () => void;
-  /** e.g. "My bookings", "Home". "Back" by default */
   backLabel?: string;
   progress?: AuthProgressProps;
-  /**
-   * desktop spacing. 'auth' leaves a big gap above the heading (sign-in screens),
-   * 'compact' puts the heading right under Back, 'centered' centres short screens
-   * against the hero (success and notice screens)
-   */
+  /** desktop spacing above the heading. 'centered' centres short screens against the hero */
   spacing?: 'auth' | 'compact' | 'centered';
-  /** phones: let the screen's actions sit at the bottom (StepActions) */
+  /** phones: pin StepActions to the bottom */
   pinActions?: boolean;
   children: ReactNode;
 }
@@ -33,8 +28,7 @@ const contentTopClasses = {
 const mobileHeroUrl = AUTH_HERO_MOBILE_IMAGE_URL || AUTH_HERO_IMAGE_URL;
 
 
-// Frosted mobile card over the header image. Yellow-cyan wash is from the HTML mockup,
-// fades to white further down
+// frosted card over the header image, the tint fades to white further down
 const mobileCardStyle: CSSProperties = {
   background: [
     'linear-gradient(to bottom, rgba(255,255,255,.3) 0, rgba(255,255,255,.45) 110px, #fff 300px)',
@@ -44,13 +38,11 @@ const mobileCardStyle: CSSProperties = {
   WebkitBackdropFilter: 'blur(18px) saturate(140%)',
 };
 
-// Desktop: hero left, form right. Mobile: hero strip on top, form card overlapping it
 export function AuthLayout({ hero, onBack, backLabel = 'Back', progress, spacing = 'auth', pinActions = false, children }: AuthLayoutProps) {
   return (
     <div className="relative min-h-screen bg-white pt-[172px] lg:grid lg:grid-cols-[minmax(0,725fr)_minmax(0,650fr)] lg:gap-8 lg:p-8">
       <AuthHero {...hero} />
 
-      {/* mobile header strip */}
       <div
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-[230px] bg-linear-to-br from-[#fde047] via-[#fef9c3] to-[#7dd3fc] lg:hidden"
@@ -58,7 +50,7 @@ export function AuthLayout({ hero, onBack, backLabel = 'Back', progress, spacing
         {mobileHeroUrl && <ProgressiveImage src={mobileHeroUrl} alt="" />}
       </div>
 
-      {/* mobile only, desktop design has no picker yet */}
+      {/* no picker on desktop yet */}
       <LanguagePicker className="absolute top-3 right-4 z-30 lg:hidden" />
 
       <main
@@ -67,7 +59,6 @@ export function AuthLayout({ hero, onBack, backLabel = 'Back', progress, spacing
           spacing === 'centered' && 'lg:items-center',
         )}
       >
-        {/* Mobile card background */}
         <div
           aria-hidden="true"
           className="absolute inset-0 rounded-t-[40px] border-t border-white/70 shadow-[0_-8px_24px_rgba(16,24,40,0.06)] lg:hidden"
@@ -81,7 +72,6 @@ export function AuthLayout({ hero, onBack, backLabel = 'Back', progress, spacing
             spacing === 'auth' ? 'lg:pt-12 lg:pb-12' : 'lg:pt-6 lg:pb-6',
           )}
         >
-          {/* back left, progress centred */}
           <div className="relative flex h-[30px] items-center justify-center lg:h-6">
             {onBack && (
               <button

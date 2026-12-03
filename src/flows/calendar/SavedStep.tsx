@@ -9,7 +9,6 @@ import type { SavedChange } from './HoursFlow';
 
 const copy = calendarCopy.saved;
 
-/** "2 customers asked to rebook", "Ada and Tola" */
 function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;

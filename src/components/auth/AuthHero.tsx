@@ -3,13 +3,11 @@ import { ProgressiveImage } from '@/components/effects/ProgressiveImage';
 export interface AuthHeroProps {
   title: string;
   description: string;
-  /** Logo and copy are baked into the image, so title/description become the alt.
-   * Without it we draw a gradient + text in code */
+  /** has the copy baked in, title/description become the alt */
   imageUrl?: string;
 }
 
-// Locked to the image's 725×884 ratio so the baked-in text never crops. capped
-// so it's never taller than the viewport
+// keeps the image's 725×884 ratio so the baked-in text never crops
 const panelClasses =
   'relative hidden overflow-hidden rounded-[20px] lg:sticky lg:top-8 lg:flex lg:aspect-[725/884] lg:w-full lg:max-w-[calc((100vh_-_4rem)*725/884)] lg:flex-col lg:justify-between lg:self-start lg:justify-self-center';
 

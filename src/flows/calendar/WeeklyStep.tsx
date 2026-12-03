@@ -24,14 +24,14 @@ const breaksCopy = calendarCopy.breaks;
 interface WeeklyStepProps extends HoursStepProps {
   onBack: () => void;
   onSubmit: SubmitChange;
-  /** the change being checked, so Back from the clash keeps the edits */
+  /** pending change, so Back from the clash keeps the edits */
   initial?: { weekly: WeeklyHours; breaks: Break[] };
 }
 
 const newBreakId = () => `new-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 const openDays = (weekly: WeeklyHours) => WEEKDAYS.filter((day) => weekly[day].open);
 
-/** owner only: each day on or off with one time range, the same rows as the business profile hours */
+// owner only
 export function WeeklyStep({ person, availability, onBack, onSubmit, initial }: WeeklyStepProps) {
   const [weekly, setWeekly] = useState<WeeklyHours>(initial?.weekly ?? availability.weekly);
   const [breaks, setBreaks] = useState<Break[]>(initial?.breaks ?? availability.breaks);
@@ -57,7 +57,6 @@ export function WeeklyStep({ person, availability, onBack, onSubmit, initial }: 
       <AuthHeading title={copy.title} description={copy.description(person.name)} />
 
       <div className="flex flex-col max-lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start lg:gap-5">
-        {/* design: Save hours sits inside the card on desktop, at the bottom of the screen on phones */}
         <div className="flex flex-col max-lg:flex-1 lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-4">
           <ul className="flex flex-col gap-2.5">
             {WEEKDAYS.map((day) => {
@@ -90,7 +89,7 @@ export function WeeklyStep({ person, availability, onBack, onSubmit, initial }: 
           </StepActions>
         </div>
 
-        {/* desktop: breaks beside the week, like the design. phones reach them from Hours and days off */}
+        {/* phones get to breaks from the hub instead */}
         <aside className="hidden flex-col gap-2.5 rounded-[20px] border border-[#e4e7ec] p-4 lg:flex">
           <h2 className="font-head text-[13px] font-semibold text-[#0b0f19]">{copy.breaksTitle}</h2>
           {breaks.length === 0 && <p className="font-body text-[12px] text-[#5b6475]">{breaksCopy.empty}</p>}
@@ -148,11 +147,8 @@ interface DayEditorProps {
 
 const LAST = 23 * 60 + 30;
 
-/**
- * one day's hours and breaks. phones: a full screen pushed over the week (design). desktop: a
- * panel from the right edge. a native <dialog>, so focus stays inside and Escape closes it.
- * nothing is saved until "Save Tuesday"; even then only into the week, which "Save hours" sends
- */
+// native <dialog> so focus stays inside and Escape closes it
+// saving only updates the week, nothing is sent until Save hours
 function DayEditor({ day, personName, weekly, value: initialValue, breaks: initialBreaks, onSave, onClose }: DayEditorProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [value, setValue] = useState(initialValue);
@@ -245,7 +241,6 @@ function DayEditor({ day, personName, weekly, value: initialValue, breaks: initi
           </Callout>
         )}
 
-        {/* design: stacked on phones, Save and Cancel side by side in the desktop panel */}
         <div className="mt-auto flex flex-col gap-4 pt-8 lg:flex-row lg:items-center lg:gap-6">
           <Button fullWidth className="lg:flex-1" disabled={Boolean(problem)} onClick={() => onSave(value, breaks)}>
             {dayCopy.save(dayName)}

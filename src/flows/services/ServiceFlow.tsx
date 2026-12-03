@@ -64,7 +64,7 @@ const EMPTY_DRAFT: ServiceDraft = {
   minutes: 0,
   depositMode: 'required',
   depositKind: 'percent',
-  // every stepper starts at 0, so the first + shows the minus melting out (decided 2 Dec)
+  // start at 0 so the first + plays the minus animation
   depositValue: 0,
   materials: 0,
   commissionPercent: 0,
@@ -81,9 +81,7 @@ interface Editing {
   minutes: number;
 }
 
-// M-10: services and prices, owner only. adding is four steps (basics, deposit, costs, review);
-// editing a price or time never changes bookings already made, and a longer time that runs into
-// existing bookings needs an explicit choice
+// editing never touches existing bookings. a longer time that clashes needs a choice
 export function ServiceFlow() {
   const navigate = useNavigate();
   const { step, goTo } = useFlowStep('/app/services', SLUGS);
@@ -109,8 +107,7 @@ export function ServiceFlow() {
     void fetchServices();
   }, [fetchServices]);
 
-  // tidy up after the screen has changed, not before: clearing first would trip the "needs
-  // something done this visit" redirects below on the way out
+  // clear after navigating, otherwise the redirects below fire on the way out
   useEffect(() => {
     if (step === 'added') clearDraft();
     if (step === 'list' || step === 'updated') {
@@ -122,7 +119,7 @@ export function ServiceFlow() {
   }, [step]);
 
   if (step === null) return <NotFoundPage />;
-  // staff see "Not available to staff" until a staff view of services is designed (decided 2 Dec)
+  // staff get the owner-only notice until there's a staff view of services
   if (load.status === 'forbidden') return <Navigate to="/app/locked" replace />;
 
   // steps that need something done this visit
@@ -376,7 +373,7 @@ function BasicsStep({
   const copy = serviceCopy.basics;
   const [touched, setTouched] = useState(false);
   const missing = basicsMissing(draft);
-  // design: the empty name turns red and "Not saved yet" shows once they've tried
+  // the empty name only turns red after they've tried to save
   const showErrors = touched && missing;
   return (
     <div className={stepRootClass}>
@@ -445,7 +442,7 @@ function DepositStep({
   const copy = serviceCopy.deposit;
   const percent = draft.depositKind === 'percent';
 
-  // switching kind starts the amount from 0 again: 20% and ₦2,000 aren't the same deposit
+  // switching kind resets the amount, 20% and ₦2,000 aren't comparable
   function setKind(kind: DepositKind) {
     if (kind === draft.depositKind) return;
     onChange({ depositKind: kind, depositValue: 0 });
@@ -579,7 +576,6 @@ function ReviewStep({
   return (
     <div className={stepRootClass}>
       <AuthHeading title={copy.title} description={copy.description} />
-      {/* customer-facing details first, then the owner-only costs */}
       <ul className="flex flex-col gap-2.5">
         <li>
           <ListRow title={draft.name.trim()} description={copy.customerLine(draft.minutes, formatNaira(draft.price), depositLabel(draft))} />
@@ -734,7 +730,7 @@ function OverlapStep({
           {failed}
         </Callout>
       )}
-      {/* future conflicts are never resolved silently: the owner keeps, reviews or cancels */}
+      {/* never resolve conflicts silently */}
       <StepActions>
         <Button
           fullWidth

@@ -1,5 +1,4 @@
-// TODO(backend): proposal for passkeys and unlock codes (see README, "Sign-in and security").
-// the server creates WebAuthn options and verifies the result; only this file needs updating
+// TODO(backend): proposed paths, see README. server issues and verifies the WebAuthn options
 
 import { createPasskey, getPasskey, type CreationOptionsJson, type RequestOptionsJson } from '@/lib/passkey';
 import { apiRequest } from '../http';
@@ -23,7 +22,7 @@ export const realSecurityApi: SecurityApi = {
         await apiRequest<void>('/auth/passkeys/register', { method: 'POST', body: credential });
         return apiRequest<SecurityState>('/auth/security');
       }
-      // TODO(backend): turning Google or Apple on needs their sign-in flow (M-58), not designed for web yet
+      // TODO(backend): Google/Apple need their own sign-in flow, not done for web yet
       return apiRequest<SecurityState>(`/auth/security/shortcuts/${kind}`, { method: 'PUT', body: { enabled } });
     }),
 

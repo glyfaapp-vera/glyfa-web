@@ -54,7 +54,7 @@ describe('working-time maths', () => {
 });
 
 describe('clashes (shown before anything is saved)', () => {
-  it('finds bookings inside new days off, like the design (2 bookings)', () => {
+  it('finds bookings inside new days off', () => {
     const after = applyChange(ngozi, { kind: 'days-off', from: FRIDAY, to: '2026-11-22', reason: 'leave' }, () => 'd1');
     const bookings = [at(FRIDAY, '10:00', 180), at('2026-11-23', '10:00', 60)];
     expect(findClashes(ngozi, after, bookings, longAgo).map((item) => item.id)).toEqual([`${FRIDAY}-10:00`]);

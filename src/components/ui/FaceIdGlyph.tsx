@@ -20,12 +20,7 @@ const TONES = {
 const ERROR_STROKE = '#f04438';
 const BRAND = '#eeff00';
 
-/**
- * Face ID glyph from Tobi's exports, drawn in code so it can animate: four corner brackets and a
- * face that draw in, a scan band that sweeps while checking, a checkmark that springs in on
- * success, and a red shake on error. Status is announced to screen readers by the screen's text,
- * so the glyph itself is decorative.
- */
+// drawn in code so it can animate (faceid.css). decorative, the screen's text has the status
 export function FaceIdGlyph({ status, tone = 'dark', size = 72, className }: FaceIdGlyphProps) {
   const clipId = `faceid-clip-${useId().replace(/:/g, '')}`;
   const bandId = `faceid-band-${useId().replace(/:/g, '')}`;

@@ -1,5 +1,4 @@
-// fake booking details. staff are Chioma: b1 and b3 are hers, b2 is Blessing's, so opening it
-// as staff is refused. customer numbers only come back for staff when the owner shows them
+// staff is Chioma (b1, b3). b2 is Blessing's, so staff get forbidden on it
 
 import { AuthApiError } from '../authTypes';
 import type { BookingApi, BookingDetail } from '../bookingTypes';
@@ -16,7 +15,7 @@ function find(id: string) {
     const booking = bookings.find((item) => item.id === id);
     if (booking) return { booking, memberId };
   }
-  // the calendar's other bookings (M-16)
+  // the calendar's other bookings
   const extra = MOCK_CALENDAR_BOOKINGS.find((item) => item.id === id);
   if (!extra) return null;
   const { id: bookingId, startsAt, service, customerFirstName, status } = extra;

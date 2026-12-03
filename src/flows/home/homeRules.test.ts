@@ -28,7 +28,7 @@ describe('greeting', () => {
 });
 
 describe('dates and times', () => {
-  it('formats the banner date like the design', () => {
+  it('formats the banner date', () => {
     expect(formatShortDate(local(9))).toBe('Tue 17 Nov');
   });
 

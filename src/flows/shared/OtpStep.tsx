@@ -22,24 +22,21 @@ export interface OtpStepProps<T> {
   phoneDisplay: string;
   initialChannel: OtpChannel;
   initialResendAt: number;
-  /** Main button label: "Check code" in sign up, "Sign in" in sign in. */
   submitLabel?: string;
   /** sign up and sign in resend through different endpoints */
   onResend: () => Promise<SendOtpResult>;
-  /** checks the code. sign up, sign in and recovery each verify through their own endpoint */
   verify: (code: string) => Promise<VerifyOtpResult<T>>;
-  /** what a correct code gave back: a verification token, or the new session on sign in */
+  /** verification token, or the session on sign in */
   onVerified: (value: T) => void | Promise<void>;
-  /** "Change my number" on the expired state; omit to hide */
+  /** omit to hide the change-number link */
   onChangeNumber?: () => void;
-  /** recovery links ("Can't get the code?", "I lost access..."); omit to hide */
+  /** omit to hide the recovery links */
   onCantGetCode?: () => void;
   onLostNumber?: () => void;
-  /** overrides the WhatsApp/SMS notice, like the green "Approved" one after recovery */
+  /** replaces the WhatsApp/SMS notice */
   idleNotice?: ReactNode;
 }
 
-/** Enter the code: WhatsApp, SMS, wrong, locked and expired states */
 export function OtpStep<T>({
   phoneDisplay,
   initialChannel,
@@ -79,7 +76,7 @@ export function OtpStep<T>({
     try {
       const result = await verify(code);
       if (result.status === 'verified') {
-        // keep loading while the next step is prepared; failures show below
+        // keep loading while the next step is prepared, failures show below
         await onVerified(result.value);
         return;
       }
@@ -131,7 +128,7 @@ export function OtpStep<T>({
     <form noValidate onSubmit={(event) => void handleSubmit(event)}>
       <AuthHeading title={copy.title} description={copy.description(phoneDisplay)} />
 
-      {/* no status notice while the wrong-code error shows (per design) */}
+      {/* no status notice while the wrong-code error shows */}
       {isLocked ? (
         <Callout tone="error" title={copy.locked.title} live className="mb-5">
           {copy.locked.body}

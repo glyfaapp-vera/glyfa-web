@@ -1,4 +1,4 @@
-// screens import from here. real backend once 'team' is live in backendLive.ts and VITE_USE_MOCK_API=false
+// mock until 'team' is live in backendLive.ts
 
 import { isLive } from './backendLive';
 import { mockTeamApi } from './mock/teamMock';

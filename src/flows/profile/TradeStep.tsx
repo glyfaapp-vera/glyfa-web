@@ -19,7 +19,7 @@ interface TradeStepProps {
   onCancel: () => void;
 }
 
-/** a trade that isn't one of the chips (typed under Other) opens as Other */
+/** a saved trade that isn't a chip opens as Other */
 function initialSelection(names: readonly string[], value: string | null) {
   if (!value) return { selected: null, other: '' };
   const chip = matchTrade(names, value);
@@ -32,7 +32,7 @@ export function TradeStep({ initialValue, onSave, onCancel }: TradeStepProps) {
   const [other, setOther] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  // the chips come from the backend, so the saved trade is matched once they arrive
+  // chips come from the backend, so match the saved trade once they load
   useEffect(() => {
     if (!trades.names) return;
     const initial = initialSelection(trades.names, initialValue);
@@ -51,7 +51,7 @@ export function TradeStep({ initialValue, onSave, onCancel }: TradeStepProps) {
         setError(copy.errors.otherEmpty);
         return;
       }
-      // saved as typed (design: "Other trade")
+      // saved as typed
       onSave(other.trim());
       return;
     }

@@ -3,7 +3,7 @@ import { OwnerOnlyNotice } from '@/flows/shared/OwnerOnlyNotice';
 import { staffCopy } from '@/data/teamCopy';
 import { StaffLayout } from './StaffLayout';
 
-// "Not available to staff": the owner-only areas, including when opened by a direct link
+// shown to staff for owner-only areas, including direct links
 export function LockedPage() {
   const navigate = useNavigate();
   return (

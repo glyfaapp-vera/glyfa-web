@@ -1,8 +1,5 @@
-// fake Home backend. off with VITE_USE_MOCK_API=false
-//
-// setup progress reads the mock business profile, so publishing it moves "2 of 5" along.
-// no services or payout account exist yet, so setup isn't finished; the "Dev only" switch on
-// More marks setup finished to see the daily Home. role comes from the same switch as the profile
+// setup progress reads the business and services mocks. mockHomeControls can
+// mark setup finished to get the daily Home
 
 import type { HomeApi, HomeBooking } from '../homeTypes';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
@@ -57,7 +54,7 @@ export const mockHomeApi: HomeApi = {
       setup: {
         profileDone: finished ? 5 : profileDone,
         profileTotal: 5,
-        // real count from the services mock; "Setup finished" pretends there are some
+        // fake a few when setup is forced finished
         servicesCount: finished ? Math.max(3, mockServiceCount()) : mockServiceCount(),
         payoutAdded: finished,
       },

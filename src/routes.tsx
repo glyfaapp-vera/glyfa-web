@@ -26,7 +26,7 @@ import { LegalPage } from '@/pages/LegalPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useSession } from '@/session/SessionProvider';
 
-// signed-out users get sent to /signin; a locked app (passkey on, M-57) goes to /unlock first
+// signed-out users go to /signin, a locked app goes to /unlock first
 function RequireSession() {
   const { session } = useSession();
   const locked = useSyncExternalStore(onLockChange, isLocked);
@@ -41,33 +41,7 @@ function StartRedirect() {
   return <Navigate to={session ? '/app' : '/signup/welcome'} replace />;
 }
 
-/**
- * Routes:
- *  /signup/:step    welcome, phone, code, about, business, ready
- *  /signin/:step?   (phone), code, welcome-back, devices
- *  /recovery/:step  cant-get-code, lost-number, new-number, proof, review,
- *                   more-proof, confirm, back-in, decision, not-approved
- *  /app             Home inside the app shell (header, sidebar, pill bar), signed in only
- *  /app/more        Your business
- *  /app/calendar    bookings by day (M-16); owner sees everyone, staff their own
- *  /app/calendar/hours/:step?  working hours and days off (M-16): (hours), weekly, breaks,
- *                   days-off, clash, saved, preview. ?who=<memberId> picks whose
- *  /app/welcome     Account ready, after sign-up
- *  /app/team/:step? team (owner): (list), add, invited, permissions, changes, preview
- *  /app/payout/:step? payout account with step-up (M-59): (account), confirm, code, change,
- *                   changed, failed, recover, sent, recovered
- *  /app/services/:step? services (M-10): (list), add, deposit, costs, review, added, edit,
- *                   updated, overlap
- *  /app/bookings/:id  one booking; staff only their own
- *  /app/me          your profile
- *  /app/locked      "Not available to staff"
- *  /security/:step? sign-in and security: (settings), setup, personal, ended
- *  /unlock/:step?   locked app: (unlock), no-match, code, done
- *  /app/profile/:step?  business profile: (overview), name, trade, location, hours,
- *                   logo, review, saved, history
- *  /terms, /privacy placeholders
- */
-// DESIGN-PENDING: tabs and actions without a design yet show a placeholder inside the shell
+// DESIGN-PENDING: unbuilt tabs show a placeholder inside the shell
 const PLACEHOLDERS: [string, string][] = [
   ['who-owes', navCopy.whoOwes],
   ['stock', navCopy.stock],
@@ -82,7 +56,7 @@ const PLACEHOLDERS: [string, string][] = [
   ['review-bookings', 'Review each booking'],
 ];
 
-// staff opening these, even by direct link, get "Not available to staff" (M-45)
+// staff get the locked page for these, even by direct link
 const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'review-bookings', 'booking-link', 'customers', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
 
 export const router = createBrowserRouter([

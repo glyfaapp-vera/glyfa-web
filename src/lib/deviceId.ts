@@ -1,5 +1,5 @@
-// a random id for this browser, kept so the backend sees the same "installation" on every sign-in.
-// clearing site data makes a new one, which the backend treats as a new device
+// persisted so the backend sees the same device on every sign-in.
+// clearing site data means a new device
 
 const STORAGE_KEY = 'glyfa.deviceId';
 

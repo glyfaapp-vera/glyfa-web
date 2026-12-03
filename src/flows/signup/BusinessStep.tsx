@@ -25,7 +25,7 @@ interface BusinessStepProps {
 
 type BusinessErrors = Partial<Record<keyof BusinessValues | 'otherTrade', string>>;
 
-/** case/space-insensitive match against the list */
+/** case and space insensitive */
 function findOption<T extends string>(options: readonly T[], input: string) {
   const needle = input.trim().toLowerCase();
   return options.find((option) => option.toLowerCase() === needle);
@@ -38,7 +38,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
   const trades = useTrades();
   const tradeOptions = trades.names ? [...trades.names, copy.trade.other] : [];
 
-  // coming back with a trade the owner typed under "Other": reopen it that way
+  // reopen a custom trade under Other
   useEffect(() => {
     const names = trades.names;
     const saved = initialValues.trade.trim();
@@ -60,7 +60,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
 
     const picked = findOption(tradeOptions, values.trade);
     const isOther = picked === copy.trade.other;
-    // "Other" saves the owner's own words
+    // Other saves the typed text
     const trade = isOther ? otherTrade.trim() : picked;
     const location = findOption(LOCATIONS, values.location);
     const nextErrors: BusinessErrors = {
@@ -77,7 +77,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
     try {
       await onSubmit({
         businessName: values.businessName.trim(),
-        // exact list values, with proper capitalisation
+        // use the list's spelling
         trade,
         location,
       });

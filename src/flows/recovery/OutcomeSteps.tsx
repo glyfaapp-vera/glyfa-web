@@ -19,14 +19,13 @@ import { PhotoTrailing } from './ProofStep';
 import { useProofPicker } from './useProofPicker';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 
-// M-03.5 Under review
 
 interface ReviewStepProps {
   recoveryCase: RecoveryCase;
   newPhoneDisplay: string;
   onAddMore: () => void;
   onCancel: () => void;
-  /** mock API only: buttons to jump to each review outcome */
+  /** mock only: buttons to jump to each outcome */
   onMockOutcome?: (outcome: RecoveryStatus['status']) => void;
 }
 
@@ -89,7 +88,6 @@ export function ReviewStep({ recoveryCase, newPhoneDisplay, onAddMore, onCancel,
   );
 }
 
-// M-03.6 Needs one more thing
 
 interface MoreProofStepProps {
   request: Extract<RecoveryStatus, { status: 'needs-more' }>;
@@ -164,7 +162,6 @@ export function MoreProofStep({ request, onSubmit, onContactSupport }: MoreProof
   );
 }
 
-// M-03.8 You are back in
 
 interface BackInStepProps {
   result: RecoveryResult;
@@ -206,7 +203,6 @@ export function BackInStep({ result, newPhoneDisplay, onOpenBusiness, onSeeDecis
   );
 }
 
-// M-03.9 How this was decided
 
 export function DecisionStep({ reference }: { reference: string }) {
   const copy = recoveryCopy.decision;
@@ -276,7 +272,6 @@ export function DecisionStep({ reference }: { reference: string }) {
   );
 }
 
-// M-03.10 Not approved
 
 interface NotApprovedStepProps {
   reason: string;

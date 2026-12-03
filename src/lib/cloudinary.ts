@@ -6,7 +6,7 @@ export function isCloudinaryUrl(url: string) {
   return /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(url);
 }
 
-/** Replaces any existing transformations, doesn't chain them. */
+/** replaces existing transformations instead of chaining */
 export function withTransformations(url: string, transformations: string): string {
   if (!isCloudinaryUrl(url)) return url;
   const [base, rest = ''] = url.split('/upload/');
@@ -15,10 +15,7 @@ export function withTransformations(url: string, transformations: string): strin
   return `${base}/upload/${transformations}/${parts.join('/')}`;
 }
 
-/**
- * Tiny blurred placeholder (a few hundred bytes). Blur goes after any existing crop
- * so the framing matches. null for non-Cloudinary URLs.
- */
+// tiny blurred placeholder. blur goes after any crop so the framing matches
 export function cloudinaryPlaceholder(url: string): string | null {
   if (!isCloudinaryUrl(url)) return null;
   const [base, rest = ''] = url.split('/upload/');

@@ -33,8 +33,6 @@ const SLUGS: Record<SecurityStep, string> = {
   ended: 'ended',
 };
 
-// "Make sign-in quick" (once, after the first sign-in), "Sign-in and security" (from More),
-// "Sign-in is personal" and "Session ended"
 export function SecurityFlow() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -175,7 +173,7 @@ export function SecurityFlow() {
         </StepActions>
       </div>
     ) : (
-      // nothing ended this visit (refresh, typed address)
+      // nothing ended this visit (refresh or typed URL)
       <Navigate to="/security" replace />
     );
   }

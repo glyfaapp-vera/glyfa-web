@@ -1,4 +1,4 @@
-// screens import from here. real backend once 'payout' is live in backendLive.ts and VITE_USE_MOCK_API=false
+// mock until 'payout' is live in backendLive.ts
 
 import { isLive } from './backendLive';
 import { mockPayoutApi } from './mock/payoutMock';

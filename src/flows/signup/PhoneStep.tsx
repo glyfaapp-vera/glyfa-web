@@ -11,7 +11,7 @@ import { requestErrorMessage } from '@/lib/requestErrorMessage';
 const copy = signUpCopy.phone;
 
 interface PhoneStepProps {
-  /** Pre-fills the field when the user comes back to this step. */
+  /** prefill when coming back to this step */
   initialValue: string;
   onCodeSent: (input: { phoneInput: string; e164: string; result: SendOtpResult }) => void;
   onSignInInstead: () => void;

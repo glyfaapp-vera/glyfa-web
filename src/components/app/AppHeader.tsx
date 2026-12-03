@@ -7,12 +7,10 @@ import { BellIcon } from './NavIcons';
 interface AppHeaderProps {
   /** null while loading */
   businessName: string | null;
-  /** the logo from the business profile; initials when there's none */
+  /** business logo, initials when there's none */
   logoUrl: string | null;
 }
 
-// logo left; business logo and notifications right. the business logo is the one added in the
-// profile's "Add your logo" step (decided 2 Dec), initials until there is one
 export function AppHeader({ businessName, logoUrl }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#eef1f5] bg-white/90 px-4 backdrop-blur-md lg:h-[72px] lg:px-8">
@@ -31,7 +29,7 @@ export function AppHeader({ businessName, logoUrl }: AppHeaderProps) {
             className="h-8 w-8 rounded-full border-[1.5px] text-[11px]"
           />
         )}
-        {/* TODO(design): notifications aren't designed yet */}
+        {/* TODO(design): notifications */}
         <button
           type="button"
           aria-label={navCopy.notifications}

@@ -44,14 +44,12 @@ export function NameStep({ initialValue, onSave, onCancel }: NameStepProps) {
         value={value}
         onChange={(event) => {
           setValue(event.target.value);
-          // design: emptying the field turns it red with the message
           setError(event.target.value.trim() ? null : copy.errors.empty);
         }}
         hasError={Boolean(error)}
         helperText={error ?? copy.helper}
       />
 
-      {/* design: Save is disabled while the field is empty */}
       <StepActions>
         <Button type="submit" fullWidth disabled={isEmpty}>
           {copy.submit}

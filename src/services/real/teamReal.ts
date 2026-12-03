@@ -1,5 +1,4 @@
-// TODO(backend): paths and shapes are a proposal (see README, "Team").
-// only this file needs updating, screens only see TeamApi
+// TODO(backend): proposed paths, see README
 
 import { apiRequest } from '../http';
 import type { MyProfile, PermissionChange, PermissionSettings, StaffPreview, Team, TeamApi, TeamInvite } from '../teamTypes';

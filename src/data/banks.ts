@@ -1,6 +1,4 @@
-// Nigerian banks for the payout account dropdown.
-// TODO(backend): replace with the list from the payment provider, which also gives the bank codes
-// needed for the account name check
+// TODO(backend): use the payment provider's list, it has the bank codes the name check needs
 export const NIGERIAN_BANKS = [
   'Access Bank',
   'Citibank',

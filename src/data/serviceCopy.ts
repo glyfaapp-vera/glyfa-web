@@ -1,5 +1,3 @@
-// service catalogue copy (M-10), from the Figma designs
-
 export const servicesHeroCopy = {
   title: 'Your services, your prices',
   description: 'Set them once. Customers book them.',

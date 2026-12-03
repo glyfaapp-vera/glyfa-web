@@ -19,7 +19,7 @@ export function AuthHeading({ title, description, mobileTitle, mobileDescription
     document.title = `${documentTitle ?? title} · glyfa`;
   }, [title, documentTitle]);
 
-  // focus the heading on each new screen (a11y), unless an input already autofocused
+  // focus the heading on each new screen, unless an input already autofocused
   useEffect(() => {
     const active = document.activeElement;
     if (!active || active === document.body) headingRef.current?.focus({ preventScroll: true });

@@ -40,9 +40,8 @@ const SLUGS: Record<ProfileStep, string> = {
 
 const DRAFT_KEY = 'glyfa.profile.draft';
 
-// TODO(pm): open question whether each row's Save publishes straight away or the
-// "Review and save" step publishes everything. built as a draft + one publish for now,
-// switching means calling saveProfile in saveField and dropping the review step
+// TODO(pm): rows may need to publish on Save instead of via review.
+// to switch, call saveProfile in saveField and drop the review step
 export function BusinessProfileFlow() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -96,8 +95,7 @@ export function BusinessProfileFlow() {
     );
   }
 
-  // design (M-02 "Owner only"): staff can't open or change profile settings and are sent back
-  // to their bookings. same screen on every profile address, so direct links are refused too
+  // staff get the same notice on every profile URL, direct links included
   if (isStaff) {
     return (
       <AuthLayout hero={hero} spacing="centered" pinActions>
@@ -126,8 +124,7 @@ export function BusinessProfileFlow() {
     const next = { ...current, [field]: value };
     setDraft(next);
 
-    // nothing is live until "Save and publish", so the wording never says "saved".
-    // during setup the next screen opens straight away, so just confirm it was added
+    // nothing is live until publish, so don't say "saved"
     const label = businessCopy.overview.rows[field].title;
     if (JSON.stringify(current[field]) !== JSON.stringify(value)) {
       toast(

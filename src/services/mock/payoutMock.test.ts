@@ -14,7 +14,7 @@ describe('step-up (mock)', () => {
     const change = await mockPayoutApi.changePayoutAccount({ bankName: 'Zenith Bank', accountNumber: '0123456789' }, token);
     expect(change.account).toMatchObject({ bankName: 'Zenith Bank', accountLast4: '6789' });
     expect(change.method).toBe('passkey');
-    // used once: the same token can't make a second change
+    // tokens are single use
     await expect(
       mockPayoutApi.changePayoutAccount({ bankName: 'UBA', accountNumber: '0123456780' }, token),
     ).rejects.toMatchObject({ code: 'forbidden' });

@@ -16,14 +16,14 @@ const copy = calendarCopy.clash;
 
 interface ClashStepProps {
   pending: PendingChange;
-  /** desktop: a pop-up over the screen the change came from (design). phones: its own screen */
+  /** pop-up on desktop, full screen on phones */
   asDialog: boolean;
   onBack: () => void;
   onResolve: (choice: ClashChoice) => Promise<void>;
   onCancel: () => void;
 }
 
-// shown before anything is saved (M-16): the change only applies once a choice is made
+// nothing is saved until they pick an option
 export function ClashStep({ pending, asDialog, onBack, onResolve, onCancel }: ClashStepProps) {
   const [busy, setBusy] = useState<ClashChoice | null>(null);
   const [error, setError] = useState(false);
@@ -97,7 +97,7 @@ export function ClashStep({ pending, asDialog, onBack, onResolve, onCancel }: Cl
   );
 }
 
-/** the desktop pop-up: a white card over the dimmed screen, Escape or the backdrop goes back */
+// Escape or a backdrop click goes back
 function ClashDialog({ title, description, onClose, children }: { title: string; description: string; onClose: () => void; children: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 

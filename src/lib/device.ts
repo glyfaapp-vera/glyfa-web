@@ -1,5 +1,5 @@
-// For the "Where you are signed in" list. There's no way to tell laptop from desktop,
-// and newer Android browsers report the model as "K", hence the "Android phone" fallback.
+// can't tell laptop from desktop. newer Android browsers report the model as "K",
+// hence the generic Android phone fallback
 
 export type DeviceType = 'phone' | 'tablet' | 'computer';
 
@@ -9,7 +9,7 @@ export interface DeviceInfo {
   os: string;
   /** "Chrome", "Safari", "Samsung Internet"... */
   browser: string;
-  /** display name: "iPhone", "SM-A145F", "Chrome on Windows" */
+  /** "iPhone", "SM-A145F", "Chrome on Windows" */
   name: string;
 }
 

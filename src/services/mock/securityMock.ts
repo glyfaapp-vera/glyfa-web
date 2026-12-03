@@ -1,10 +1,5 @@
-// fake sign-in and security backend. off with VITE_USE_MOCK_API=false
-//
-// every shortcut starts off and "Make sign-in quick" hasn't been seen.
-// unlock: the next passkey check passes unless the "Dev only" switch says it won't match.
-// unlock code: 1234 works (same as sign-in), anything else is wrong.
-// the passkey toggle is greyed out on browsers without Touch ID, Windows Hello or a fingerprint
-// reader, unless the "Dev only" switch pretends there is one
+// unlock code 1234 works. mockSecurityControls can fail the next passkey check
+// or fake a platform authenticator
 
 import { AuthApiError } from '../authTypes';
 import { PasskeyNoMatchError, type SecurityApi, type SecurityState, type ShortcutKind } from '../securityTypes';

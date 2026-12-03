@@ -1,5 +1,4 @@
-// one booking's details (M-45 staff booking screen). bookings themselves aren't built yet, so
-// this is the slice the roles screens need
+// just the slice the roles screens need, bookings aren't built yet
 
 import type { BookingStatus } from './homeTypes';
 
@@ -10,19 +9,15 @@ export interface BookingDetail {
   service: string;
   customerFirstName: string;
   status: BookingStatus;
-  /**
-   * the customer's number, E.164. null when the owner keeps numbers from staff; the server
-   * leaves it out entirely so it never reaches the browser
-   */
+  /** E.164. null when hidden from staff, the server never sends it */
   customerPhone: string | null;
-  /** staff only: whether the owner shows numbers to staff */
   phonesShownToStaff: boolean;
 }
 
 export type BookingMark = 'arrived' | 'done' | 'no-show';
 
 export interface BookingApi {
-  /** throws AuthApiError 'forbidden' for someone else's booking (staff), 'not-found' when it doesn't exist */
+  /** 'forbidden' for staff on someone else's booking */
   getBooking(id: string): Promise<BookingDetail>;
   markBooking(id: string, mark: BookingMark): Promise<void>;
 }

@@ -21,7 +21,7 @@ import { FaceIdGlyph, type FaceIdStatus } from '@/components/ui/FaceIdGlyph';
 
 type UnlockStep = 'unlock' | 'no-match' | 'code' | 'done';
 
-/** how long the check or the red shake stays up before the next screen */
+// how long the result shows before moving on
 const RESULT_PAUSE_MS = 750;
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
@@ -32,8 +32,6 @@ const SLUGS: Record<UnlockStep, string> = {
   done: 'done',
 };
 
-// the locked app: Face ID or fingerprint (a passkey), or a one-time code. glyfa stays locked until
-// one of them passes
 export function UnlockFlow() {
   const navigate = useNavigate();
   const { session } = useSession();
@@ -42,7 +40,7 @@ export function UnlockFlow() {
   const [checking, setChecking] = useState(false);
   const [via, setVia] = useState<'passkey' | 'code'>('passkey');
   const [glyph, setGlyph] = useState<FaceIdStatus>('idle');
-  // checked once on arrival: unlocking releases the lock before "You're in" shows
+  // read once on mount: unlocking clears the lock before the success screen
   const [lockedOnArrival] = useState(isLocked);
 
   useEffect(() => {
@@ -60,14 +58,13 @@ export function UnlockFlow() {
 
   if (step === null) return <NotFoundPage />;
   if (!session) return <Navigate to="/signin" replace />;
-  // nothing to unlock (an old tab, a typed address)
+  // nothing to unlock (old tab or typed URL)
   if (step !== 'done' && !lockedOnArrival) return <Navigate to="/app" replace />;
 
   const passkeyOn = isPasskeyOnHere();
   const name = state?.displayName ?? session.user.displayName;
 
-  // the glyph scans while the browser's Face ID or fingerprint prompt is open, then shows the
-  // result for a moment before the next screen
+  // scan while the browser prompt is open, then hold the result briefly
   async function tryPasskey() {
     setChecking(true);
     setGlyph('scanning');
@@ -111,7 +108,7 @@ export function UnlockFlow() {
     case 'no-match':
       content = (
         <div className={`${stepRootClass} text-center`}>
-          {/* pink until they try again; dark while scanning, so the band shows */}
+          {/* dark while scanning so the band shows */}
           <FaceIdGlyph status={glyph} tone={glyph === 'scanning' || glyph === 'success' ? 'dark' : 'fail'} className="mx-auto mb-5" />
           <AuthHeading title={securityCopy.noMatch.title} description={securityCopy.noMatch.description} />
           <Callout tone="error" live title={securityCopy.noMatch.calloutTitle} className="text-left">
@@ -184,7 +181,7 @@ function CodeStep({ maskedPhone, onUnlocked }: { maskedPhone: string; onUnlocked
   const [checking, setChecking] = useState(false);
   const [resending, setResending] = useState(false);
 
-  // the code goes out on WhatsApp as the screen opens
+  // send the code on mount
   useEffect(() => {
     void securityApi.sendUnlockCode('whatsapp').catch(() => undefined);
   }, []);

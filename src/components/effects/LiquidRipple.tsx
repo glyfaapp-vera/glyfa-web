@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-// WebGL water ripple that follows the mouse over the hero image.
-// Fine pointer only, off with reduced motion or no WebGL (the plain image shows instead)
+// WebGL ripple under the mouse. fine pointer only, off with reduced motion or no WebGL
 
 const MAX_DROPS = 24;
 /** seconds */
@@ -163,7 +162,7 @@ export function LiquidRipple({ src }: { src: string }) {
       if (frame === null) frame = requestAnimationFrame(render);
     }
 
-    // Needs CORS. Cloudinary is fine, other hosts may fail silently and the plain image just stays
+    // needs CORS. fine on Cloudinary, other hosts may fail silently and keep the plain image
     let texture: WebGLTexture | null = null;
     const image = new Image();
     image.crossOrigin = 'anonymous';
@@ -193,7 +192,7 @@ export function LiquidRipple({ src }: { src: string }) {
       canvas.removeEventListener('pointermove', addDrop);
       if (frame !== null) cancelAnimationFrame(frame);
       image.onload = null;
-      // Don't loseContext() here. StrictMode remounts on the same canvas and a lost
+      // don't loseContext() here, StrictMode remounts on the same canvas and a lost
       // context comes back dead
       gl.deleteTexture(texture);
       gl.deleteBuffer(buffer);

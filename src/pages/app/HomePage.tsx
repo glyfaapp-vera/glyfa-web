@@ -63,7 +63,7 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
 
       <div className="mt-5 mb-3 flex items-center gap-3">
         <h2 className="font-head text-[13px] font-semibold text-[#0b0f19]">{copy.title}</h2>
-        {/* design: one dash per business profile detail, filled when set; the latest one is longer */}
+        {/* one dash per profile detail, filled when set, the latest one longer */}
         <div role="img" aria-label={copy.progress(setup.profileDone, setup.profileTotal)} className="flex items-center gap-1">
           {Array.from({ length: setup.profileTotal }, (_, index) => {
             const filled = index < setup.profileDone;
@@ -98,7 +98,6 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
         })}
       </ul>
 
-      {/* design: on desktop two slim buttons side by side */}
       <div className="mt-6 flex flex-col gap-3 lg:mt-5 lg:flex-row">
         <Button
           fullWidth
@@ -120,7 +119,7 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
         </Button>
       </div>
 
-      {/* gates, not walls: the booking link needs at least one service */}
+      {/* the booking link needs at least one service */}
       <FeedbackModal
         open={gateOpen}
         title={homeCopy.gate.title}
@@ -182,7 +181,7 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
 
         <section>
           <h2 className="font-head mb-2.5 text-[13px] font-semibold text-[#0b0f19]">{copy.thisMonth}</h2>
-          {/* counts only, no scores (design note) */}
+          {/* counts only, no scores */}
           <div className="grid grid-cols-3 gap-2.5">
             {stats.map((stat) => (
               <div key={stat.label} className="rounded-[12px] bg-[#f2f4f7] px-2 py-3 text-center">
@@ -197,7 +196,7 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
   );
 }
 
-// M-45 staff Home: the pill opens their profile, bookings open, locked rows explain why
+// staff Home: the pill opens their profile, locked rows explain why
 function StaffHome({ name, bookings }: { name: string; bookings: HomeBooking[] }) {
   const navigate = useNavigate();
   return (

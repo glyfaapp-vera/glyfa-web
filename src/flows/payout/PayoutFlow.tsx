@@ -49,13 +49,11 @@ const SLUGS: Record<PayoutStep, string> = {
   recovered: 'recovered',
 };
 
-/** the check or red shake stays up this long before the next screen */
+// how long the result shows before moving on
 const RESULT_PAUSE_MS = 750;
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
-// M-59: changing the payout bank account needs a fresh check first, even on a device that's
-// already signed in. the change form only opens after a pass, and the server refuses the change
-// without the step-up token it gave out
+// the change form only opens after a step-up check, the server enforces it too
 export function PayoutFlow() {
   const navigate = useNavigate();
   const { signOut } = useSession();
@@ -82,8 +80,7 @@ export function PayoutFlow() {
     void fetchAccount();
   }, [fetchAccount]);
 
-  // a pass is good for one change: forget it once the owner has left the change form. done after
-  // the move, so the "no pass, no form" guard below doesn't fire on the way out
+  // a pass covers one change. cleared after navigating so the guard below doesn't fire
   useEffect(() => {
     if (step === 'account' || step === 'changed') setStepUp(null);
   }, [step]);
@@ -91,7 +88,7 @@ export function PayoutFlow() {
   if (step === null) return <NotFoundPage />;
   if (load === 'forbidden') return <Navigate to="/app/locked" replace />;
 
-  // the change form never opens without a pass; results need something done this visit
+  // no pass, no form. results need something done this visit
   if (step === 'change' && !stepUp) return <Navigate to="/app/payout/confirm" replace />;
   if (step === 'changed' && !change) return <Navigate to="/app/payout" replace />;
   if (step === 'sent' && !reference) return <Navigate to="/app/payout/recover" replace />;
@@ -155,7 +152,7 @@ export function PayoutFlow() {
             setAccount(result.account);
             goTo('changed', { replace: true });
           }}
-          // the pass ran out or was refused: check again, nothing was changed
+          // pass expired or refused, check again
           onExpired={() => goTo('confirm', { replace: true })}
           onCancel={() => goTo('account')}
         />
@@ -333,7 +330,6 @@ function ConfirmStep({
   onCancel,
   onRecover,
 }: {
-  /** "The check did not pass": padlock, Still blocked, Try again and Recover access */
   failed?: boolean;
   onPassed: (token: StepUpToken) => void;
   onFailed: () => void;

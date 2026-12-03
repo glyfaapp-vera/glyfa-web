@@ -1,9 +1,5 @@
-// fake payout account and step-up backend. off with VITE_USE_MOCK_API=false
-//
-// the Face ID check follows the same "Next Face ID check fails" switch as unlock.
-// step-up code: 1234 works. account numbers must be 10 digits; one ending in 0000 fails the
-// account name check. recovery proof: "fail" in the filename fails the upload. the review
-// approves after one status check, to see "Access recovered"
+// code 1234 works. account numbers ending 0000 fail the name check.
+// "fail" in a proof filename fails the upload. review approves on the second status check
 
 import { AuthApiError } from '../authTypes';
 import type { PayoutAccount, PayoutApi, StepUpMethod, StepUpToken } from '../payoutTypes';
@@ -42,7 +38,7 @@ export const mockPayoutApi: PayoutApi = {
   },
 
   async stepUpWithPasskey() {
-    // same mock check as unlock, including its "fails" switch
+    // shares the unlock mock, including its fail switch
     await mockSecurityApi.unlockWithPasskey();
     return token('passkey');
   },

@@ -1,4 +1,4 @@
-// request and response shapes from the staging Swagger (/api/v1/docs, 2026-12-03)
+// shapes from staging Swagger at /api/v1/docs
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HOURS } from '@/flows/profile/profileRules';
@@ -39,9 +39,9 @@ describe('real business profile', () => {
     fetchMock.mockResolvedValue(ok({ business, completeness: {} }));
     const { profile, viewer } = await realBusinessApi.getProfile();
     expect(profile.name).toBe('Amina Home Care');
-    // "Others" shows the owner's own words
+    // 'others' trade shows alternateTrade
     expect(profile.trade).toBe('Hairdresser');
-    // the state from sign-up alone leaves location to do
+    // sign-up alone doesn't set a location
     expect(profile.location).toBeNull();
     expect(profile.hours?.mon).toEqual({ open: true, opens: '09:00', closes: '17:30' });
     expect(profile.hours?.tue.open).toBe(false);

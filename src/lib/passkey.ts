@@ -1,5 +1,4 @@
-// browser side of passkeys (WebAuthn). the backend creates the challenge options and checks the
-// result; these helpers only convert between JSON and the browser API
+// only converts WebAuthn options and results between JSON and the browser API
 
 /** Touch ID, Windows Hello or an Android fingerprint on this device */
 export async function platformPasskeyAvailable(): Promise<boolean> {
@@ -28,7 +27,7 @@ function toBase64Url(buffer: ArrayBuffer): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** options as the server sends them: binary fields base64url encoded */
+/** binary fields are base64url */
 export interface CreationOptionsJson {
   challenge: string;
   rp: { id?: string; name: string };
@@ -45,7 +44,7 @@ export interface RequestOptionsJson {
   allowCredentials?: { id: string; type: 'public-key' }[];
 }
 
-/** null when the person dismisses the prompt or the check fails */
+/** null if dismissed or failed */
 export async function createPasskey(options: CreationOptionsJson) {
   const credential = (await navigator.credentials
     .create({
@@ -71,7 +70,7 @@ export async function createPasskey(options: CreationOptionsJson) {
   };
 }
 
-/** null when the person dismisses the prompt or the face or finger doesn't match */
+/** null if dismissed or no match */
 export async function getPasskey(options: RequestOptionsJson) {
   const credential = (await navigator.credentials
     .get({

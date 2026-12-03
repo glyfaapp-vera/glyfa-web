@@ -15,7 +15,7 @@ export interface SkeletonProps {
   children: ReactNode;
 }
 
-/** Put all the pieces in one Skeleton so they share the sweep (see motion.css) */
+/** put all pieces in one Skeleton so they share the sweep (see motion.css) */
 export function Skeleton({
   loading = true,
   duration = 2.2,
@@ -67,8 +67,7 @@ export function SkeletonCircle({ size = 36, className, style }: PieceProps & { s
   );
 }
 
-/** No flicker: waits `delay` ms before showing, then keeps it up for at least
- * `minDuration` ms */
+/** waits `delay` ms before showing, then stays up for at least `minDuration` ms */
 export function useSkeletonTiming(loading: boolean, { delay = 150, minDuration = 400 } = {}) {
   const [showSkeleton, setShowSkeleton] = useState(false);
   const shownAt = useRef<number | null>(null);

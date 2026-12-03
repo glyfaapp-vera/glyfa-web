@@ -1,5 +1,4 @@
-// pure working-time maths for M-16, shared by the calendar screens and the mock backend.
-// times are "HH:MM", dates are "YYYY-MM-DD", both in local (business) time
+// shared by the calendar screens and the mock. "HH:MM" and "YYYY-MM-DD", local time
 
 import type { Availability, AvailabilityChange, CalendarBooking, DayOff } from '@/services/availabilityTypes';
 import { WEEKDAYS, type Weekday } from '@/services/businessTypes';
@@ -34,7 +33,7 @@ export function addDays(key: string, days: number): string {
   return dateKey(date);
 }
 
-/** whole days from one date to the other, counting both */
+/** inclusive */
 export function daysInclusive(from: string, to: string): number {
   return Math.round((parseDateKey(to).getTime() - parseDateKey(from).getTime()) / 86_400_000) + 1;
 }
@@ -43,7 +42,6 @@ export function weekdayOfKey(key: string): Weekday {
   return WEEKDAYS[(parseDateKey(key).getDay() + 6) % 7] ?? 'mon';
 }
 
-/** the 7 dates starting at `start` */
 export function weekFrom(start: string): string[] {
   return Array.from({ length: 7 }, (_, index) => addDays(start, index));
 }
@@ -86,7 +84,7 @@ export function bookingFits(availability: Availability, booking: Pick<CalendarBo
   return !breaksOn(availability, span.key).some((item) => overlaps(span, { start: toMinutes(item.start), end: toMinutes(item.end) }));
 }
 
-/** the availability after a change. new days off get `newId` */
+/** new days off get `newId` */
 export function applyChange(availability: Availability, change: AvailabilityChange, newId: () => string): Availability {
   switch (change.kind) {
     case 'weekly':
@@ -103,10 +101,7 @@ export function applyChange(availability: Availability, change: AvailabilityChan
   }
 }
 
-/**
- * upcoming bookings for this person that fit their time now but wouldn't after the change.
- * a booking already kept outside hours isn't asked about again
- */
+// bookings that fit before but not after. ones already kept outside hours aren't asked about again
 export function findClashes(
   before: Availability,
   after: Availability,
@@ -125,10 +120,7 @@ export function findClashes(
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
-/**
- * start times a customer could book on a date: inside working hours, clear of breaks and other
- * bookings, and not already past. every `step` minutes, for something `length` minutes long
- */
+/** bookable slots every `step` min for a `length` min booking, skipping past times */
 export function openTimes(
   availability: Availability,
   bookings: readonly CalendarBooking[],

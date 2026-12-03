@@ -16,8 +16,6 @@ import { usePageTitle } from './usePageTitle';
 
 const copy = homeCopy.more;
 
-// "Sign in and security" opens M-57's sign-in and security screen
-// Home and roles designs merged (decided 2 Dec): every row from both, in this order
 const OWNER_ROWS = [
   { key: 'profile', to: '/app/profile' },
   { key: 'services', to: '/app/services' },
@@ -28,7 +26,7 @@ const OWNER_ROWS = [
   { key: 'security', to: '/security' },
 ] as const;
 
-// TODO(design): staff More isn't designed, staff only get sign-in and security for now
+// TODO(design): no staff More yet, staff only get sign-in and security
 const STAFF_ROWS = [{ key: 'security', to: '/security' }] as const;
 
 export function MorePage() {
@@ -45,7 +43,6 @@ export function MorePage() {
     <div className="animate-step flex flex-col">
       <GreetingBanner title={copy.title} subtitle={business.profile.name ?? ''} />
 
-      {/* design: one list on phones, two columns on desktop */}
       <ul className="mt-4 grid gap-2.5 lg:grid-cols-2">
         {rows.map((row) => (
           <li key={row.key}>
