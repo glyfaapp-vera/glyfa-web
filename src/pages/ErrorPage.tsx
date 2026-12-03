@@ -44,7 +44,8 @@ export function ErrorPage() {
           fullWidth
           onClick={() => {
             clearDrafts();
-            window.location.assign('/');
+            // BASE_URL so it stays inside the site on GitHub Pages
+            window.location.assign(import.meta.env.BASE_URL);
           }}
         >
           {copy.home}
