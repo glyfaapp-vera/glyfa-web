@@ -18,15 +18,17 @@ const copy = calendarCopy.daysOff;
 interface DaysOffStepProps extends HoursStepProps {
   onBack: () => void;
   onSubmit: SubmitChange;
+  /** the change being checked, so Back from the clash keeps what was picked */
+  initial?: { from: string; to: string; reason: DayOffReason };
 }
 
 /** tap the first and last day on the week strip, pick why, then check bookings before saving */
-export function DaysOffStep({ person, availability, staff, onBack, onSubmit }: DaysOffStepProps) {
+export function DaysOffStep({ person, availability, staff, onBack, onSubmit, initial }: DaysOffStepProps) {
   const today = dateKey(new Date());
-  const [weekStart, setWeekStart] = useState(today);
-  const [from, setFrom] = useState<string | null>(null);
-  const [to, setTo] = useState<string | null>(null);
-  const [reason, setReason] = useState<DayOffReason>('leave');
+  const [weekStart, setWeekStart] = useState(initial && initial.from > today ? initial.from : today);
+  const [from, setFrom] = useState<string | null>(initial?.from ?? null);
+  const [to, setTo] = useState<string | null>(initial?.to ?? null);
+  const [reason, setReason] = useState<DayOffReason>(initial?.reason ?? 'leave');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState(false);
   const last = to ?? from;
@@ -59,7 +61,7 @@ export function DaysOffStep({ person, availability, staff, onBack, onSubmit }: D
       <BackLink label={calendarCopy.day.back} onClick={onBack} />
       <AuthHeading title={copy.title} description={staff ? copy.descriptionOwn : copy.description(person.name)} />
 
-      <div className="lg:max-w-[620px] lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-5">
+      <div className="flex flex-col max-lg:flex-1 lg:max-w-[620px] lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-5">
         <WeekStrip
           start={weekStart}
           canGoEarlier={weekStart > today}
@@ -92,14 +94,13 @@ export function DaysOffStep({ person, availability, staff, onBack, onSubmit }: D
             {calendarCopy.errors.checkFailed}
           </Callout>
         )}
+        <StepActions className="lg:flex-row lg:items-center lg:gap-6">
+          <Button fullWidth className="lg:w-auto lg:min-w-[200px]" loading={checking} disabled={!from} onClick={() => void check()}>
+            {copy.check}
+          </Button>
+          <TextLink onClick={onBack}>{copy.cancel}</TextLink>
+        </StepActions>
       </div>
-
-      <StepActions className="lg:max-w-[620px] lg:flex-row lg:items-center lg:gap-6">
-        <Button fullWidth className="lg:w-auto lg:min-w-[200px]" loading={checking} disabled={!from} onClick={() => void check()}>
-          {copy.check}
-        </Button>
-        <TextLink onClick={onBack}>{copy.cancel}</TextLink>
-      </StepActions>
     </div>
   );
 }

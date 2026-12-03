@@ -8,6 +8,7 @@ import { Callout } from '@/components/ui/Callout';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { calendarCopy } from '@/data/calendarCopy';
+import { useIsDesktop } from '@/lib/useMediaQuery';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import {
   availabilityApi,
@@ -57,6 +58,7 @@ export function HoursFlow() {
   const navigate = useNavigate();
   const toast = useToast();
   const { business } = useAppData();
+  const desktop = useIsDesktop();
   const staff = business.viewer.role === 'staff';
   const [params] = useSearchParams();
   const { step, pathFor } = useFlowStep('/app/calendar/hours', SLUGS);
@@ -104,7 +106,8 @@ export function HoursFlow() {
     };
   }, [who]);
 
-  // a clash or saved result belongs to one visit: forget it once the person is back on hours
+  // a clash or saved result belongs to one visit: forget it once the person is back on hours.
+  // going Back from the clash keeps it, so the edit screen reopens with the same change
   useEffect(() => {
     if (step === 'hub') {
       setPending(null);
@@ -166,6 +169,18 @@ export function HoursFlow() {
     content = showSkeleton ? <ListRowsSkeleton rows={4} /> : null;
   } else {
     const shared = { person, availability, staff };
+    // reopened from the clash: keep what was being changed
+    const change = pending?.change;
+    const editStep = (target: 'weekly' | 'breaks' | 'daysOff') => {
+      switch (target) {
+        case 'weekly':
+          return <WeeklyStep {...shared} initial={change?.kind === 'weekly' ? change : undefined} onBack={() => go('hub')} onSubmit={submit} />;
+        case 'breaks':
+          return <BreaksStep {...shared} initial={change?.kind === 'breaks' ? change.breaks : undefined} onBack={() => go('hub')} onSubmit={submit} />;
+        case 'daysOff':
+          return <DaysOffStep {...shared} initial={change?.kind === 'days-off' ? change : undefined} onBack={() => go('hub')} onSubmit={submit} />;
+      }
+    };
     switch (step) {
       case 'hub':
         content = (
@@ -180,17 +195,21 @@ export function HoursFlow() {
         );
         break;
       case 'weekly':
-        content = <WeeklyStep {...shared} onBack={() => go('hub')} onSubmit={submit} />;
-        break;
       case 'breaks':
-        content = <BreaksStep {...shared} onBack={() => go('hub')} onSubmit={submit} />;
-        break;
       case 'daysOff':
-        content = <DaysOffStep {...shared} onBack={() => go('hub')} onSubmit={submit} />;
+        content = editStep(step);
         break;
-      case 'clash':
-        content = <ClashStep pending={pending!} onBack={() => navigate(-1)} onResolve={resolve} onCancel={() => go('hub', { replace: true })} />;
+      case 'clash': {
+        // desktop: the clash pops up over the screen the change came from (design)
+        const origin = pending!.change.kind === 'days-off' ? 'daysOff' : pending!.change.kind;
+        content = (
+          <>
+            {desktop && <div inert>{editStep(origin)}</div>}
+            <ClashStep pending={pending!} asDialog={desktop} onBack={() => navigate(-1)} onResolve={resolve} onCancel={() => go('hub', { replace: true })} />
+          </>
+        );
         break;
+      }
       case 'saved':
         content = <SavedStep saved={saved!} onBack={() => go('hub', { replace: true })} onAddMore={() => go('daysOff', { replace: true })} />;
         break;

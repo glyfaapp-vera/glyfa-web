@@ -59,7 +59,11 @@ describe('dates and times', () => {
     expect(formatShortTime(new Date(2026, 10, 17, 12, 0).toISOString())).toBe('12pm');
   });
 
-  it('splits customer times before and after noon', () => {
+  it('splits customer times at the midday break, like the design', () => {
+    expect(groupTimes(['09:00', '12:00', '12:30', '13:30', '17:00'], ['13:00'])).toEqual({
+      morning: ['09:00', '12:00', '12:30'],
+      afternoon: ['13:30', '17:00'],
+    });
     expect(groupTimes(['09:00', '11:30', '12:00', '16:30'])).toEqual({ morning: ['09:00', '11:30'], afternoon: ['12:00', '16:30'] });
   });
 });

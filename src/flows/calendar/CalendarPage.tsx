@@ -174,7 +174,7 @@ export function CalendarPage() {
               <aside className="hidden flex-col gap-2.5 rounded-[20px] border border-[#e4e7ec] p-4 lg:flex">
                 <h2 className="font-head text-[13px] font-semibold text-[#0b0f19]">{copy.thisWeek}</h2>
                 <PanelRow title={copy.weekHours} text={summarizeWeekly(panelPerson.weekly)} />
-                <PanelRow title={copy.weekBreak} text={summarizeBreaks(panelPerson.breaks, panelPerson.weekly)} />
+                <PanelRow title={copy.weekBreak} text={summarizeBreaks(panelPerson.breaks, panelPerson.weekly, true)} />
                 <WeekDaysOff days={days} people={shown} availability={availability} named={!who} />
                 <Callout tone="info" title={copy.neverOfferedTitle}>
                   {copy.neverOfferedShort}

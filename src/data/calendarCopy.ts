@@ -94,8 +94,6 @@ export const calendarCopy = {
     breaks: 'Breaks',
     noBreaks: 'No breaks on this day.',
     addBreak: 'Add a break',
-    removeBreak: (label: string) => `Remove ${label} from this day`,
-    remove: 'Remove',
     endsBeforeTitle: 'Ends before it starts',
     endsBefore: (start: string) => `End time must be after ${start}. Nothing is saved yet.`,
     save: (day: string) => `Save ${day}`,
@@ -113,8 +111,8 @@ export const calendarCopy = {
     removeLabel: (label: string) => `Remove ${label}`,
     submit: 'Save breaks',
     saved: 'Breaks saved',
-    /** "13:00 – 13:30 · Mon to Fri" */
-    detail: (range: string, days: string) => `${range} · ${days}`,
+    /** "13:00 – 13:30 on working days" */
+    detail: (range: string, when: string) => `${range} ${when}`,
   },
 
   breakDialog: {

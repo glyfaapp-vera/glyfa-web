@@ -36,23 +36,29 @@ export function HubStep({ person, availability, staff, people, ownerName, onBack
         <BackLink label={copy.back} onClick={onBack} />
         <AuthHeading title={staffCopy.title} description={`${person.name}. ${staffCopy.description(ownerName)}`} />
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-5">
-          <ul className="flex flex-col gap-2.5 lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-4">
-            <li>
-              {/* the owner sets weekly hours, so it's shown but can't be opened */}
-              <ListRow title={copy.weekly} description={`${weekly} · ${staffCopy.setByOwner}`} className="border-[#1d2939]/70 bg-[#fefde8]" />
-            </li>
-            <li>
-              <ActionRow title={copy.breaks} description={breaks} onClick={() => onOpen('breaks')} trailing={<Chevron />} />
-            </li>
-            <li>
-              <ActionRow title={copy.daysOff} description={daysOff} onClick={() => onOpen('daysOff')} trailing={<Chevron />} />
-            </li>
-          </ul>
+          {/* design: on desktop "Add days off" sits inside this card; on phones it comes after the note */}
+          <div className="lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-4">
+            <ul className="flex flex-col gap-2.5">
+              <li>
+                {/* the owner sets weekly hours, so it's shown but can't be opened */}
+                <ListRow title={copy.weekly} description={`${weekly} · ${staffCopy.setByOwner}`} className="border-[#1d2939]/70 bg-[#fefde8]" />
+              </li>
+              <li>
+                <ActionRow title={copy.breaks} description={breaks} onClick={() => onOpen('breaks')} trailing={<Chevron />} />
+              </li>
+              <li>
+                <ActionRow title={copy.daysOff} description={daysOff} onClick={() => onOpen('daysOff')} trailing={<Chevron />} />
+              </li>
+            </ul>
+            <Button className="mt-6 hidden min-w-[200px] lg:inline-flex" onClick={() => onOpen('daysOff')}>
+              {staffCopy.addDaysOff}
+            </Button>
+          </div>
           <Callout tone="notice" title={staffCopy.canChangeTitle} className="mt-4 lg:mt-0">
             {staffCopy.canChange(ownerName)}
           </Callout>
         </div>
-        <StepActions className="lg:max-w-[calc(100%-300px)]">
+        <StepActions className="lg:hidden">
           <Button fullWidth onClick={() => onOpen('daysOff')}>
             {staffCopy.addDaysOff}
           </Button>
