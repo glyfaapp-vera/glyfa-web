@@ -1,0 +1,59 @@
+# Publishes the demo to GitHub Pages at https://<owner>.github.io/glyfa-web/preview/ on every push to main.
+# Runs on the mock API (no backend, no secrets): test numbers from the README, code 1234.
+# Needs Settings > Pages > Source: "GitHub Actions" (repo admin).
+
+name: Deploy preview
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Build on the mock API under /glyfa-web/preview/
+        run: npm run build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/preview/
+          VITE_USE_MOCK_API: 'true'
+      - name: Arrange the site
+        run: |
+          mkdir -p site
+          mv dist site/preview
+          # Pages has no rewrites: unknown paths get 404.html, so it's the app too (deep links, refresh)
+          cp site/preview/index.html site/404.html
+          # the bare repo address goes to the preview
+          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=preview/"><title>glyfa preview</title><a href="preview/">glyfa preview</a>\n' > site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}preview/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

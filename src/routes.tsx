@@ -125,4 +125,7 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-]);
+], {
+  // '/' locally, '/glyfa-web/preview' on GitHub Pages (see vite.config.js)
+  basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
+});
