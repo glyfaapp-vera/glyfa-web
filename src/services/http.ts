@@ -74,7 +74,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       // in case the backend goes with cookie sessions
       credentials: 'include',
     });
-  } catch (error) {
+  } catch {
     const timedOut = controller.signal.reason === 'timeout';
     throw new NetworkError(timedOut ? 'The request timed out' : 'Could not reach the server', timedOut);
   } finally {
