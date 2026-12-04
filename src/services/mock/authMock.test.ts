@@ -74,8 +74,7 @@ describe('verifying codes', () => {
 
   it('a correct sign-in code signs straight in', async () => {
     const result = await run(mockAuthApi.signInWithCode('+2348020000006', '1234'));
-    expect(result.status).toBe('verified');
-    if (result.status === 'verified') expect(result.value.session.token).toMatch(/^mock_/);
+    expect(result).toMatchObject({ status: 'verified', value: { session: { token: expect.stringMatching(/^mock_/) } } });
     expect(await run(mockAuthApi.signInWithCode('+2348020000007', '0000'))).toEqual({ status: 'expired' });
   });
 

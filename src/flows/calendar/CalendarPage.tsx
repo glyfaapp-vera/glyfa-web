@@ -16,6 +16,7 @@ import { WeekStrip } from './WeekStrip';
 
 const copy = calendarCopy.calendar;
 const EVERYONE = 'everyone';
+const NO_PEOPLE: TeamPerson[] = [];
 
 type Load =
   | { status: 'loading' }
@@ -49,7 +50,7 @@ export function CalendarPage() {
     void fetchPeople();
   }, [fetchPeople]);
 
-  const people = load.status === 'ready' ? load.people : [];
+  const people = load.status === 'ready' ? load.people : NO_PEOPLE;
   // staff only ever see themselves
   const requested = params.get('who');
   const who: string | null = staff ? (people[0]?.id ?? null) : requested && people.some((person) => person.id === requested) ? requested : null;
