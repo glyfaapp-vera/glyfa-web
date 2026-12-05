@@ -59,6 +59,20 @@ describe('real business profile', () => {
     expect((await realBusinessApi.getProfile()).profile.trade).toBe('Plumbing');
   });
 
+  it('shows the owner’s own trade when no listed trade is set', async () => {
+    fetchMock.mockResolvedValue(ok({ business: { ...business, trade: null, alternateTrade: 'IT support' } }));
+    expect((await realBusinessApi.getProfile()).profile.trade).toBe('IT support');
+  });
+
+  it('an unlisted trade is saved as the owner’s words only', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === '/services' ? ok([{ id: 't-plumbing', name: 'Plumbing', slug: 'plumbing', description: '' }]) : ok({ business })),
+    );
+    await realBusinessApi.saveProfile({ name: null, trade: 'IT support', location: null, hours: null, logo: null });
+    const [, init] = (fetchMock.mock.calls as [string, RequestInit][]).at(-1)!;
+    expect(JSON.parse(String(init.body))).toEqual({ alternateTrade: 'IT support' });
+  });
+
   it('times go as 1970 dates and come back unchanged', () => {
     expect(toApiTime('09:00')).toBe('1970-01-01T09:00:00.000Z');
     expect(fromApiTime('1970-01-01T18:45:00.000Z')).toBe('18:45');

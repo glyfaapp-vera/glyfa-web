@@ -153,10 +153,11 @@ describe('real auth: creating the account', () => {
     expect(call().body).not.toHaveProperty('alternateTrade');
   });
 
-  it('a trade that is not on the list goes as Others plus the owner’s words', async () => {
+  it('a trade that is not on the list goes as the owner’s words only', async () => {
     fetchMock.mockResolvedValueOnce(ok(trades)).mockResolvedValueOnce(registered());
     await realAuthApi.createAccount({ ...form, trade: 'Hairdresser' }, 'tok');
-    expect(call().body).toMatchObject({ trade: 't-others', alternateTrade: 'Hairdresser' });
+    expect(call().body).toMatchObject({ alternateTrade: 'Hairdresser' });
+    expect(call().body).not.toHaveProperty('trade');
   });
 });
 
