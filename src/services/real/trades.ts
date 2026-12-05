@@ -1,6 +1,5 @@
-// screens use trade names, the backend wants a trade id + alternateTrade
+// screens use trade names, the backend wants a trade id or alternateTrade
 
-import { AuthApiError } from '../authTypes';
 import { OTHER_TRADE_SLUG, type Trade } from '../businessTypes';
 import { apiRequest } from '../http';
 import { call } from './authReal';
@@ -23,14 +22,11 @@ export function resetTradesCache() {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** unknown names go to 'others' with the name as alternateTrade */
-export async function toTradeFields(name: string): Promise<{ trade: string; alternateTrade?: string }> {
+/** a listed trade goes by id, anything else as alternateTrade. the backend rejects both together */
+export async function toTradeFields(name: string): Promise<{ trade: string } | { alternateTrade: string }> {
   const trades = await fetchTrades();
   const match = trades.find((trade) => trade.slug !== OTHER_TRADE_SLUG && same(trade.name, name));
-  if (match) return { trade: match.id };
-  const other = trades.find((trade) => trade.slug === OTHER_TRADE_SLUG);
-  if (!other) throw new AuthApiError('server', 'The trade list has no "Others" option');
-  return { trade: other.id, alternateTrade: name.trim() };
+  return match ? { trade: match.id } : { alternateTrade: name.trim() };
 }
 
 /** alternateTrade for 'others', otherwise the trade name */
