@@ -8,8 +8,9 @@ import { businessApi, type BusinessProfileState } from '@/services/businessApi';
 import { homeApi, type HomeSummary } from '@/services/homeApi';
 import { securityApi } from '@/services/securityApi';
 import { AppHeader } from './AppHeader';
-import { GooeyNav, type GooeyNavItem } from './GooeyNav';
-import { BoxIcon, CalendarIcon, HomeIcon, MoreIcon, RecordIcon, WalletIcon } from './NavIcons';
+import { cn } from '@/lib/cn';
+import { GooeyNav, NavLabel, type GooeyNavItem } from './GooeyNav';
+import { BoxIcon, CalendarIcon, HomeIcon, MoreIcon, RecordIcon, SidebarIcon, WalletIcon } from './NavIcons';
 
 export interface AppData {
   business: BusinessProfileState;
@@ -46,6 +47,17 @@ function activeKeyFor(pathname: string): string {
   return segment;
 }
 
+// remembered per browser, it's only a layout preference
+const COLLAPSED_KEY = 'glyfa.sidebar-collapsed';
+
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 type Load = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; business: BusinessProfileState; home: HomeSummary };
 
 export function AppShell() {
@@ -53,6 +65,15 @@ export function AppShell() {
   const navigate = useNavigate();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
+    } catch {
+      // blocked storage, it just opens expanded next time
+    }
+  }, [collapsed]);
 
   const fetchData = useCallback(async () => {
     try {
@@ -93,10 +114,44 @@ export function AppShell() {
     <div className="min-h-screen bg-white">
       <AppHeader businessName={business?.profile.name ?? null} logoUrl={logoUrl} />
 
-      <div className="lg:grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-6">
-        <aside className="hidden lg:block">
-          <div className="sticky top-[96px] min-h-[calc(100vh-120px)] rounded-[20px] border border-[#e4e7ec] bg-white p-2">
-            {business && <GooeyNav items={nav} activeKey={activeKey} orientation="vertical" label={navCopy.label} />}
+      <div
+        className={cn(
+          'lg:grid lg:gap-8 lg:px-8 lg:py-6',
+          // folds with a slight overshoot, the labels fade out first and come back one by one
+          'lg:transition-[grid-template-columns] lg:duration-[460ms] lg:ease-[cubic-bezier(0.3,1.12,0.4,1)] motion-reduce:transition-none',
+          collapsed ? 'lg:grid-cols-[62px_minmax(0,1fr)]' : 'lg:grid-cols-[208px_minmax(0,1fr)]',
+        )}
+      >
+        <aside className="hidden min-w-0 lg:block">
+          <div className="sticky top-[96px] flex min-h-[calc(100vh-120px)] flex-col overflow-hidden rounded-[20px] border border-[#e4e7ec] bg-white p-2">
+            {business && (
+              <GooeyNav items={nav} activeKey={activeKey} orientation="vertical" label={navCopy.label} collapsed={collapsed} />
+            )}
+            <button
+              type="button"
+              onClick={() => setCollapsed((value) => !value)}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? navCopy.expand : undefined}
+              title={collapsed ? navCopy.expand : undefined}
+              className={cn(
+                // hover takes the active item's look, the border is always there so nothing shifts
+                'font-head mt-auto flex h-9 items-center rounded-[12px] border-[1.5px] border-r-[5px] border-transparent pr-[7px] pl-[10.5px] text-[13px] text-[#667085]',
+                'transition-[background-color,border-color,color,transform] duration-200 hover:border-[#eeff00] hover:bg-[#fdffe3] hover:text-[#0b0f19] active:scale-95',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
+              )}
+            >
+              <span
+                className={cn(
+                  'inline-flex shrink-0 transition-transform duration-[460ms] ease-[cubic-bezier(0.3,1.4,0.5,1)] motion-reduce:transition-none',
+                  collapsed && 'rotate-180',
+                )}
+              >
+                <SidebarIcon />
+              </span>
+              <NavLabel collapsed={collapsed} index={nav.length}>
+                {navCopy.collapse}
+              </NavLabel>
+            </button>
           </div>
         </aside>
 

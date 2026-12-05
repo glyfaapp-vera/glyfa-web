@@ -25,6 +25,8 @@ interface GooeyNavProps {
   /** horizontal is the phone bar (inactive items icon only), vertical the sidebar */
   orientation: 'horizontal' | 'vertical';
   label: string;
+  /** sidebar only: icons alone, labels folded away */
+  collapsed?: boolean;
   className?: string;
 }
 
@@ -75,7 +77,7 @@ interface DragTrack {
   slots: { key: string; x: number; width: number }[];
   box: { left: number; top: number; width: number; height: number };
 }
-export function GooeyNav({ items, activeKey, orientation, label, className }: GooeyNavProps) {
+export function GooeyNav({ items, activeKey, orientation, label, collapsed = false, className }: GooeyNavProps) {
   const filterId = `goo-nav-${useId().replace(/:/g, '')}`;
   const listRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef(new Map<string, HTMLAnchorElement>());
@@ -120,9 +122,13 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
         listHeight: list.clientHeight,
         // which edge leads: right/bottom when moving forward, left/top when moving back
         forward: previous ? (horizontal ? next.x >= previous.rect.x : next.y >= previous.rect.y) : true,
+        // the sidebar folding resizes the list every frame, so the pill sticks to the item
+        jump: resizing,
       }));
     };
+    let resizing = false;
     measure();
+    resizing = true;
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     return () => observer.disconnect();
@@ -285,8 +291,9 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
       }
     : { opacity: 0 };
   // hidden while dragging, or it would show as a dot on the item the bubble left
+  // the sidebar pill is pale, so the resting droplet would show through it
   const dropletStyle = hoverRect && !dragging
-    ? { left: hoverRect.x, top: hoverRect.y, width: hoverRect.width, height: hoverRect.height }
+    ? { left: hoverRect.x, top: hoverRect.y, width: hoverRect.width, height: hoverRect.height, opacity: !horizontal && !hoverKey ? 0 : 1 }
     : { opacity: 0 };
 
   return (
@@ -323,11 +330,20 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
           </svg>
           {/* WebKit leaves streaks behind moving shapes under an SVG filter, so no goo there */}
           <div className="absolute inset-0" style={GOO_SUPPORTED ? { filter: `url(#${filterId})` } : undefined}>
-            <span className="absolute rounded-full bg-[#eeff00] motion-reduce:transition-none!" style={pillStyle} />
             <span
               className={cn(
-                'absolute rounded-full bg-[#eeff00] motion-reduce:hidden',
-                animate && 'transition-[left,top,width,height] duration-[520ms] ease-[cubic-bezier(0.34,1.45,0.55,1)]',
+                'absolute motion-reduce:transition-none!',
+                horizontal
+                  ? 'rounded-full bg-[#eeff00] shadow-[0_0_0_4px_#f8ffa6]'
+                  : 'rounded-[12px] border-[1.5px] border-r-[5px] border-[#eeff00] bg-[#fdffe3]',
+              )}
+              style={pillStyle}
+            />
+            <span
+              className={cn(
+                'absolute rounded-full motion-reduce:hidden',
+                horizontal ? 'bg-[#eeff00]' : 'bg-[#f6ff9e]',
+                animate && 'transition-[left,top,width,height,opacity] duration-[520ms] ease-[cubic-bezier(0.34,1.45,0.55,1)]',
               )}
               style={dropletStyle}
             />
@@ -338,7 +354,7 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
               ref={bubbleRef}
               className={cn(
                 'absolute left-0 rounded-full bg-[#eeff00] will-change-transform',
-                'shadow-[0_6px_18px_rgba(196,214,0,0.55),inset_0_1px_0_rgba(255,255,255,0.7)]',
+                'shadow-[0_0_0_4px_#f8ffa6,0_6px_18px_rgba(196,214,0,0.55),inset_0_1px_0_rgba(255,255,255,0.7)]',
                 dragging ? 'opacity-100' : 'opacity-0',
               )}
               style={{ top: -BUBBLE_LIFT, bottom: -BUBBLE_LIFT, width: BUBBLE_WIDTH }}
@@ -346,7 +362,7 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
           )}
         </li>
 
-        {items.map((item) => {
+        {items.map((item, index) => {
           const active = item.key === activeKey;
           return (
             <li key={item.key} className="relative">
@@ -367,11 +383,12 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
                 }}
                 onBlur={() => setHoverKey(null)}
                 aria-current={active ? 'page' : undefined}
-                aria-label={horizontal && !active ? item.label : undefined}
+                aria-label={(horizontal && !active) || collapsed ? item.label : undefined}
+                title={collapsed ? item.label : undefined}
                 className={cn(
-                  'font-head flex items-center gap-2 rounded-full text-[#344054] transition-[background-color,transform,box-shadow] duration-200 active:scale-95',
+                  'font-head flex items-center text-[#344054] transition-[background-color,transform,box-shadow] duration-200 active:scale-95',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
-                  horizontal ? 'h-10' : 'h-9 px-3 text-[13px]',
+                  horizontal ? 'h-10 gap-2 rounded-full' : 'h-9 rounded-[10px] px-3 text-[13px]',
                   horizontal && (active ? 'px-3.5 text-[13px]' : 'w-10 justify-center'),
                   active ? 'font-semibold text-[#0b0f19]' : 'hover:text-[#0b0f19]',
                 )}
@@ -384,13 +401,33 @@ export function GooeyNav({ items, activeKey, orientation, label, className }: Go
                 >
                   {item.icon}
                 </span>
-                {(!horizontal || active) && <span className={cn(horizontal && 'animate-step')}>{item.label}</span>}
+                {horizontal
+                  ? active && <span className="animate-step">{item.label}</span>
+                  : <NavLabel collapsed={collapsed} index={index}>{item.label}</NavLabel>}
               </Link>
             </li>
           );
         })}
       </ul>
     </nav>
+  );
+}
+
+/** sidebar label that folds away, one after another on the way back */
+export function NavLabel({ collapsed, index, children }: { collapsed: boolean; index: number; children: ReactNode }) {
+  return (
+    <span
+      aria-hidden={collapsed || undefined}
+      className={cn(
+        'overflow-hidden whitespace-nowrap transition-[max-width,opacity,translate,margin] motion-reduce:transition-none',
+        collapsed
+          ? 'ml-0 max-w-0 -translate-x-1 opacity-0 duration-200 ease-out'
+          : 'ml-2 max-w-[140px] translate-x-0 opacity-100 duration-[380ms] ease-[cubic-bezier(0.3,1.2,0.5,1)]',
+      )}
+      style={{ transitionDelay: collapsed ? '0ms' : `${90 + index * 30}ms` }}
+    >
+      {children}
+    </span>
   );
 }
 

@@ -101,7 +101,7 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
       <div className="mt-6 flex flex-col gap-3 lg:mt-5 lg:flex-row">
         <Button
           fullWidth
-          className="lg:h-8 lg:w-[260px] lg:text-[13px] lg:shadow-[0_3px_0_#0b0f19]"
+          className="lg:w-[260px]"
           onClick={() => {
             const next = firstUnfinishedSetupItem(setup);
             if (next) navigate(SETUP_ROUTES[next]);
@@ -112,7 +112,7 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
         <Button
           variant="outline"
           fullWidth
-          className="lg:h-8 lg:w-[260px] lg:text-[13px]"
+          className="lg:w-[260px]"
           onClick={() => (canShareBookingLink(setup) ? navigate('/app/booking-link') : setGateOpen(true))}
         >
           {copy.shareLink}
