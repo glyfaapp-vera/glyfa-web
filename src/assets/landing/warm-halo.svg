@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="720" height="720" viewBox="0 0 720 720" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle id="Warm halo" cx="360" cy="360" r="360" fill="url(#paint0_linear_0_182)"/>
+<defs>
+<linearGradient id="paint0_linear_0_182" x1="360" y1="0" x2="360" y2="720" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#F6EFAF"/>
+</linearGradient>
+</defs>
+</svg>

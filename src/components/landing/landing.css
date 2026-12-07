@@ -1,0 +1,392 @@
+/* landing page effects. sizes come from the Figma desktop frame (1440 wide) */
+
+/* ---- header: full bar at the top, a floating pill once scrolled ---- */
+
+.island {
+  --island-ease: cubic-bezier(0.32, 1.25, 0.5, 1);
+  --island-bar-h: 87px;
+  --island-menu-h: 208px;
+  width: 100%;
+  margin-top: 0;
+  transition:
+    width 560ms var(--island-ease),
+    margin-top 560ms var(--island-ease);
+}
+
+.island[data-folded] {
+  --island-bar-h: 60px;
+  width: min(372px, calc(100vw - 24px));
+  margin-top: 14px;
+}
+
+.island-bar {
+  height: var(--island-bar-h);
+  border-radius: 0;
+  transition:
+    height 560ms var(--island-ease),
+    border-radius 560ms var(--island-ease);
+}
+
+.island[data-folded] .island-bar {
+  border-radius: 30px;
+}
+
+.island-rule {
+  top: calc(var(--island-bar-h) - 1px);
+  transition: opacity 200ms ease;
+}
+
+.island[data-folded] .island-rule {
+  opacity: 0;
+}
+
+.island-row {
+  height: var(--island-bar-h);
+  padding: 0 32px;
+  gap: 0;
+  transition:
+    height 560ms var(--island-ease),
+    padding 560ms var(--island-ease);
+}
+
+.island[data-folded] .island-row {
+  padding: 0 10px 0 20px;
+}
+
+.island-logo {
+  display: block;
+  height: 58px;
+  transition: height 560ms var(--island-ease);
+}
+
+.island[data-folded] .island-logo {
+  height: 44px;
+}
+
+/* links and Sign in shrink out of the row so the pill can close around what's left */
+.island-links,
+.island-signin {
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 560ms var(--island-ease),
+    opacity 220ms ease,
+    margin 560ms var(--island-ease);
+}
+
+.island-links {
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.island-signin {
+  max-width: 140px;
+  /* room for the focus ring */
+  padding: 3px;
+  margin: -3px;
+}
+
+.island[data-folded] .island-links,
+.island[data-folded] .island-signin {
+  max-width: 0;
+  opacity: 0;
+}
+
+.island[data-folded] .island-links {
+  margin: 0;
+}
+
+.island-cta {
+  transition:
+    height 560ms var(--island-ease),
+    padding 560ms var(--island-ease),
+    font-size 560ms var(--island-ease);
+}
+
+.island[data-folded] .island-cta {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+.island-menu-button {
+  max-width: 0;
+  margin-left: -20px;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width 560ms var(--island-ease),
+    margin 560ms var(--island-ease),
+    opacity 220ms ease 120ms;
+}
+
+.island[data-folded] .island-menu-button {
+  max-width: 40px;
+  margin-left: -10px;
+  opacity: 1;
+}
+
+.island-burger {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 12px;
+}
+
+.island-burger > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: #0b0f19;
+  transition: transform 360ms var(--island-ease), top 360ms var(--island-ease);
+}
+
+.island-burger > span:first-child {
+  top: 1px;
+}
+
+.island-burger > span:last-child {
+  top: 9px;
+}
+
+.island[data-open] .island-burger > span:first-child {
+  top: 5px;
+  transform: rotate(45deg);
+}
+
+.island[data-open] .island-burger > span:last-child {
+  top: 5px;
+  transform: rotate(-45deg);
+}
+
+/* the panel starts as a small blob tucked inside the pill and pours out under the goo filter */
+.island-panel {
+  top: 14px;
+  left: 30%;
+  right: 30%;
+  height: 32px;
+  border-radius: 16px;
+  opacity: 0;
+  transition:
+    top 520ms var(--island-ease),
+    left 520ms var(--island-ease),
+    right 520ms var(--island-ease),
+    height 520ms var(--island-ease),
+    border-radius 520ms var(--island-ease),
+    opacity 0ms linear 520ms;
+}
+
+.island[data-open] .island-panel {
+  top: calc(var(--island-bar-h) + 8px);
+  left: 0;
+  right: 0;
+  height: var(--island-menu-h);
+  border-radius: 24px;
+  opacity: 1;
+  transition:
+    top 560ms var(--island-ease),
+    left 560ms var(--island-ease) 40ms,
+    right 560ms var(--island-ease) 40ms,
+    height 600ms var(--island-ease) 40ms,
+    border-radius 560ms var(--island-ease),
+    opacity 0ms linear;
+}
+
+.island-menu {
+  position: absolute;
+  top: calc(var(--island-bar-h) + 8px);
+  left: 0;
+  right: 0;
+  padding: 8px;
+  visibility: hidden;
+  transition: visibility 0ms linear 300ms;
+}
+
+.island[data-open] .island-menu {
+  visibility: visible;
+  transition: visibility 0ms linear;
+}
+
+.island-menu .island-menu-item {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 180ms ease,
+    transform 300ms var(--island-ease);
+}
+
+.island[data-open] .island-menu .island-menu-item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island,
+  .island *,
+  .island-menu .island-menu-item {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/* ---- hero: the yellow ring around "glyfa" draws itself ---- */
+
+.hero-ring-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hero-ring-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) 700ms forwards;
+}
+
+@keyframes hero-ring-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* hero cards come in one after another once the ring has started drawing */
+.hero-card {
+  animation: hero-card-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* set per card from the component */
+  animation-delay: var(--card-delay, 0s);
+}
+
+@keyframes hero-card-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ring-stroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .hero-card {
+    animation: none;
+  }
+}
+
+/* ---- slanted tags: fade in, rise and settle once they arrive (data-shown) ---- */
+
+.tag-reveal {
+  opacity: 0;
+  translate: 0 14px;
+  scale: 0.94;
+  transition:
+    opacity 520ms ease-out,
+    translate 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tag-reveal[data-shown] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition-delay: 120ms;
+}
+
+/* no pinning with reduced motion, and the tags just sit there */
+@media (prefers-reduced-motion: reduce) {
+  .tag-reveal {
+    opacity: 1;
+    translate: none;
+    scale: none;
+    transition: none;
+  }
+}
+
+/* ---- lenders: the three illustrations arrive one after another, then take turns
+ * doing a small move. outer .lender-illo arrives, inner img does the idle move ---- */
+
+.lender-illo {
+  opacity: 0;
+}
+
+.lender-cards[data-in] .lender-illo {
+  animation: 760ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.lender-cards[data-in] .lender-illo[data-illo='0'] { animation-name: illo-badge-in; animation-delay: 120ms; }
+.lender-cards[data-in] .lender-illo[data-illo='1'] { animation-name: illo-binoculars-in; animation-delay: 440ms; }
+.lender-cards[data-in] .lender-illo[data-illo='2'] { animation-name: illo-rocket-in; animation-delay: 760ms; }
+
+@keyframes illo-badge-in {
+  from { opacity: 0; transform: scale(0.4) rotate(-14deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes illo-binoculars-in {
+  from { opacity: 0; transform: translateY(46px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes illo-rocket-in {
+  from { opacity: 0; transform: translate(-70px, 70px) scale(0.85); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+/* idle: a 6s loop, each one moves in its own two seconds */
+.lender-cards[data-in] .lender-illo-inner {
+  animation: 6s ease-in-out infinite;
+}
+
+.lender-cards[data-in] [data-illo='0'] .lender-illo-inner { animation-name: illo-badge-idle; animation-delay: 1.8s; }
+.lender-cards[data-in] [data-illo='1'] .lender-illo-inner { animation-name: illo-binoculars-idle; animation-delay: 3.8s; }
+.lender-cards[data-in] [data-illo='2'] .lender-illo-inner { animation-name: illo-rocket-idle; animation-delay: 5.8s; }
+
+@keyframes illo-badge-idle {
+  0%, 18%, 100% { rotate: 0deg; scale: 1; }
+  4% { rotate: -9deg; scale: 1.06; }
+  9% { rotate: 7deg; scale: 1.04; }
+  14% { rotate: -3deg; scale: 1; }
+}
+
+@keyframes illo-binoculars-idle {
+  0%, 22%, 100% { translate: 0 0; rotate: 0deg; }
+  5% { translate: -10px 0; rotate: -5deg; }
+  13% { translate: 10px 0; rotate: 5deg; }
+}
+
+@keyframes illo-rocket-idle {
+  0%, 22%, 100% { translate: 0 0; }
+  5% { translate: -4px 4px; }
+  12% { translate: 14px -14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lender-illo {
+    opacity: 1;
+  }
+  .lender-cards[data-in] .lender-illo,
+  .lender-cards[data-in] .lender-illo-inner {
+    animation: none;
+  }
+}
+
+/* the smallest phones: a slightly smaller logo and button so the island fits */
+@media (max-width: 360px) {
+  .island[data-folded] .island-logo {
+    height: 36px;
+  }
+  .island[data-folded] .island-cta {
+    padding: 0 12px;
+  }
+  .island[data-folded] .island-row {
+    padding: 0 6px 0 14px;
+  }
+}
+
+/* the hero's own entrances wait for the preloader to lift */
+html[data-preloading] .hero-card,
+html[data-preloading] .hero-ring-stroke {
+  animation-play-state: paused;
+}

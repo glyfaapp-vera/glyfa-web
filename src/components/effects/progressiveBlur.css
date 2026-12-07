@@ -1,0 +1,35 @@
+/* ProgressiveBlur: five frosted bands at the bottom of the screen, each blurrier than
+ * the last and masked so they overlap smoothly */
+
+.progressive-blur {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 96px;
+  z-index: 40;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+.progressive-blur[data-end] {
+  opacity: 0;
+}
+
+.progressive-blur-layer {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--layer) * 20%), #000 calc((var(--layer) + 1) * 20%));
+  mask-image: linear-gradient(to bottom, transparent calc(var(--layer) * 20%), #000 calc((var(--layer) + 1) * 20%));
+}
+
+.progressive-blur-layer:nth-child(1) { -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); }
+.progressive-blur-layer:nth-child(2) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.progressive-blur-layer:nth-child(3) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.progressive-blur-layer:nth-child(4) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.progressive-blur-layer:nth-child(5) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+
+/* people who've asked their device for less transparency get none */
+@media (prefers-reduced-transparency: reduce) {
+  .progressive-blur {
+    display: none;
+  }
+}

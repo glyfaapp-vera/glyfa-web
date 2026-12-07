@@ -1,0 +1,120 @@
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/montserrat/300.css';
+import '@fontsource/montserrat/400.css';
+import '@fontsource/montserrat/500.css';
+import '@fontsource/montserrat/600.css';
+import '@fontsource/montserrat/700.css';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+import { useEffect, useState } from 'react';
+import { ProgressiveBlur } from '@/components/effects/ProgressiveBlur';
+import { BringsSection } from '@/components/landing/BringsSection';
+import { FaqSection } from '@/components/landing/FaqSection';
+import { FinalCtaSection } from '@/components/landing/FinalCtaSection';
+import { GivesSection } from '@/components/landing/GivesSection';
+import { HeroSection } from '@/components/landing/HeroSection';
+import { LendersSection } from '@/components/landing/LendersSection';
+import { PictureSection } from '@/components/landing/PictureSection';
+import { Preloader } from '@/components/landing/Preloader';
+import { RecordSection } from '@/components/landing/RecordSection';
+import { landingZoomFor } from '@/lib/landingZoom';
+import { scrollToHash, setScrollEngine } from '@/lib/smoothScroll';
+import { LandingFooter } from '@/components/landing/LandingFooter';
+import { LandingHeader } from '@/components/landing/LandingHeader';
+
+// glyfaapp.com/ for signed-out visitors
+const PRELOADED_KEY = 'glyfa.preloaded';
+
+// once per visit, and never for people who've asked for less motion
+const shouldPreload = () => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  try {
+    return sessionStorage.getItem(PRELOADED_KEY) !== '1';
+  } catch {
+    return true;
+  }
+};
+
+export function LandingPage() {
+  const [preloading, setPreloading] = useState(shouldPreload);
+
+  // while the intro plays: page held at the top, hero animations paused until it lifts
+  useEffect(() => {
+    if (!preloading) return;
+    const html = document.documentElement;
+    window.scrollTo(0, 0);
+    html.setAttribute('data-preloading', '');
+    html.style.overflow = 'hidden';
+    return () => {
+      html.removeAttribute('data-preloading');
+      html.style.overflow = '';
+    };
+  }, [preloading]);
+
+  const finishPreload = () => {
+    try {
+      sessionStorage.setItem(PRELOADED_KEY, '1');
+    } catch {
+      // private mode: it just plays again next time
+    }
+    setPreloading(false);
+  };
+  const [zoom, setZoom] = useState(() => landingZoomFor(document.documentElement.clientWidth));
+  useEffect(() => {
+    // clientWidth leaves out the scrollbar, so the page never ends up wider than the window
+    const onResize = () => setZoom(landingZoomFor(document.documentElement.clientWidth));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // smooth wheel and trackpad scrolling, and the engine the link glides run through.
+  // skipped for people who've asked for reduced motion
+  useEffect(() => {
+    if (preloading || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const lenis = new Lenis({ autoRaf: true, lerp: 0.09 });
+    setScrollEngine({
+      scrollTo: (target, options) => lenis.scrollTo(target, { ...options, onComplete: () => options.onComplete?.() }),
+    });
+    return () => {
+      setScrollEngine(null);
+      lenis.destroy();
+    };
+  }, [preloading]);
+
+  // any "#section" link on the page glides there instead of jumping
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (link && scrollToHash(link.getAttribute('href') ?? '')) event.preventDefault();
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+
+  return (
+    <div className="font-body min-h-screen bg-white text-[#070b19]">
+      <LandingHeader />
+      {/* sections sit 10px apart, like the frames in the design file. laptops get the
+          1440 design shrunk to fit */}
+      <div style={{ zoom }}>
+      <main className="flex flex-col gap-2.5">
+        <HeroSection />
+        <BringsSection />
+        <GivesSection />
+        <PictureSection />
+        <RecordSection />
+        <LendersSection />
+        <FaqSection />
+        <FinalCtaSection />
+      </main>
+      <div className="mt-2.5">
+        <LandingFooter />
+      </div>
+      </div>
+      <ProgressiveBlur />
+      {preloading && <Preloader onDone={finishPreload} />}
+    </div>
+  );
+}

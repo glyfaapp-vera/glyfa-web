@@ -76,3 +76,29 @@ export const CLOCK_ILLUSTRATION_URL =
 // services
 export const SERVICES_HERO_IMAGE_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796235245/servicesandprices.jpg';
+
+// landing page. phone is a 3x export shown 324px wide
+export const LANDING_HERO_PHONE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_648/v1796655105/hero-phone.png';
+export const LANDING_VERIFIED_PHOTO_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_456,h_314,f_auto,q_auto/v1796655108/hero-verified-business.png';
+// "what glyfa brings": 2x tile exports, shown 650x500
+export const LANDING_BRINGS_IDENTITY_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796657054/brings-identity.png';
+export const LANDING_BRINGS_PROOF_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796657055/brings-proof.png';
+// tile 3's hand and phone, a cut-out from the .fig; the deposit card is drawn on top in code
+export const LANDING_BRINGS_HAND_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1348/v1796666403/brings-hand.png';
+// "what glyfa gives you" trade cards. c_fill at 2x the slot each sits in
+export const LANDING_TRADE_BEAUTY_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_556,h_448,f_auto,q_auto/v1796657614/trade-beauty.png';
+export const LANDING_TRADE_VEHICLE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_556,h_481,f_auto,q_auto/v1796657616/trade-vehicle.png';
+export const LANDING_TRADE_FASHION_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_556,h_448,f_auto,q_auto/v1796657618/trade-fashion.png';
+export const LANDING_TRADE_BUILDING_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_556,h_481,f_auto,q_auto/v1796657620/trade-building.png';
+// "one clearer picture": the avatar in the app screen inside the tablet, shown at 26px
+export const LANDING_APP_AVATAR_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_64,h_64,f_auto,q_auto/v1796665743/landing-app-avatar.jpg';
