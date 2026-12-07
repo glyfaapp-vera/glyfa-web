@@ -1,0 +1,44 @@
+/* OutlineCards: the outline that slides between cards, and the ring cursor */
+
+.outline-cards-outline {
+  border-width: 1.5px;
+  border-style: solid;
+  opacity: 0;
+  /* durations are set per move from JS, in this same order */
+  transition-property: left, top, right, bottom, opacity;
+  transition-duration: 0ms, 0ms, 0ms, 0ms, 220ms;
+  transition-timing-function: cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+.outline-cards[data-outlined] .outline-cards-outline {
+  opacity: 1;
+}
+
+.outline-cards-ring {
+  width: 40px;
+  height: 40px;
+  border-width: 1.5px;
+  border-style: solid;
+  border-radius: 9999px;
+  opacity: 0;
+  scale: 1;
+  transition:
+    opacity 200ms ease,
+    scale 320ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.outline-cards[data-ring] .outline-cards-ring {
+  opacity: 1;
+}
+
+/* over a card the ring tightens, the outline is doing the talking */
+.outline-cards[data-outlined] .outline-cards-ring {
+  scale: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .outline-cards[data-ring],
+  .outline-cards[data-ring] * {
+    cursor: none;
+  }
+}

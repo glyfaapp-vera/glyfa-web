@@ -23,6 +23,7 @@ import { HomePage } from '@/pages/app/HomePage';
 import { MorePage } from '@/pages/app/MorePage';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LegalPage } from '@/pages/LegalPage';
+import { LandingPage } from '@/pages/landing/LandingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useSession } from '@/session/SessionProvider';
 
@@ -35,10 +36,10 @@ function RequireSession() {
   return <Outlet />;
 }
 
-// "/" -> /app if signed in, otherwise the welcome screen
-function StartRedirect() {
+// "/" -> /app if signed in, otherwise the landing page
+function StartPage() {
   const { session } = useSession();
-  return <Navigate to={session ? '/app' : '/signup/welcome'} replace />;
+  return session ? <Navigate to="/app" replace /> : <LandingPage />;
 }
 
 // DESIGN-PENDING: unbuilt tabs show a placeholder inside the shell
@@ -64,7 +65,7 @@ export const router = createBrowserRouter([
     // catches render errors from any route below
     errorElement: <ErrorPage />,
     children: [
-      { index: true, element: <StartRedirect /> },
+      { index: true, element: <StartPage /> },
       { path: 'signup', element: <Navigate to="/signup/welcome" replace /> },
       { path: 'signup/:step', element: <SignUpFlow /> },
       { path: 'signin/:step?', element: <SignInFlow /> },
