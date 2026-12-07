@@ -145,12 +145,13 @@ function MobileHero() {
         </div>
       </div>
 
-      <FitBox width={720} height={500} className="relative mx-auto mt-10 max-w-[720px]">
+      {/* as tall as the phone reaches, so the halo is cut on the same line */}
+      <FitBox width={720} height={454} className="relative mx-auto mt-10 max-w-[720px]">
         <img src={warmHalo} alt="" aria-hidden="true" className="absolute top-[150px] left-[80px] size-[560px] max-w-none" />
         <Phone className="absolute top-[40px] left-[198px]" />
         <BookingCard className="absolute top-[20px] left-0" delay={0.9} />
         <VerifiedCard className="absolute top-[120px] left-[466px]" delay={1.45} />
-        <JobTag className="absolute top-[400px] left-[480px]" delay={2} />
+        <JobTag className="absolute top-[380px] left-[480px]" delay={2} />
         <OrderCard className="absolute top-[310px] left-[10px]" delay={2.55} />
       </FitBox>
     </section>
@@ -163,8 +164,10 @@ export function HeroSection() {
   const desktop = useIsDesktop();
   if (!desktop) return <MobileHero />;
 
+  // the section ends where the phone does, so the glow and arcs are cut on the same line as
+  // the phone; the space under it is margin
   return (
-    <section aria-labelledby="hero-title" className="relative overflow-hidden pt-[100px] pb-[54px]">
+    <section aria-labelledby="hero-title" className="relative mb-[54px] overflow-hidden pt-[100px]">
       {/* soft glows behind everything */}
       <div aria-hidden="true" className="pointer-events-none absolute top-0 left-1/2 h-full w-[1440px] -translate-x-1/2">
         <img src={glowCyan} alt="" className="absolute top-[63px] left-[-300px] size-[700px] max-w-none" />
