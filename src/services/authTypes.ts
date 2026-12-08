@@ -39,6 +39,8 @@ export interface AuthSession {
   token: string;
   /** missing on older saved mock sessions */
   sessionId?: string;
+  /** single-use; swapped for a new access token when the old one expires. mock sessions have none */
+  refreshToken?: string;
   user: { displayName: string };
 }
 
