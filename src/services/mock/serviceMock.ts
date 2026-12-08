@@ -113,4 +113,10 @@ export const mockServiceApi: ServiceApi = {
     write(services.map((item) => (item.id === id ? updated : item)));
     return { ...(await saved(updated)), upcomingKept: bookingsOf(service).length };
   },
+
+  async archiveService(id) {
+    await wait(400);
+    ownerOnly();
+    write(read().filter((item) => item.id !== id));
+  },
 };
