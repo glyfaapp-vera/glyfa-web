@@ -86,20 +86,15 @@ export function LandingHeader() {
     };
   }, [open]);
 
-  // from the menu, let the droplets reach the new item before the menu closes and the page moves
-  const pick = (index: number, event: MouseEvent<HTMLAnchorElement>, fromMenu = false) => {
+  // the menu closes straight away; the page glides to the section
+  const pick = (index: number, event: MouseEvent<HTMLAnchorElement>) => {
     const href = LINKS[index]?.href;
     if (!href) return;
     event.preventDefault();
     setActive(index);
     gliding.current = true;
-    const go = () => {
-      setOpen(false);
-      if (!scrollToHash(href, () => (gliding.current = false))) gliding.current = false;
-    };
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (fromMenu && !reduced && index !== active) window.setTimeout(go, 720);
-    else go();
+    setOpen(false);
+    if (!scrollToHash(href, () => (gliding.current = false))) gliding.current = false;
   };
 
   return (
@@ -174,7 +169,7 @@ export function LandingHeader() {
             vertical
             links={LINKS}
             active={active}
-            onPick={(index, event) => pick(index, event, true)}
+            onPick={pick}
             itemClassName="island-menu-item h-12 rounded-xl px-4 text-[17px]"
             itemStyle={(index) => ({ transitionDelay: open ? `${140 + index * 50}ms` : '0ms' })}
           />

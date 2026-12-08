@@ -1,4 +1,17 @@
-import { useRef, useState, type ElementType, type HTMLAttributes, type PointerEvent, type ReactNode } from 'react';
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ElementType,
+  type HTMLAttributes,
+  type PointerEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { cn } from '@/lib/cn';
 import { FluidGlass, type FluidGlassProps, type GlassPaint } from './FluidGlass';
 
@@ -62,6 +75,33 @@ function paintHeading(heading: HTMLElement, overlay: HTMLElement): GlassPaint {
   };
 }
 
+// each word of the heading in its own span so it can blur in after the one before, the same
+// reveal as the sign-in headings. coloured spans and shapes inside keep their place; spaces
+// and line breaks stay plain text, so the layout doesn't move
+const WORD_STAGGER_MS = 90;
+
+function splitWords(children: ReactNode, counter: { index: number }): ReactNode {
+  return Children.map(children, (child) => {
+    if (typeof child === 'string' || typeof child === 'number') {
+      return String(child)
+        .split(/(\s+)/)
+        .map((part, at) => {
+          if (!part || /^\s+$/.test(part)) return part;
+          const delay = counter.index++ * WORD_STAGGER_MS;
+          return (
+            <span key={at} className="heading-word" style={{ '--word-delay': `${delay}ms` } as CSSProperties}>
+              {part}
+            </span>
+          );
+        });
+    }
+    if (isValidElement<{ children?: ReactNode }>(child) && typeof child.type === 'string' && child.props.children !== undefined) {
+      return cloneElement(child as ReactElement<{ children?: ReactNode }>, undefined, splitWords(child.props.children, counter));
+    }
+    return child;
+  });
+}
+
 // a heading that grows a glass prism under the mouse. the real heading stays in the page
 // for screen readers and search; it only goes see-through while the canvas copy is up
 export function GlassHeading({ as: Tag = 'h2', children, className, glassSize, glass, onPointerEnter, onPointerLeave, ...rest }: GlassHeadingProps) {
@@ -72,6 +112,17 @@ export function GlassHeading({ as: Tag = 'h2', children, className, glassSize, g
   const [live, setLive] = useState(false);
   const [paintKey, setPaintKey] = useState(0);
   const enabled = useRef<boolean | null>(null);
+
+  // the words blur in each time the heading comes on screen, like the tags beside it
+  useEffect(() => {
+    const heading = headingRef.current;
+    if (!heading) return;
+    const observer = new IntersectionObserver(([entry]) => heading.toggleAttribute('data-shown', Boolean(entry?.isIntersecting)), {
+      rootMargin: '0px 0px -12% 0px',
+    });
+    observer.observe(heading);
+    return () => observer.disconnect();
+  }, []);
 
   const size = glassSize ?? 150;
   const pad = Math.round(size / 2 + 24);
@@ -99,12 +150,12 @@ export function GlassHeading({ as: Tag = 'h2', children, className, glassSize, g
     <div className="relative">
       <Tag
         ref={headingRef}
-        className={cn(className, live && 'opacity-0')}
+        className={cn('heading-reveal', className, live && 'opacity-0')}
         onPointerEnter={enter}
         onPointerLeave={leave}
         {...rest}
       >
-        {children}
+        {splitWords(children, { index: 0 })}
       </Tag>
       {mounted && (
         <div ref={overlayRef} className="pointer-events-none absolute" style={{ inset: -pad }}>

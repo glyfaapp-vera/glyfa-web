@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { GlassHeading } from '@/components/effects/GlassHeading';
 import { OutlineCards } from '@/components/effects/OutlineCards';
 import arrowUpRight from '@/assets/landing/arrow-up-right.svg';
@@ -79,8 +80,28 @@ function TradeCard({ index }: { index: number }) {
   );
 }
 
-// phones and tablets: the cards in a row you swipe through, each snapping into place
+// phones and tablets: the cards in a row you swipe through, each snapping into place.
+// the row's edges soften on whichever side has more cards to swipe to
 function MobileGives() {
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const update = () => {
+      row.toggleAttribute('data-more-left', row.scrollLeft > 4);
+      row.toggleAttribute('data-more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+    };
+    update();
+    row.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(row);
+    return () => {
+      row.removeEventListener('scroll', update);
+      observer.disconnect();
+    };
+  }, []);
+
   return (
     <section id="who-its-for" aria-labelledby="gives-title" className="scroll-mt-24 pt-12 pb-6">
       <div className="mx-auto max-w-[650px] px-5 text-center sm:px-8">
@@ -89,7 +110,10 @@ function MobileGives() {
         </GlassHeading>
         <p className="font-montserrat mt-5 text-[18px] leading-[24px] tracking-[-0.5px] text-[#8b8b8b] sm:text-[21px] sm:leading-7">{givesCopy.subtitle}</p>
       </div>
-      <div className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-5 pb-2 [scrollbar-width:none] sm:px-8 [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={rowRef}
+        className="swipe-fade mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-5 pb-2 [scrollbar-width:none] sm:px-8 [&::-webkit-scrollbar]:hidden"
+      >
         {givesCopy.cards.map((card, index) => (
           <div key={card.title} className="snap-center">
             <TradeCard index={index} />
