@@ -2,6 +2,7 @@
 
 import { detectDevice, type DeviceType } from '@/lib/device';
 import { getDeviceId } from '@/lib/deviceId';
+import { getPasskey, type RequestOptionsJson } from '@/lib/passkey';
 import { readStoredSession } from '@/session/sessionStore';
 import type { DeviceSession } from '@/types/auth';
 import {
@@ -101,7 +102,7 @@ const toSent = (response: CodeSentResponse | null): SendOtpResult => ({
 });
 
 /** deviceId stays the same across sign-ins */
-function thisDevice() {
+export function thisDevice() {
   const device = detectDevice();
   return { deviceId: getDeviceId(), platform: 'web' as const, model: device.name, osVersion: device.os };
 }
@@ -112,7 +113,7 @@ function displayNameOf(user: ApiUser): string {
 }
 
 // wrong: 400 + attemptsLeft. expired or none pending: 400/404. locked: 429 + lockedUntil
-async function checkCode<T>(request: () => Promise<T>): Promise<VerifyOtpResult<T>> {
+export async function checkCode<T>(request: () => Promise<T>): Promise<VerifyOtpResult<T>> {
   try {
     return { status: 'verified', value: await request() };
   } catch (error) {
@@ -206,6 +207,34 @@ export const realAuthApi: AuthApi = {
         // TODO(backend): previous sign-in isn't returned yet
         summary: { displayName },
       };
+    }),
+
+  // the browser shows the person their passkeys for glyfa; the server checks the signed
+  // answer and opens a normal session. each challenge is single-use, so a retry starts over
+  signInWithPasskey: () =>
+    call(async (): Promise<SignedIn | null> => {
+      const { challengeId, options } = await apiRequest<{ challengeId: string; options: RequestOptionsJson }>('/auth/signin/passkey/options', {
+        method: 'POST',
+        anonymous: true,
+      });
+      const assertion = await getPasskey(options);
+      if (!assertion) return null;
+      try {
+        const response = await apiRequest<SignInResponse>('/auth/signin/passkey/verify', {
+          method: 'POST',
+          body: { challengeId, response: assertion, device: thisDevice() },
+          anonymous: true,
+        });
+        const displayName = displayNameOf(response.user);
+        return {
+          session: { token: response.accessToken, refreshToken: response.refreshToken, sessionId: response.sessionId, user: { displayName } },
+          summary: { displayName },
+        };
+      } catch (error) {
+        // 401: the passkey isn't on any glyfa account (or was removed)
+        if (error instanceof HttpError && error.status === 401) return null;
+        throw error;
+      }
     }),
 
   createAccount: (form, verificationToken) =>

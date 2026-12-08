@@ -112,6 +112,11 @@ export interface AuthApi {
   verifySignUpCode(phone: string, code: string): Promise<VerifyOtpResult>;
   /** signs straight in on a correct code */
   signInWithCode(phone: string, code: string): Promise<VerifyOtpResult<SignedIn>>;
+  /**
+   * sign in with a passkey already added on this account: no phone number or code.
+   * null when the person dismissed the prompt or no passkey on this device matched
+   */
+  signInWithPasskey(): Promise<SignedIn | null>;
 
   // accounts and sessions
   createAccount(form: SignUpFormData, verificationToken: string): Promise<AuthSession>;
