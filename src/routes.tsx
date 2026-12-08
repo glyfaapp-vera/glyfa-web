@@ -1,31 +1,41 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ComponentType } from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router';
-import { SecurityFlow } from '@/flows/security/SecurityFlow';
-import { UnlockFlow } from '@/flows/security/UnlockFlow';
 import { isLocked, onLockChange } from '@/session/lockStore';
-import { RecoveryFlow } from '@/flows/recovery/RecoveryFlow';
-import { SignInFlow } from '@/flows/signin/SignInFlow';
-import { SignUpFlow } from '@/flows/signup/SignUpFlow';
-import { BusinessProfileFlow } from '@/flows/profile/BusinessProfileFlow';
-import { TeamFlow } from '@/flows/team/TeamFlow';
-import { PayoutFlow } from '@/flows/payout/PayoutFlow';
-import { CalendarPage } from '@/flows/calendar/CalendarPage';
-import { HoursFlow } from '@/flows/calendar/HoursFlow';
-import { ServiceFlow } from '@/flows/services/ServiceFlow';
-import { BookingPage } from '@/pages/app/staff/BookingPage';
-import { LockedPage } from '@/pages/app/staff/LockedPage';
-import { MyProfilePage } from '@/pages/app/staff/MyProfilePage';
-import { AppShell } from '@/components/app/AppShell';
 import { navCopy } from '@/data/homeCopy';
-import { AccountReadyPage } from '@/pages/app/AccountReadyPage';
-import { ComingSoonPage } from '@/pages/app/ComingSoonPage';
-import { HomePage } from '@/pages/app/HomePage';
-import { MorePage } from '@/pages/app/MorePage';
 import { ErrorPage } from '@/pages/ErrorPage';
-import { LegalPage } from '@/pages/LegalPage';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useSession } from '@/session/SessionProvider';
+
+// the landing page ships with the first download; every other screen is fetched the first
+// time someone goes to it, so visitors don't download the whole app
+
+// a tab left open across a deploy asks for screen files that no longer exist. reload once
+// to pick up the new ones, rather than showing the error page
+const RELOADED_KEY = 'glyfa.reloadedForUpdate';
+async function fetchScreen<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    const loaded = await load();
+    sessionStorage.removeItem(RELOADED_KEY);
+    return loaded;
+  } catch (error) {
+    if (sessionStorage.getItem(RELOADED_KEY) !== '1') {
+      sessionStorage.setItem(RELOADED_KEY, '1');
+      window.location.reload();
+      return new Promise<T>(() => {});
+    }
+    throw error;
+  }
+}
+
+const screen =
+  <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
+  async () => ({ Component: (await fetchScreen(load))[name] });
+
+const legal = (kind: 'terms' | 'privacy') => async () => {
+  const { LegalPage } = await fetchScreen(() => import('@/pages/LegalPage'));
+  return { element: <LegalPage kind={kind} /> };
+};
 
 // signed-out users go to /signin, a locked app goes to /unlock first
 function RequireSession() {
@@ -64,45 +74,50 @@ export const router = createBrowserRouter([
   {
     // catches render errors from any route below
     errorElement: <ErrorPage />,
+    // nothing to show for the moment a directly opened screen is being fetched
+    HydrateFallback: () => null,
     children: [
       { index: true, element: <StartPage /> },
       { path: 'signup', element: <Navigate to="/signup/welcome" replace /> },
-      { path: 'signup/:step', element: <SignUpFlow /> },
-      { path: 'signin/:step?', element: <SignInFlow /> },
+      { path: 'signup/:step', lazy: screen(() => import('@/flows/signup/SignUpFlow'), 'SignUpFlow') },
+      { path: 'signin/:step?', lazy: screen(() => import('@/flows/signin/SignInFlow'), 'SignInFlow') },
       { path: 'recovery', element: <Navigate to="/recovery/lost-number" replace /> },
-      { path: 'recovery/:step', element: <RecoveryFlow /> },
+      { path: 'recovery/:step', lazy: screen(() => import('@/flows/recovery/RecoveryFlow'), 'RecoveryFlow') },
       // outside RequireSession: it's where the lock sends you
-      { path: 'unlock/:step?', element: <UnlockFlow /> },
+      { path: 'unlock/:step?', lazy: screen(() => import('@/flows/security/UnlockFlow'), 'UnlockFlow') },
       {
         element: <RequireSession />,
         children: [
           {
             path: 'app',
-            element: <AppShell />,
+            lazy: screen(() => import('@/components/app/AppShell'), 'AppShell'),
             children: [
-              { index: true, element: <HomePage /> },
-              { path: 'more', element: <MorePage /> },
-              { path: 'calendar', element: <CalendarPage /> },
-              { path: 'calendar/hours/:step?', element: <HoursFlow /> },
+              { index: true, lazy: screen(() => import('@/pages/app/HomePage'), 'HomePage') },
+              { path: 'more', lazy: screen(() => import('@/pages/app/MorePage'), 'MorePage') },
+              { path: 'calendar', lazy: screen(() => import('@/flows/calendar/CalendarPage'), 'CalendarPage') },
+              { path: 'calendar/hours/:step?', lazy: screen(() => import('@/flows/calendar/HoursFlow'), 'HoursFlow') },
               ...PLACEHOLDERS.map(([path, title]) => ({
                 path,
-                element: <ComingSoonPage key={path} title={title} ownerOnly={OWNER_ONLY_PLACEHOLDERS.has(path)} />,
+                lazy: async () => {
+                  const { ComingSoonPage } = await fetchScreen(() => import('@/pages/app/ComingSoonPage'));
+                  return { element: <ComingSoonPage key={path} title={title} ownerOnly={OWNER_ONLY_PLACEHOLDERS.has(path)} /> };
+                },
               })),
             ],
           },
-          { path: 'app/welcome', element: <AccountReadyPage /> },
-          { path: 'security/:step?', element: <SecurityFlow /> },
-          { path: 'app/profile/:step?', element: <BusinessProfileFlow /> },
-          { path: 'app/team/:step?', element: <TeamFlow /> },
-          { path: 'app/payout/:step?', element: <PayoutFlow /> },
-          { path: 'app/services/:step?', element: <ServiceFlow /> },
-          { path: 'app/bookings/:bookingId', element: <BookingPage /> },
-          { path: 'app/me', element: <MyProfilePage /> },
-          { path: 'app/locked', element: <LockedPage /> },
+          { path: 'app/welcome', lazy: screen(() => import('@/pages/app/AccountReadyPage'), 'AccountReadyPage') },
+          { path: 'security/:step?', lazy: screen(() => import('@/flows/security/SecurityFlow'), 'SecurityFlow') },
+          { path: 'app/profile/:step?', lazy: screen(() => import('@/flows/profile/BusinessProfileFlow'), 'BusinessProfileFlow') },
+          { path: 'app/team/:step?', lazy: screen(() => import('@/flows/team/TeamFlow'), 'TeamFlow') },
+          { path: 'app/payout/:step?', lazy: screen(() => import('@/flows/payout/PayoutFlow'), 'PayoutFlow') },
+          { path: 'app/services/:step?', lazy: screen(() => import('@/flows/services/ServiceFlow'), 'ServiceFlow') },
+          { path: 'app/bookings/:bookingId', lazy: screen(() => import('@/pages/app/staff/BookingPage'), 'BookingPage') },
+          { path: 'app/me', lazy: screen(() => import('@/pages/app/staff/MyProfilePage'), 'MyProfilePage') },
+          { path: 'app/locked', lazy: screen(() => import('@/pages/app/staff/LockedPage'), 'LockedPage') },
         ],
       },
-      { path: 'terms', element: <LegalPage kind="terms" /> },
-      { path: 'privacy', element: <LegalPage kind="privacy" /> },
+      { path: 'terms', lazy: legal('terms') },
+      { path: 'privacy', lazy: legal('privacy') },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
