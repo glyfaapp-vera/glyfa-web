@@ -1,0 +1,152 @@
+// shapes from staging Swagger at /api/v1/docs (business services)
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { writeStoredSession } from '@/session/sessionStore';
+import { amountKept, marginPercent } from '@/flows/services/serviceRules';
+import { AuthApiError } from '../authTypes';
+import type { ServiceDraft } from '../serviceTypes';
+import { realServiceApi } from './serviceReal';
+
+vi.mock('../businessApi', () => ({
+  businessApi: { getProfile: vi.fn(async () => ({ viewer: { displayName: 'Amina', role: 'owner' }, profile: { name: 'Amina Home Care' } })) },
+}));
+
+function jsonResponse(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+const ok = (data: unknown) => jsonResponse(200, { success: true, message: 'ok', data });
+const fail = (statusCode: number, message: string) => jsonResponse(statusCode, { success: false, statusCode, error: 'Error', message });
+
+const braids = {
+  id: 'svc-1',
+  name: 'Braids',
+  price: 8000,
+  durationInMinutes: 180,
+  depositRequirement: 'required',
+  depositType: 'fixed_amount',
+  depositAmount: 2000,
+  materialsCost: 3000,
+  staffCommissionPercentage: 20,
+  bufferAfterServiceInMinutes: 10,
+  commissionAmount: 1600,
+  grossProfit: 3400,
+  marginPercentage: 42.5,
+  currency: 'NGN',
+  archivedAt: null,
+  createdAt: '2026-12-07T10:00:00.000Z',
+  updatedAt: '2026-12-07T10:05:00.000Z',
+};
+
+const braidsDraft: ServiceDraft = {
+  name: 'Braids',
+  price: 8000,
+  minutes: 180,
+  depositMode: 'required',
+  depositKind: 'fixed',
+  depositValue: 2000,
+  materials: 3000,
+  commissionPercent: 20,
+  bufferMinutes: 10,
+};
+
+let fetchMock: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  window.localStorage.clear();
+  writeStoredSession({ token: 'access', refreshToken: 'refresh', user: { displayName: 'Amina' } });
+});
+
+function request(index: number) {
+  const [url, init] = fetchMock.mock.calls.at(index) as [string, RequestInit];
+  return { url, method: init.method, body: init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null };
+}
+
+describe('services', () => {
+  it('lists the business services in the screen shape', async () => {
+    fetchMock.mockResolvedValue(
+      ok([braids, { ...braids, id: 'svc-2', name: 'Trim', depositRequirement: 'off', depositType: null, depositAmount: null, materialsCost: 0, staffCommissionPercentage: null, bufferAfterServiceInMinutes: null }]),
+    );
+
+    await expect(realServiceApi.listServices()).resolves.toEqual([
+      { id: 'svc-1', ...braidsDraft },
+      { id: 'svc-2', name: 'Trim', price: 8000, minutes: 180, depositMode: 'none', depositKind: 'percent', depositValue: 0, materials: 0, commissionPercent: 0, bufferMinutes: 0 },
+    ]);
+    expect(request(0)).toMatchObject({ url: '/business/services', method: 'GET' });
+  });
+
+  it('creates a service with the API field names and says who saved it', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { success: true, data: braids }));
+
+    const saved = await realServiceApi.createService({ ...braidsDraft, name: '  Braids ' });
+
+    expect(request(0)).toMatchObject({
+      url: '/business/services',
+      method: 'POST',
+      body: {
+        name: 'Braids',
+        price: 8000,
+        durationInMinutes: 180,
+        depositRequirement: 'required',
+        depositType: 'fixed_amount',
+        depositAmount: 2000,
+        materialsCost: 3000,
+        staffCommissionPercentage: 20,
+        bufferAfterServiceInMinutes: 10,
+      },
+    });
+    expect(saved).toEqual({ service: { id: 'svc-1', ...braidsDraft }, savedAt: '2026-12-07T10:05:00.000Z', actorName: 'Amina', actorRole: 'owner' });
+  });
+
+  it('leaves out deposit type and amount when there is no deposit', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { success: true, data: { ...braids, depositRequirement: 'off', depositType: null, depositAmount: null } }));
+
+    await realServiceApi.createService({ ...braidsDraft, depositMode: 'none', depositKind: 'percent', depositValue: 30 });
+
+    const body = request(0).body!;
+    expect(body.depositRequirement).toBe('off');
+    expect(body).not.toHaveProperty('depositType');
+    expect(body).not.toHaveProperty('depositAmount');
+  });
+
+  it('sends a percentage deposit as percentage', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { success: true, data: braids }));
+    await realServiceApi.createService({ ...braidsDraft, depositMode: 'optional', depositKind: 'percent', depositValue: 25 });
+    expect(request(0).body).toMatchObject({ depositRequirement: 'optional', depositType: 'percentage', depositAmount: 25 });
+  });
+
+  it('updates price and duration only', async () => {
+    fetchMock.mockResolvedValue(ok({ ...braids, price: 9000, durationInMinutes: 200 }));
+
+    const result = await realServiceApi.updateService('svc-1', { price: 9000, minutes: 200 });
+
+    expect(request(0)).toMatchObject({ url: '/business/services/svc-1', method: 'PATCH', body: { price: 9000, durationInMinutes: 200 } });
+    expect(result).toMatchObject({ service: { price: 9000, minutes: 200 }, upcomingKept: 0, actorName: 'Amina' });
+  });
+
+  it('reports no clashes while bookings are not in the API, but still checks the service exists', async () => {
+    fetchMock.mockResolvedValueOnce(ok(braids));
+    await expect(realServiceApi.checkChange('svc-1', { price: 9000, minutes: 240 })).resolves.toEqual({ upcoming: 0, overlaps: [] });
+    expect(request(0)).toMatchObject({ url: '/business/services/svc-1', method: 'GET' });
+
+    fetchMock.mockResolvedValueOnce(fail(404, 'The business service was not found'));
+    const error = await realServiceApi.checkChange('gone', { price: 1, minutes: 1 }).catch((caught: unknown) => caught);
+    expect((error as AuthApiError).code).toBe('not-found');
+  });
+
+  it('archives with DELETE', async () => {
+    fetchMock.mockResolvedValue(ok({ ...braids, archivedAt: '2026-12-07T10:15:00.000Z' }));
+    await realServiceApi.archiveService('svc-1');
+    expect(request(0)).toMatchObject({ url: '/business/services/svc-1', method: 'DELETE' });
+  });
+});
+
+describe('margin on the screen matches the backend calculator', () => {
+  it('gives the same gross profit and margin as the Swagger example', () => {
+    // backend: price 8000, materials 3000, commission 20% -> grossProfit 3400, margin 42.5%
+    expect(amountKept(braidsDraft)).toBe(3400);
+    // the screen shows whole percent: 42.5 rounds to 43
+    expect(marginPercent(braidsDraft)).toBe(Math.round(42.5));
+  });
+});

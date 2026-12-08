@@ -53,4 +53,6 @@ export interface ServiceApi {
   checkChange(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceChangeCheck>;
   /** existing bookings keep their old terms */
   updateService(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceSaved & { upcomingKept: number }>;
+  /** archived rather than deleted, so past bookings keep their service */
+  archiveService(id: string): Promise<void>;
 }
