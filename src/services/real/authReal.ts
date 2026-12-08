@@ -41,6 +41,7 @@ interface ApiUser {
 
 interface SignInResponse {
   accessToken: string;
+  refreshToken: string;
   sessionId: string;
   expiresIn: number;
   user: ApiUser;
@@ -48,6 +49,7 @@ interface SignInResponse {
 
 interface RegisterResponse {
   accessToken: string;
+  refreshToken: string;
   expiresIn: number;
   session: { id: string };
   user: ApiUser;
@@ -200,7 +202,7 @@ export const realAuthApi: AuthApi = {
       });
       const displayName = displayNameOf(response.user);
       return {
-        session: { token: response.accessToken, sessionId: response.sessionId, user: { displayName } },
+        session: { token: response.accessToken, refreshToken: response.refreshToken, sessionId: response.sessionId, user: { displayName } },
         // TODO(backend): previous sign-in isn't returned yet
         summary: { displayName },
       };
@@ -223,6 +225,7 @@ export const realAuthApi: AuthApi = {
       });
       return {
         token: response.accessToken,
+        refreshToken: response.refreshToken,
         sessionId: response.session.id,
         user: { displayName: displayNameOf(response.user) },
       };

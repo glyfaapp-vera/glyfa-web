@@ -1,6 +1,7 @@
 // every glyfa API request goes through apiRequest
 
 import { API_TIMEOUT_MS, API_URL } from '@/config';
+import { refreshSession } from '@/session/refreshSession';
 import { notifySessionExpired, readStoredSession } from '@/session/sessionStore';
 
 /** code is the backend's error name, details is its `data` */
@@ -47,7 +48,15 @@ function savedLanguage() {
   }
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+interface RawResponse {
+  status: number;
+  ok: boolean;
+  payload: unknown;
+  /** the access token this request was sent with, if any */
+  token: string | null;
+}
+
+async function send(path: string, options: RequestOptions): Promise<RawResponse> {
   const { method = 'GET', body, signal, timeoutMs = API_TIMEOUT_MS, anonymous = false } = options;
 
   const controller = new AbortController();
@@ -61,8 +70,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
-  const session = anonymous ? null : readStoredSession();
-  if (session) headers.Authorization = `Bearer ${session.token}`;
+  const token = anonymous ? null : (readStoredSession()?.token ?? null);
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
   try {
@@ -82,14 +91,37 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const payload: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+  return { status: response.status, ok: response.ok, payload, token };
+}
 
-  if (!response.ok) {
-    if (response.status === 401 && session) notifySessionExpired();
+/**
+ * after a 401 on a signed-in request: swap the refresh token for a new access token.
+ * true means retry the request; false means the session has ended (and has been cleared)
+ */
+async function recoverSession(staleToken: string): Promise<boolean> {
+  let refreshed: boolean;
+  try {
+    refreshed = await refreshSession(staleToken);
+  } catch {
+    // couldn't reach the server to refresh; keep the session, report it as a network problem
+    throw new NetworkError('Could not reach the server');
+  }
+  if (!refreshed) notifySessionExpired();
+  return refreshed;
+}
 
-    throw toHttpError(response.status, payload);
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  let result = await send(path, options);
+
+  // access tokens are short-lived: refresh once and try again
+  if (result.status === 401 && result.token) {
+    if (!(await recoverSession(result.token))) throw toHttpError(result.status, result.payload);
+    result = await send(path, options);
+    if (result.status === 401 && result.token) notifySessionExpired();
   }
 
-  return unwrap<T>(payload);
+  if (!result.ok) throw toHttpError(result.status, result.payload);
+  return unwrap<T>(result.payload);
 }
 
 // backend wraps everything as { success, message, data }, callers only get data
@@ -120,8 +152,7 @@ function toHttpError(status: number, payload: unknown): HttpError {
 /** 0 to 1 */
 export type UploadProgress = (fraction: number) => void;
 
-// XHR because fetch can't report upload progress. otherwise behaves like apiRequest
-export function uploadWithProgress<T>(
+function uploadOnce<T>(
   path: string,
   form: FormData,
   {
@@ -137,8 +168,8 @@ export function uploadWithProgress<T>(
     xhr.withCredentials = true;
     xhr.setRequestHeader('Accept', 'application/json');
     xhr.setRequestHeader('Accept-Language', savedLanguage());
-    const session = readStoredSession();
-    if (session) xhr.setRequestHeader('Authorization', `Bearer ${session.token}`);
+    const token = readStoredSession()?.token ?? null;
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
@@ -157,10 +188,40 @@ export function uploadWithProgress<T>(
         resolve(unwrap<T>(payload));
         return;
       }
-      if (xhr.status === 401 && session) notifySessionExpired();
+      if (xhr.status === 401 && token) {
+        reject(new StaleTokenError(token, toHttpError(xhr.status, payload)));
+        return;
+      }
       reject(toHttpError(xhr.status, payload));
     };
 
     xhr.send(form);
   });
+}
+
+class StaleTokenError extends Error {
+  constructor(
+    readonly token: string,
+    readonly cause: HttpError,
+  ) {
+    super('stale token');
+  }
+}
+
+// XHR because fetch can't report upload progress. otherwise behaves like apiRequest,
+// including one refresh-and-retry when the access token has expired
+export async function uploadWithProgress<T>(path: string, form: FormData, options: Parameters<typeof uploadOnce>[2] = {}): Promise<T> {
+  try {
+    return await uploadOnce<T>(path, form, options);
+  } catch (error) {
+    if (!(error instanceof StaleTokenError)) throw error;
+    if (!(await recoverSession(error.token))) throw error.cause;
+    try {
+      return await uploadOnce<T>(path, form, options);
+    } catch (retryError) {
+      if (!(retryError instanceof StaleTokenError)) throw retryError;
+      notifySessionExpired();
+      throw retryError.cause;
+    }
+  }
 }
