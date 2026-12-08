@@ -2,7 +2,7 @@
 // or fake a platform authenticator
 
 import { AuthApiError } from '../authTypes';
-import { PasskeyNoMatchError, type SecurityApi, type SecurityState, type ShortcutKind } from '../securityTypes';
+import { PasskeyNoMatchError, type Passkey, type SecurityApi, type SecurityState, type ShortcutKind } from '../securityTypes';
 import { mockAuthApi } from './authMock';
 import { mockBusinessApi } from './businessMock';
 
@@ -15,9 +15,14 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 interface Stored {
   shortcuts: Record<ShortcutKind, boolean>;
   setupSeen: boolean;
+  passkeys?: Passkey[];
 }
 
-const EMPTY: Stored = { shortcuts: { passkey: false, google: false, apple: false }, setupSeen: false };
+const EMPTY: Stored = { shortcuts: { passkey: false, google: false, apple: false }, setupSeen: false, passkeys: [] };
+
+// codes and grants for the security check: 1234 is right, like the unlock code
+const pendingChecks = new Set<string>();
+const grants = new Set<string>();
 
 function read(): Stored {
   try {
@@ -106,6 +111,45 @@ export const mockSecurityApi: SecurityApi = {
   async verifyUnlockCode(code) {
     await wait(600);
     return code === '1234' ? 'ok' : 'wrong';
+  },
+
+  async listPasskeys() {
+    await wait(300);
+    return read().passkeys ?? [];
+  },
+
+  async startSecurityCheck(action, channel = 'whatsapp') {
+    await wait(500);
+    const challengeId = `check_${action}_${Date.now()}`;
+    pendingChecks.add(challengeId);
+    return { challengeId, channel, expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString() };
+  },
+
+  async verifySecurityCheck(challengeId, code) {
+    await wait(600);
+    if (!pendingChecks.has(challengeId)) return { status: 'expired' };
+    if (code !== '1234') return { status: 'wrong', attemptsRemaining: 4 };
+    pendingChecks.delete(challengeId);
+    grants.add(challengeId);
+    return { status: 'verified', value: challengeId };
+  },
+
+  async addPasskey(grant, name = 'This device') {
+    await wait(900);
+    if (!grants.delete(grant)) throw new AuthApiError('unauthorized', 'Confirm with a code first');
+    if (flag(NO_MATCH_KEY)) throw new PasskeyNoMatchError();
+    const passkey: Passkey = { id: `pk_${Date.now()}`, name, backedUp: false, createdAt: new Date().toISOString(), lastUsedAt: null };
+    const stored = read();
+    write({ ...stored, passkeys: [...(stored.passkeys ?? []), passkey], shortcuts: { ...stored.shortcuts, passkey: true } });
+    return passkey;
+  },
+
+  async removePasskey(passkeyId, grant) {
+    await wait(400);
+    if (!grants.delete(grant)) throw new AuthApiError('unauthorized', 'Confirm with a code first');
+    const stored = read();
+    const passkeys = (stored.passkeys ?? []).filter((passkey) => passkey.id !== passkeyId);
+    write({ ...stored, passkeys, shortcuts: { ...stored.shortcuts, passkey: passkeys.length > 0 } });
   },
 
   async endSessionAndLog(sessionId) {

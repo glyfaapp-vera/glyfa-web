@@ -134,6 +134,11 @@ export const mockAuthApi: AuthApi = {
     };
   },
 
+  async signInWithPasskey() {
+    await wait(500);
+    return { session: fakeSession('Ngozi'), summary: { displayName: 'Ngozi' } };
+  },
+
   async verifyRecoveryCode(phone, code) {
     await wait(400);
     const result = checkCode(phone, code);

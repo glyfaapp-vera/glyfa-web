@@ -15,6 +15,7 @@ export const authApi: AuthApi = {
   sendSignInOtp: account.sendSignInOtp,
   verifySignUpCode: account.verifySignUpCode,
   signInWithCode: account.signInWithCode,
+  signInWithPasskey: account.signInWithPasskey,
   createAccount: account.createAccount,
   signOut: account.signOut,
   listSessions: account.listSessions,
