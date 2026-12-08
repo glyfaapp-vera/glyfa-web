@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { GlassHeading } from '@/components/effects/GlassHeading';
 import { Button } from '@/components/ui/Button';
@@ -7,6 +7,7 @@ import { recordCopy } from '@/data/landingCopy';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { RevealTag } from './RevealTag';
+import { useExpandOnScroll } from './useExpandOnScroll';
 
 // sizes from "Section 6 · Data ownership" in the landing .fig (1440 x 1640.8)
 
@@ -138,6 +139,8 @@ function HistoryCard({ className }: { className?: string }) {
 const FLUID_CARD = 'relative top-auto left-auto mx-auto h-auto w-full max-w-[540px] p-5 sm:p-8';
 
 function MobileRecord() {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useExpandOnScroll(panelRef);
   return (
     <section aria-labelledby="record-title" className="bg-white pt-12 pb-12">
       <div className="mx-auto flex max-w-[650px] flex-col items-center px-5 text-center sm:px-8">
@@ -148,7 +151,10 @@ function MobileRecord() {
         </GlassHeading>
         <p className="font-montserrat mt-5 text-[18px] leading-[24px] tracking-[-0.5px] text-[#8b8b8b] sm:text-[21px] sm:leading-7">{recordCopy.subtitle}</p>
       </div>
-      <div className="mt-10 flex flex-col gap-5 bg-[#00f0ff] px-4 py-10 sm:px-8 sm:py-14">
+      <div
+        ref={panelRef}
+        className="expand-panel mt-10 flex flex-col gap-5 bg-[#00f0ff] px-4 py-10 [--inset-x:14px] [--round:28px] sm:px-8 sm:py-14"
+      >
         <ShareCard className={FLUID_CARD} />
         <HistoryCard className={FLUID_CARD} />
       </div>
@@ -166,6 +172,8 @@ function MobileRecord() {
 
 export function RecordSection() {
   const desktop = useIsDesktop();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useExpandOnScroll(panelRef, desktop);
   if (!desktop) return <MobileRecord />;
   return (
     <section aria-labelledby="record-title" className="relative left-1/2 h-[1640.8px] w-[1440px] -translate-x-1/2 bg-white">
@@ -184,7 +192,8 @@ export function RecordSection() {
         {recordCopy.subtitle}
       </p>
 
-      <div className="absolute top-[459.8px] left-[60px] h-[875px] w-[1320px] bg-[#00f0ff]">
+      {/* opens out to the design's size as it scrolls in */}
+      <div ref={panelRef} className="expand-panel absolute top-[459.8px] left-[60px] h-[875px] w-[1320px] bg-[#00f0ff] [--inset-x:110px] [--round:56px]">
         <ShareCard />
         <HistoryCard />
       </div>

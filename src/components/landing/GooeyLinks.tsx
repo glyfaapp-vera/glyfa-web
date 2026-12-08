@@ -72,7 +72,7 @@ export function GooeyLinks({ links, active, onPick, vertical = false, className,
 
     // nothing selected now: the pill just melts away
     if (!to) {
-      pill.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.5)' }], { duration: reduced ? 0 : 260, fill: 'forwards', easing: 'ease-in' });
+      pill.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.5)' }], { duration: reduced ? 0 : 180, fill: 'forwards', easing: 'ease-in' });
       return;
     }
 
@@ -80,7 +80,7 @@ export function GooeyLinks({ links, active, onPick, vertical = false, className,
     if (!start || reduced) {
       place();
       pill.animate([{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'scale(1)' }], {
-        duration: reduced ? 0 : 420,
+        duration: reduced ? 0 : 320,
         fill: 'forwards',
         easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)',
       });
@@ -88,7 +88,7 @@ export function GooeyLinks({ links, active, onPick, vertical = false, className,
     }
 
     // the old pill breaks up...
-    pill.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.4)' }], { duration: 240, fill: 'forwards', easing: 'ease-in' });
+    pill.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.4)' }], { duration: 160, fill: 'forwards', easing: 'ease-in' });
 
     // ...four blobs flow over...
     const distance = to.center - start.center;
@@ -104,15 +104,15 @@ export function GooeyLinks({ links, active, onPick, vertical = false, className,
           { transform: `${at(vertical, to.center, 0)} scale(0.7)`, opacity: 1, offset: 0.9 },
           { transform: `${at(vertical, to.center, 0)} scale(0.4)`, opacity: 0 },
         ],
-        { duration: 640, delay: index * 55, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' },
+        { duration: 420, delay: index * 35, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' },
       );
     });
 
     // ...and pool into a new pill as they arrive
-    window.setTimeout(place, 240);
+    window.setTimeout(place, 160);
     pill.animate([{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1.06)', offset: 0.7 }, { opacity: 1, transform: 'scale(1)' }], {
-      duration: 440,
-      delay: 420,
+      duration: 300,
+      delay: 280,
       fill: 'forwards',
       easing: 'cubic-bezier(0.3, 1.2, 0.5, 1)',
     });
@@ -141,7 +141,12 @@ export function GooeyLinks({ links, active, onPick, vertical = false, className,
           </filter>
         </defs>
       </svg>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={GOO_SUPPORTED ? { filter: `url(#${filterId})` } : undefined}>
+      <div
+        aria-hidden="true"
+        data-goo-layer
+        className="pointer-events-none absolute inset-0"
+        style={GOO_SUPPORTED ? { filter: `url(#${filterId})` } : undefined}
+      >
         <span
           ref={pillRef}
           className={cn('absolute opacity-0', vertical ? 'inset-x-0 rounded-xl' : 'top-1/2 -mt-5 h-10 rounded-full')}

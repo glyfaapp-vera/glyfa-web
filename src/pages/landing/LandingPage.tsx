@@ -15,6 +15,7 @@ import { FinalCtaSection } from '@/components/landing/FinalCtaSection';
 import { GivesSection } from '@/components/landing/GivesSection';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { LendersSection } from '@/components/landing/LendersSection';
+import { GooeyRise } from '@/components/effects/GooeyRise';
 import { PictureSection } from '@/components/landing/PictureSection';
 import { Preloader } from '@/components/landing/Preloader';
 import { RecordSection } from '@/components/landing/RecordSection';
@@ -124,7 +125,11 @@ export function LandingPage() {
         <GivesSection />
         <PictureSection />
         <RecordSection />
-        <LendersSection />
+        {/* the lenders' navy rises into the section above with a gooey edge as it scrolls up */}
+        <div className="relative">
+          <GooeyRise color="#070b19" />
+          <LendersSection />
+        </div>
         <FaqSection />
         <FinalCtaSection />
       </main>
