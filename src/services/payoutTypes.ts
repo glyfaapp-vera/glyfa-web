@@ -44,6 +44,10 @@ export interface PayoutApi {
   verifyStepUpCode(code: string): Promise<StepUpToken | 'wrong'>;
   /** 403 without a valid step-up token */
   changePayoutAccount(input: { bankName: string; accountNumber: string }, stepUp: StepUpToken): Promise<PayoutChange>;
+  /** Nigerian banks the payment provider supports, with the codes resolveAccount needs */
+  listBanks(): Promise<{ name: string; code: string }[]>;
+  /** the account holder's name, to show for confirmation before saving */
+  resolveAccount(bankCode: string, accountNumber: string): Promise<{ accountName: string }>;
   uploadRecoveryProof(kind: RecoveryProof, file: File, onProgress?: (fraction: number) => void): Promise<{ fileId: string }>;
   /** reviewed by a person, sessions are ended on approval */
   submitStepUpRecovery(fileIds: Record<RecoveryProof, string>): Promise<{ reference: string }>;
