@@ -68,10 +68,29 @@ export function LandingPage() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // smooth wheel and trackpad scrolling, and the engine the link glides run through.
-  // skipped for people who've asked for reduced motion
+  // once the intro is over and the browser is idle, fetch sign-up and sign-in so
+  // "Get started" opens straight away
   useEffect(() => {
-    if (preloading || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (preloading) return;
+    const fetchSignUp = () => {
+      void import('@/flows/signup/SignUpFlow');
+      void import('@/flows/signin/SignInFlow');
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const handle = window.requestIdleCallback(fetchSignUp, { timeout: 4000 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = window.setTimeout(fetchSignUp, 2000);
+    return () => window.clearTimeout(timer);
+  }, [preloading]);
+
+  // smooth wheel and trackpad scrolling, and the engine the link glides run through.
+  // mouse and trackpad only: touch scrolling is already native and smooth, and the engine's
+  // per-frame loop would just cost phones battery. skipped for reduced motion too
+  useEffect(() => {
+    if (preloading) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const lenis = new Lenis({ autoRaf: true, lerp: 0.09 });
     setScrollEngine({
       scrollTo: (target, options) => lenis.scrollTo(target, { ...options, onComplete: () => options.onComplete?.() }),
