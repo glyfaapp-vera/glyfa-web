@@ -1,6 +1,7 @@
 // code 1234 works. account numbers ending 0000 fail the name check.
 // "fail" in a proof filename fails the upload. review approves on the second status check
 
+import { NIGERIAN_BANKS } from '@/data/banks';
 import { AuthApiError } from '../authTypes';
 import type { PayoutAccount, PayoutApi, StepUpMethod, StepUpToken } from '../payoutTypes';
 import { mockAuthApi } from './authMock';
@@ -96,5 +97,16 @@ export const mockPayoutApi: PayoutApi = {
     if (checks < 2) return { status: 'in-review' };
     const others = (await mockAuthApi.listSessions()).filter((session) => !session.isCurrent).length;
     return { status: 'approved', decidedAt: new Date().toISOString(), evidence: 'Photo ID and selfie', sessionsEnded: others };
+  },
+
+  async listBanks() {
+    await wait(300);
+    return NIGERIAN_BANKS.map((name, index) => ({ name, code: String(index + 1).padStart(3, '0') }));
+  },
+
+  async resolveAccount(_bankCode, accountNumber) {
+    await wait(500);
+    if (!/^\d{10}$/.test(accountNumber)) throw new AuthApiError('server', 'Account not found');
+    return { accountName: 'Ngozi Okafor' };
   },
 };
