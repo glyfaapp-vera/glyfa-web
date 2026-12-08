@@ -1,5 +1,6 @@
 // errors are thrown as AuthApiError so screens can use requestErrorMessage
 
+import type { VerifyOtpResult } from './authTypes';
 import type { HomeBooking } from './homeTypes';
 
 export interface TeamMember {
@@ -26,11 +27,12 @@ export interface TeamInvite {
 export interface Team {
   members: TeamMember[];
   invites: TeamInvite[];
+  /** null until the backend sends the plan (TODO(backend): GB0-184 limits) */
   plan: {
     name: string;
     /** pending invites count against it */
     staffLimit: number;
-  };
+  } | null;
 }
 
 /** only the phone setting is configurable */
@@ -78,4 +80,7 @@ export interface TeamApi {
   getStaffPreview(memberId: string): Promise<StaffPreview>;
 
   getMyProfile(): Promise<MyProfile>;
+
+  /** staff accepting the invite from the SMS link; doesn't sign them in */
+  acceptInvite(input: { invitationId: string; phone: string; code: string }): Promise<VerifyOtpResult<void>>;
 }

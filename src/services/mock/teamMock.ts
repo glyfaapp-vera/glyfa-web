@@ -147,4 +147,10 @@ export const mockTeamApi: TeamApi = {
     const me = team.members.find((member) => member.id === (staff ? MOCK_SIGNED_IN_STAFF_ID : 'm1'))!;
     return { name: me.name, role: me.role, phone: me.phone, businessName: profile.name ?? '' };
   },
+
+  // code 1234 accepts, like the other mock codes
+  async acceptInvite({ code }) {
+    await wait(500);
+    return code === '1234' ? { status: 'verified', value: undefined } : { status: 'wrong', attemptsRemaining: 4 };
+  },
 };

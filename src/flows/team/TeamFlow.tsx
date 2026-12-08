@@ -178,7 +178,7 @@ function TeamList({ team, onAdd, onPermissions }: { team: Team; onAdd: () => voi
   const staff = team.members.filter((member) => member.role === 'staff');
   return (
     <div className={stepRootClass}>
-      <AuthHeading title={copy.title} description={copy.description(staff.length, team.plan.staffLimit, team.plan.name)} />
+      <AuthHeading title={copy.title} description={copy.description(staff.length, team.plan)} />
       <ul className="flex flex-col gap-2.5">
         {owner && (
           <li>
