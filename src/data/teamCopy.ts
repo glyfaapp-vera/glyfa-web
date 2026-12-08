@@ -6,8 +6,8 @@ export const teamHeroCopy = {
 export const teamCopy = {
   list: {
     title: 'Team',
-    description: (staff: number, limit: number, plan: string) =>
-      `${staff} staff of ${limit} on the ${plan} plan.`,
+    description: (staff: number, plan: { name: string; staffLimit: number } | null) =>
+      plan ? `${staff} staff of ${plan.staffLimit} on the ${plan.name} plan.` : `${staff} staff.`,
     you: (name: string) => `${name} (you)`,
     ownerLine: 'Owner · Sees everything',
     staffLine: (title: string | undefined, phone: string) => [title ?? 'Staff', phone].join(' · '),

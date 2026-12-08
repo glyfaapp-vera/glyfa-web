@@ -1,34 +1,177 @@
-// TODO(backend): proposed paths, see README
+// shapes from staging Swagger at /api/v1/docs (business staff and permission history)
+//
+// TODO(backend): not in the API yet, so these fail with 'server' until they are:
+//   cancelInvite, removeMember (GB0-169), getStaffPreview, getMyProfile, and the plan with its
+//   staff limit (GB0-184: 5 on Team, 20 on Studio). getTeam returns plan: null meanwhile
 
-import { apiRequest } from '../http';
-import type { MyProfile, PermissionChange, PermissionSettings, StaffPreview, Team, TeamApi, TeamInvite } from '../teamTypes';
-import { call } from './authReal';
+import { businessApi } from '../businessApi';
+import { HttpError, apiRequest } from '../http';
+import { AuthApiError } from '../authTypes';
+import type { PermissionChange, Team, TeamApi, TeamInvite, TeamMember } from '../teamTypes';
+import { call, checkCode } from './authReal';
+
+interface ApiStaffMember {
+  id: string;
+  name: string;
+  phoneNumber: string;
+  role: 'OWNER' | 'STAFF';
+  roleInBusiness?: string | null;
+  canViewCustomerPhoneNumbers?: boolean;
+  status: 'PENDING' | 'EXPIRED' | 'ACTIVE' | string;
+  invitedAt: string | null;
+  inviteExpiresAt: string | null;
+  joinedAt: string | null;
+  createdAt: string;
+}
+
+interface ApiInviteResult {
+  staffMember: ApiStaffMember;
+  invitationId: string;
+  resendAvailableAt?: string;
+}
+
+interface ApiPermissionChange {
+  id: string;
+  actorName?: string | null;
+  targetName?: string | null;
+  field?: string | null;
+  action: string;
+  beforeValue?: unknown;
+  afterValue?: unknown;
+  createdAt: string;
+}
+
+const notYet = (what: string) => () => Promise.reject(new AuthApiError('server', `${what} is not available yet`));
+
+const listStaff = async () => (await apiRequest<{ staffMembers: ApiStaffMember[] }>('/business/staff')).staffMembers;
+
+const toMember = (member: ApiStaffMember): TeamMember => ({
+  id: member.id,
+  name: member.name,
+  phone: member.phoneNumber,
+  role: member.role === 'OWNER' ? 'owner' : 'staff',
+  title: member.roleInBusiness ?? undefined,
+  joinedAt: member.joinedAt ?? member.createdAt,
+});
+
+const toInvite = (member: ApiStaffMember): TeamInvite => ({
+  id: member.id,
+  name: member.name,
+  phone: member.phoneNumber,
+  sentAt: member.invitedAt ?? member.createdAt,
+});
+
+const staffOnly = (members: ApiStaffMember[]) => members.filter((member) => member.role !== 'OWNER');
+
+// the history has action codes; the screen shows one line per change
+function summarise(change: ApiPermissionChange): { summary: string; byStaff: boolean } {
+  const who = change.targetName ?? 'A staff member';
+  if (change.field === 'canViewCustomerPhoneNumbers') {
+    return { summary: `Phone numbers turned ${change.afterValue ? 'on' : 'off'} for ${who}`, byStaff: false };
+  }
+  if (/accept|activ|join/i.test(change.action)) return { summary: `${who} joined the team`, byStaff: true };
+  if (/invit/i.test(change.action)) return { summary: `${who} added as staff`, byStaff: false };
+  const words = change.action.replace(/_/g, ' ');
+  return { summary: words.charAt(0).toUpperCase() + words.slice(1), byStaff: false };
+}
 
 export const realTeamApi: TeamApi = {
-  getTeam: () => call(() => apiRequest<Team>('/team')),
+  // the owner isn't in the staff list, so their row comes from the business profile
+  getTeam: () =>
+    call(async (): Promise<Team> => {
+      const [members, { viewer }] = await Promise.all([listStaff(), businessApi.getProfile()]);
+      const staff = staffOnly(members);
+      const owner: TeamMember = { id: 'owner', name: viewer.displayName, phone: '', role: 'owner', joinedAt: '' };
+      return {
+        members: [owner, ...staff.filter((member) => member.status === 'ACTIVE').map(toMember)],
+        invites: staff.filter((member) => member.status !== 'ACTIVE').map(toInvite),
+        plan: null,
+      };
+    }),
 
-  inviteStaff: (input) => call(() => apiRequest<TeamInvite>('/team/invites', { method: 'POST', body: input })),
-
-  resendInvite: (inviteId) =>
-    call(() => apiRequest<TeamInvite>(`/team/invites/${encodeURIComponent(inviteId)}/resend`, { method: 'POST' })),
-
-  cancelInvite: (inviteId) =>
-    call(() => apiRequest<void>(`/team/invites/${encodeURIComponent(inviteId)}`, { method: 'DELETE' })),
-
-  removeMember: (memberId) =>
-    call(() => apiRequest<{ removedAt: string }>(`/team/members/${encodeURIComponent(memberId)}`, { method: 'DELETE' })),
-
-  getPermissions: () => call(() => apiRequest<PermissionSettings>('/team/permissions')),
-
-  setShowPhonesToStaff: (on) =>
-    call(() =>
-      apiRequest<PermissionChange>('/team/permissions/phone-numbers', { method: 'PUT', body: { showPhonesToStaff: on } }),
+  inviteStaff: ({ name, phone }) =>
+    call(
+      async () => toInvite((await apiRequest<ApiInviteResult>('/business/staff/invites', { method: 'POST', body: { name, phoneNumber: phone } })).staffMember),
+      // 409: already active staff or the owner. 429: resend cooldown or hourly limit
+      { 409: 'already-registered', 503: 'send-failed' },
     ),
 
-  getPermissionChanges: () => call(() => apiRequest<PermissionChange[]>('/team/permissions/changes')),
+  // the backend resends when the same number is invited again
+  resendInvite: (inviteId) =>
+    call(
+      async () => {
+        const invite = staffOnly(await listStaff()).find((member) => member.id === inviteId);
+        if (!invite) throw new HttpError(404, 'Invitation not found');
+        const result = await apiRequest<ApiInviteResult>('/business/staff/invites', {
+          method: 'POST',
+          body: { name: invite.name, phoneNumber: invite.phoneNumber, ...(invite.roleInBusiness ? { roleInBusiness: invite.roleInBusiness } : {}) },
+        });
+        return toInvite(result.staffMember);
+      },
+      { 503: 'send-failed' },
+    ),
 
-  getStaffPreview: (memberId) =>
-    call(() => apiRequest<StaffPreview>(`/team/members/${encodeURIComponent(memberId)}/preview`)),
+  cancelInvite: notYet('Cancelling an invite'),
+  removeMember: notYet('Removing staff'),
 
-  getMyProfile: () => call(() => apiRequest<MyProfile>('/me')),
+  // the design has one switch for all staff; the backend keeps it per person, so the
+  // switch reads as on only when every staff member has it on, and sets it for everyone
+  getPermissions: () =>
+    call(async () => {
+      const staff = staffOnly(await listStaff());
+      return { showPhonesToStaff: staff.length > 0 && staff.every((member) => member.canViewCustomerPhoneNumbers === true) };
+    }),
+
+  setShowPhonesToStaff: (on) =>
+    call(async (): Promise<PermissionChange> => {
+      const staff = staffOnly(await listStaff()).filter((member) => member.canViewCustomerPhoneNumbers !== on);
+      for (const member of staff) {
+        await apiRequest<unknown>(`/business/staff/${encodeURIComponent(member.id)}/permissions`, {
+          method: 'PATCH',
+          body: { canViewCustomerPhoneNumbers: on },
+        });
+      }
+      const { viewer } = await businessApi.getProfile();
+      return {
+        id: `phones-${Date.now()}`,
+        summary: `Phone numbers turned ${on ? 'on' : 'off'}`,
+        actorName: viewer.displayName,
+        actorRole: 'owner',
+        at: new Date().toISOString(),
+      };
+    }),
+
+  getPermissionChanges: () =>
+    call(async () => {
+      const { history } = await apiRequest<{ history: ApiPermissionChange[] }>('/business/permission-history?limit=100');
+      return history.map((change): PermissionChange => {
+        const { summary, byStaff } = summarise(change);
+        return {
+          id: change.id,
+          summary,
+          actorName: change.actorName ?? '',
+          actorRole: byStaff ? 'staff' : 'owner',
+          at: change.createdAt,
+        };
+      });
+    }),
+
+  getStaffPreview: notYet('Staff preview'),
+  getMyProfile: notYet('Your profile'),
+
+  // from the link in the invite SMS. it doesn't sign the person in; they sign in with their phone next
+  acceptInvite: ({ invitationId, phone, code }) =>
+    checkCode(async () => {
+      try {
+        await apiRequest<unknown>('/business/staff/invites/verify', {
+          method: 'POST',
+          body: { invitationId, phoneNumber: phone, otp: code },
+          anonymous: true,
+        });
+      } catch (error) {
+        // 410: the seven-day invite ran out, same as an expired code to the screen
+        if (error instanceof HttpError && error.status === 410) throw new HttpError(400, error.message);
+        throw error;
+      }
+    }),
 };

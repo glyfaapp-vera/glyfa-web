@@ -6,8 +6,9 @@ export function seatsUsed(team: Team): number {
   return team.members.filter((member) => member.role === 'staff').length + team.invites.length;
 }
 
+/** no limit to apply until the backend sends the plan */
 export function atStaffLimit(team: Team): boolean {
-  return seatsUsed(team) >= team.plan.staffLimit;
+  return team.plan !== null && seatsUsed(team) >= team.plan.staffLimit;
 }
 
 export type InviteProblem = 'name-empty' | 'phone-taken' | null;
