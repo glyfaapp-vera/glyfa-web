@@ -3,7 +3,6 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/montserrat/400.css';
 import '@fontsource/montserrat/500.css';
 import { useEffect } from 'react';
-import { Link } from 'react-router';
 import { BlurText } from '@/components/effects/BlurText';
 import { HeroRing } from '@/components/landing/HeroRing';
 import { STAR, STAR_CENTRE } from '@/components/landing/preloaderShapes';
@@ -102,12 +101,6 @@ export function HoldingPage() {
         style={{ animationDelay: '1600ms' }}
       >
         <span>{copy.rights}</span>
-        <Link to="/terms" className={LINK}>
-          {copy.terms}
-        </Link>
-        <Link to="/privacy" className={LINK}>
-          {copy.privacy}
-        </Link>
       </footer>
     </div>
   );
