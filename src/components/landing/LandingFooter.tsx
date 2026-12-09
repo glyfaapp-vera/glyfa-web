@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router';
+import { starNavigate } from '@/components/effects/StarTransition';
 import { Button } from '@/components/ui/Button';
 import { GLYFA_WORDMARK_URL } from '@/data/assets';
 import { footerCopy } from '@/data/landingCopy';
@@ -8,11 +9,13 @@ import { useIsDesktop } from '@/lib/useMediaQuery';
 
 // sizes from "Footer" in the landing .fig (1440 x 820)
 
+const STAR_PATHS = /^\/(sign(up|in)|contact)(\/|$)/;
+
 const linkClass = 'text-[15px] leading-[18px] text-[#282828] transition-colors hover:text-[#007782]';
 
 function FooterLink({ label, to }: { label: string; to: string | null }) {
   const { pathname } = useLocation();
-  // TODO(partners): partner enquiries and contact have no page yet
+  // TODO(partners): partner enquiries has no page yet
   if (!to) return <span className={linkClass}>{label}</span>;
   // section links glide on the landing page; from other pages they go back to it first
   if (to.startsWith('#') && pathname === '/') {
@@ -23,7 +26,16 @@ function FooterLink({ label, to }: { label: string; to: string | null }) {
     );
   }
   return (
-    <Link to={to.startsWith('#') ? `/${to}` : to} className={linkClass}>
+    <Link
+      to={to.startsWith('#') ? `/${to}` : to}
+      className={linkClass}
+      onClick={(event) => {
+        // sign-up, sign-in and contact get the star hand-off; new-tab clicks are left alone
+        if (!STAR_PATHS.test(to) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        starNavigate(to);
+      }}
+    >
       {label}
     </Link>
   );
@@ -65,8 +77,12 @@ function MobileFooter() {
 
         <Columns className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4" />
 
-        {/* TODO(contact): needs the contact page or channel */}
-        <Button variant="outline" fullWidth className="font-montserrat mt-8 h-14 rounded-[14px] text-[18px] font-normal sm:w-[179px]">
+        <Button
+          variant="outline"
+          fullWidth
+          className="font-montserrat mt-8 h-14 rounded-[14px] text-[18px] font-normal sm:w-[179px]"
+          onClick={() => starNavigate('/contact')}
+        >
           {footerCopy.contactUs}
         </Button>
 
@@ -106,8 +122,11 @@ export function LandingFooter() {
 
           <Columns className="absolute top-14 left-[388px] grid grid-cols-[137px_171px_178px_121px]" />
 
-          {/* TODO(contact): needs the contact page or channel */}
-          <Button variant="outline" className="font-montserrat absolute top-14 left-[1085px] h-[63px] w-[179px] rounded-[14px] text-[20px] font-normal lg:h-[63px] lg:text-[20px]">
+          <Button
+            variant="outline"
+            className="font-montserrat absolute top-14 left-[1085px] h-[63px] w-[179px] rounded-[14px] text-[20px] font-normal lg:h-[63px] lg:text-[20px]"
+            onClick={() => starNavigate('/contact')}
+          >
             {footerCopy.contactUs}
           </Button>
 

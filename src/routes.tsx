@@ -132,7 +132,7 @@ export const router = createBrowserRouter([
           { path: 'app/locked', lazy: screen(() => import('@/pages/app/staff/LockedPage'), 'LockedPage') },
         ],
       },
-      // book a chat. not linked yet: bookings don't go anywhere until WhatsApp or the backend is approved
+      // book a chat. TODO(contact): bookings don't go anywhere until WhatsApp or the backend is approved
       { path: 'contact', lazy: screen(() => import('@/pages/ContactPage'), 'ContactPage') },
       { path: 'terms', lazy: legal('terms') },
       { path: 'privacy', lazy: legal('privacy') },

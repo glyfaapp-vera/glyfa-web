@@ -123,7 +123,7 @@ export function LandingPage() {
     return () => document.removeEventListener('click', onClick);
   }, []);
 
-  // sign-up and sign-in links (footer, menu, final call to action) get the same star hand-off as
+  // sign-up, sign-in and contact links (footer, menu, final call to action) get the same star hand-off as
   // the buttons. caught before the router's own link handling; new-tab clicks are left alone
   useEffect(() => {
     const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -132,7 +132,7 @@ export function LandingPage() {
       const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
       if (!link || link.target === '_blank' || link.origin !== window.location.origin) return;
       const path = link.pathname.slice(base.length) || '/';
-      if (!/^\/sign(up|in)(\/|$)/.test(path)) return;
+      if (!/^\/(sign(up|in)|contact)(\/|$)/.test(path)) return;
       event.preventDefault();
       event.stopPropagation();
       starNavigate(path);
@@ -158,7 +158,7 @@ export function LandingPage() {
           <GooeyRise color="#070b19" />
           <LendersSection />
         </div>
-        <FaqSection />
+        <FaqSection onTalkToUs={() => starNavigate('/contact')} />
         <FinalCtaSection />
       </main>
       <div className="mt-2.5">

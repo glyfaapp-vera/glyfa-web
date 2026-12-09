@@ -317,7 +317,7 @@ export const footerCopy = {
       links: [
         { label: 'For lenders', to: '#for-lenders' },
         { label: 'Partner enquiries', to: null },
-        { label: 'Contact us', to: null },
+        { label: 'Contact us', to: '/contact' },
       ],
     },
     {
