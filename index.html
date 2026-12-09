@@ -6,24 +6,13 @@
     <meta name="theme-color" content="#ffffff" />
     <title>glyfa</title>
 
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      href="https://res.cloudinary.com/mypgafm9/image/upload/c_pad,w_32,h_32,b_transparent,f_png/v1795706012/Glyfa_logo_Vector.png"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="192x192"
-      href="https://res.cloudinary.com/mypgafm9/image/upload/c_pad,w_192,h_192,b_transparent,f_png/v1795706012/Glyfa_logo_Vector.png"
-    />
-    <!-- iOS home screen -->
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      href="https://res.cloudinary.com/mypgafm9/image/upload/c_pad,w_180,h_180,b_white,f_png/v1795706012/Glyfa_logo_Vector.png"
-    />
+    <!-- the yellow glyfa star. svg for modern browsers, ico for older ones and Safari's fallback -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- iOS home screen (white behind the star, iOS fills transparency with black) -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Android home screen and installs -->
+    <link rel="manifest" href="/site.webmanifest" />
   </head>
   <body class="bg-white text-[#101828] antialiased">
     <div id="root"></div>
