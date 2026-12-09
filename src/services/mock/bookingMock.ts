@@ -1,4 +1,4 @@
-// staff is Chioma (b1, b3). b2 is Blessing's, so staff get forbidden on it
+// staff is Chioma (b1, b3, b5 to b14). b2 is Blessing's, so staff get forbidden on it
 
 import { AuthApiError } from '../authTypes';
 import type { BookingApi, BookingDetail } from '../bookingTypes';

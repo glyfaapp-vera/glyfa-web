@@ -1,6 +1,7 @@
 // starts with name and trade set. "fail" in a logo filename fails the upload.
 // switch to staff with mockBusinessControls
 
+import { pageOf } from '@/lib/paging';
 import { AuthApiError } from '../authTypes';
 import type {
   BusinessApi,
@@ -52,7 +53,20 @@ const daysAgo = (days: number, hour: number, minute: number) => {
   return date.toISOString();
 };
 
+// enough older changes to fill two pages
 let history: ProfileChange[] = [
+  { id: 'h14', summary: 'Opening hours changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(2, 18, 20) },
+  { id: 'h13', summary: 'Logo changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(3, 11, 4) },
+  { id: 'h12', summary: 'Location changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(4, 9, 31) },
+  { id: 'h11', summary: 'Opening hours changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(6, 20, 12) },
+  { id: 'h10', summary: 'Business name changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(7, 8, 47) },
+  { id: 'h9', summary: 'Logo changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(8, 15, 2) },
+  { id: 'h8', summary: 'Opening hours changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(10, 10, 15) },
+  { id: 'h7', summary: 'Location changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(11, 17, 40) },
+  { id: 'h6', summary: 'Trade changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(13, 12, 9) },
+  { id: 'h5', summary: 'Logo set', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(15, 9, 55) },
+  { id: 'h4', summary: 'Opening hours set', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(16, 19, 30) },
+  { id: 'h3', summary: 'Location set', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(17, 14, 22) },
   { id: 'h2', summary: 'Trade changed', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(18, 16, 5) },
   { id: 'h1', summary: 'Business name set', actorName: OWNER_NAME, actorRole: 'owner', at: daysAgo(18, 16, 2) },
 ];
@@ -134,8 +148,8 @@ export const mockBusinessApi: BusinessApi = {
     return { fileId: `logo_${Math.random().toString(36).slice(2, 10)}`, url: URL.createObjectURL(file) };
   },
 
-  async getProfileHistory() {
+  async getProfileHistory({ page }) {
     await wait(400);
-    return structuredClone(history);
+    return structuredClone(pageOf(history, page));
   },
 };

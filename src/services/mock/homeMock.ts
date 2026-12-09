@@ -4,6 +4,7 @@
 import type { HomeApi, HomeBooking } from '../homeTypes';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
 import { mockServiceCount } from './serviceMock';
+import { MOCK_SIGNED_IN_STAFF_ID, MOCK_STAFF_BOOKINGS } from './teamMock';
 
 const SETUP_KEY = 'glyfa.mock.setupFinished';
 
@@ -40,10 +41,8 @@ export const mockHomeApi: HomeApi = {
     const { profile } = await mockBusinessApi.getProfile();
     await wait(150);
     if (mockBusinessControls.getRole() === 'staff') {
-      const myBookings: HomeBooking[] = [
-        { id: 'b1', startsAt: at(0, 10), service: 'Braids', customerFirstName: 'Ada', status: 'confirmed' },
-        { id: 'b3', startsAt: at(1, 11), service: 'Relaxer and trim', customerFirstName: 'Funke', status: 'confirmed' },
-      ];
+      // the same bookings the calendar and booking pages use
+      const myBookings: HomeBooking[] = structuredClone(MOCK_STAFF_BOOKINGS[MOCK_SIGNED_IN_STAFF_ID] ?? []);
       return { role: 'staff', myBookings };
     }
 

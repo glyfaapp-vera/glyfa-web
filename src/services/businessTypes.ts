@@ -1,5 +1,7 @@
 // errors are thrown as AuthApiError so screens can use requestErrorMessage
 
+import type { Page } from '@/lib/paging';
+
 export const BUSINESS_NAME_MAX_LENGTH = 50;
 export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 export const LOGO_TYPES = ['image/png', 'image/jpeg'] as const;
@@ -87,6 +89,6 @@ export interface BusinessApi {
   saveProfile(profile: BusinessProfile): Promise<SavedProfile>;
   /** onProgress gets 0..1 */
   uploadLogo(file: File, onProgress?: (fraction: number) => void): Promise<{ fileId: string; url: string }>;
-  /** newest first */
-  getProfileHistory(): Promise<ProfileChange[]>;
+  /** newest first, one page at a time */
+  getProfileHistory(input: { page: number }): Promise<Page<ProfileChange>>;
 }

@@ -1,5 +1,6 @@
 // errors are thrown as AuthApiError so screens can use requestErrorMessage
 
+import type { Page } from '@/lib/paging';
 import type { VerifyOtpResult } from './authTypes';
 import type { HomeBooking } from './homeTypes';
 
@@ -75,8 +76,8 @@ export interface TeamApi {
   // owner only, staff get 403
   getPermissions(): Promise<PermissionSettings>;
   setShowPhonesToStaff(on: boolean): Promise<PermissionChange>;
-  /** newest first */
-  getPermissionChanges(): Promise<PermissionChange[]>;
+  /** newest first, one page at a time */
+  getPermissionChanges(input: { page: number }): Promise<Page<PermissionChange>>;
   getStaffPreview(memberId: string): Promise<StaffPreview>;
 
   getMyProfile(): Promise<MyProfile>;

@@ -72,7 +72,6 @@ const PLACEHOLDERS: [string, string][] = [
   ['stock', navCopy.stock],
   ['record', navCopy.record],
   ['booking-link', 'Booking link'],
-  ['customers', 'Customers and contacts'],
   ['payout-phone', 'Change phone number'],
   ['share-record', 'Share your record'],
   ['log-job', 'Log a job'],
@@ -82,7 +81,7 @@ const PLACEHOLDERS: [string, string][] = [
 ];
 
 // staff get the locked page for these, even by direct link
-const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'review-bookings', 'booking-link', 'customers', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
+const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'review-bookings', 'booking-link', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
 
 export const router = createBrowserRouter([
   {
@@ -111,6 +110,9 @@ export const router = createBrowserRouter([
               { path: 'more', lazy: screen(() => import('@/pages/app/MorePage'), 'MorePage') },
               { path: 'calendar', lazy: screen(() => import('@/flows/calendar/CalendarPage'), 'CalendarPage') },
               { path: 'calendar/hours/:step?', lazy: screen(() => import('@/flows/calendar/HoursFlow'), 'HoursFlow') },
+              // owner only, the screens send staff to the locked page themselves
+              { path: 'customers', lazy: screen(() => import('@/pages/app/CustomersPage'), 'CustomersPage') },
+              { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
               ...PLACEHOLDERS.map(([path, title]) => ({
                 path,
                 lazy: async () => {
