@@ -346,7 +346,7 @@ export const pageCopy = {
   legal: {
     terms: { title: 'Terms of Service' },
     privacy: { title: 'Privacy Notice' },
-    comingSoon: 'The full text is being prepared and will appear here soon.',
+    effective: (date: string) => `Effective ${date}.`,
     back: 'Go back',
   },
 } as const;
