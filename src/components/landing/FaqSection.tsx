@@ -73,8 +73,15 @@ function FaqList({ compact = false }: { compact?: boolean }) {
               )}
             >
               <div className="overflow-hidden">
-                <p className={cn('font-montserrat max-w-[700px] font-light text-[#282828]', compact ? 'pb-5 text-[16px] leading-6' : 'pb-7 text-[18px] leading-[27px]')}>
-                  {item.answer ?? faqCopy.answerPending}
+                {/* the answer drifts down into place as the row opens, and back up as it closes */}
+                <p
+                  className={cn(
+                    'font-montserrat max-w-[700px] font-light text-[#282828] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    isOpen ? 'translate-y-0' : '-translate-y-3',
+                    compact ? 'pb-5 text-[16px] leading-6' : 'pb-7 text-[18px] leading-[27px]',
+                  )}
+                >
+                  {item.answer}
                 </p>
               </div>
             </div>
@@ -108,25 +115,29 @@ export function FaqSection() {
   const desktop = useIsDesktop();
   if (!desktop) return <MobileFaq />;
 
+  // 18 questions run well past the design's 1085px frame, so the section grows with the list and
+  // the heading side stays in view (sticky) while you read down it. positions inside are the design's
   return (
-    <section aria-labelledby="faq-title" className="relative left-1/2 h-[1085px] w-[1440px] -translate-x-1/2 bg-white">
-      <div className="absolute top-[174.8px] left-[60px] origin-top-left rotate-[-9.43deg]">
-        <RevealTag className="font-montserrat flex h-[34px] w-[212px] items-center justify-center bg-[#eeff00] text-[20px] font-medium text-[#070b19]">
-          {faqCopy.tag}
-        </RevealTag>
+    <section aria-labelledby="faq-title" className="relative left-1/2 flex min-h-[1085px] w-[1440px] -translate-x-1/2 gap-20 bg-white px-[60px] pt-[140px] pb-[140px]">
+      <div className="sticky top-[110px] h-[434.3px] w-[440px] shrink-0 self-start">
+        <div className="absolute top-[34.8px] left-0 origin-top-left rotate-[-9.43deg]">
+          <RevealTag className="font-montserrat flex h-[34px] w-[212px] items-center justify-center bg-[#eeff00] text-[20px] font-medium text-[#070b19]">
+            {faqCopy.tag}
+          </RevealTag>
+        </div>
+        <div className="absolute top-[96.3px] left-0 w-[440px]">
+          <GlassHeading id="faq-title" glassSize={140} className="font-serif text-[82px] leading-[83px] tracking-[-1.5px] text-[#070b19]">
+            {faqCopy.titleStart}
+            <br />
+            <span className="text-[#007782]">{faqCopy.titleAccent}</span>.
+          </GlassHeading>
+        </div>
+        <p className="font-montserrat absolute top-[290.3px] left-0 w-[440px] text-[25px] leading-[30px] tracking-[-1.5px] text-[#8b8b8b]">{faqCopy.subtitle}</p>
+        {/* TODO(contact): needs the contact page or channel */}
+        <Button className="absolute top-[378.3px] left-0 h-14 w-[170.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]">{faqCopy.talkToUs}</Button>
       </div>
-      <div className="absolute top-[236.3px] left-[60px] w-[440px]">
-        <GlassHeading id="faq-title" glassSize={140} className="font-serif text-[82px] leading-[83px] tracking-[-1.5px] text-[#070b19]">
-          {faqCopy.titleStart}
-          <br />
-          <span className="text-[#007782]">{faqCopy.titleAccent}</span>.
-        </GlassHeading>
-      </div>
-      <p className="font-montserrat absolute top-[430.3px] left-[60px] w-[440px] text-[25px] leading-[30px] tracking-[-1.5px] text-[#8b8b8b]">{faqCopy.subtitle}</p>
-      {/* TODO(contact): needs the contact page or channel */}
-      <Button className="absolute top-[518.3px] left-[60px] h-14 w-[170.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]">{faqCopy.talkToUs}</Button>
 
-      <div className="absolute top-[140px] left-[580px] w-[800px]">
+      <div className="w-[800px]">
         <FaqList />
       </div>
     </section>

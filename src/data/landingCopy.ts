@@ -72,12 +72,29 @@ export const givesCopy = {
   titleStart: 'What',
   titleBrand: 'glyfa',
   titleEnd: 'gives you',
-  subtitle: 'A verified identity, work your customers confirm, and a clear picture of how you’re doing. All yours, to share when you choose.',
+  subtitle:
+    'A verified identity, work your customers confirm, and a clear picture of how you’re doing. All yours, to share when you choose.',
   cards: [
-    { title: 'Beauty & personal care', body: 'Hairdressers, barbers, makeup artists, nail technicians and more.', imageAlt: 'A hairdresser braiding a client’s hair in a salon' },
-    { title: 'Vehicle services', body: 'Mechanics, auto electricians, vulcanisers and car washers.', imageAlt: 'A mechanic smiling as he works on a car engine' },
-    { title: 'Fashion & tailoring', body: 'Tailors, seamstresses, designers and shoe makers.', imageAlt: 'A designer fitting fabric on a mannequin' },
-    { title: 'Building & repairs', body: 'Electricians, plumbers, painters, carpenters and repairers.', imageAlt: 'Two builders in hard hats looking over a room' },
+    {
+      title: 'Beauty & personal care',
+      body: 'Hairdressers, barbers, makeup artists, nail technicians and more.',
+      imageAlt: 'A hairdresser braiding a client’s hair in a salon',
+    },
+    {
+      title: 'Vehicle services',
+      body: 'Mechanics, auto electricians, vulcanisers and car washers.',
+      imageAlt: 'A mechanic smiling as he works on a car engine',
+    },
+    {
+      title: 'Fashion & tailoring',
+      body: 'Tailors, seamstresses, designers and shoe makers.',
+      imageAlt: 'A designer fitting fabric on a mannequin',
+    },
+    {
+      title: 'Building & repairs',
+      body: 'Electricians, plumbers, painters, carpenters and repairers.',
+      imageAlt: 'Two builders in hard hats looking over a room',
+    },
   ],
 } as const;
 
@@ -153,7 +170,10 @@ export const recordCopy = {
     endNow: 'End access now',
   },
   notes: [
-    { title: 'Nothing shared without you', body: 'glyfa never shares your personal business record with a partner without your permission.' },
+    {
+      title: 'Nothing shared without you',
+      body: 'glyfa never shares your personal business record with a partner without your permission.',
+    },
     { title: 'You see every view', body: 'You can also see when your shared record is accessed, by whom and what they saw.' },
   ],
 } as const;
@@ -165,8 +185,16 @@ export const lendersCopy = {
   titleEnd: 'into the businesses you support.',
   intro: 'Access verified business information and customer-confirmed work records, with consent from the business owner.',
   cards: [
-    { title: 'Verified business records', body: 'Understand the identity behind the business and its recorded activity.', action: 'See records' },
-    { title: 'Evidence of business activity', body: 'Review customer-confirmed jobs and relevant business information.', action: 'See evidence' },
+    {
+      title: 'Verified business records',
+      body: 'Understand the identity behind the business and its recorded activity.',
+      action: 'See records',
+    },
+    {
+      title: 'Evidence of business activity',
+      body: 'Review customer-confirmed jobs and relevant business information.',
+      action: 'See evidence',
+    },
     { title: 'Consent-led access', body: 'Receive only the information an owner has chosen to share.', action: 'How consent works' },
   ],
   note: 'glyfa is not a lender and does not generate credit scores. It provides the records that help partners make more informed decisions.',
@@ -184,28 +212,81 @@ export const faqCopy = {
   items: [
     {
       question: 'What is glyfa?',
-      answer: 'glyfa is a digital record platform that helps informal business owners verify their identity, document customer-confirmed work and understand their business activity.',
+      answer:
+        'glyfa helps small business owners in Nigeria keep proof of their work. You record your bookings, jobs and customers in one place, your customers confirm the jobs they received, and you build a verified record of your business that you control.',
     },
     {
       question: 'Who can use glyfa?',
-      answer: 'Business owners and their teams across everyday trades: hairdressers, barbers, makeup artists, mechanics, tailors, electricians, plumbers, builders and more.',
+      answer:
+        'Any business owner in Nigeria who works for themselves: hairdressers, tailors, mechanics, caterers, tutors and more. You sign up with your phone number. You can also add staff, who see only their own bookings.',
     },
-    { question: 'Do my customers need a glyfa account?', answer: null },
+    {
+      question: 'Do my customers need a glyfa account?',
+      answer: 'No. Your customers book with just their name and phone number. They never have to download anything or create a password.',
+    },
     {
       question: 'Does glyfa provide loans?',
-      answer: 'No. glyfa is not a lender and does not generate credit scores. It provides the records that help partners make more informed decisions.',
+      answer:
+        'No. glyfa is not a lender, and we don’t promise that your records will get you a loan. If you choose to share your records with a lender, that is your decision, and you decide who sees what.',
     },
     {
       question: 'Can glyfa share my information without permission?',
-      answer: 'No. glyfa never shares your business record with a partner without your permission. You choose what they see and for how long, and you can end access at any time.',
+      answer:
+        'No. Your records belong to you, and only you can share them. If you share them with a partner, you pick who sees what and for how long, and you can stop sharing at any time. We never sell your data. The only exceptions are the companies that help us run glyfa, such as messaging and identity-check providers, and cases where the law requires it.',
     },
-    { question: 'Does glyfa hold my money?', answer: null },
+    {
+      question: 'Does glyfa hold my money?',
+      answer:
+        'No. glyfa never holds, receives or moves your money. If payments or deposits are offered, a licensed payment provider handles them, and deposits go straight to your bank account.',
+    },
     {
       question: 'How does glyfa confirm completed jobs?',
-      answer: 'Your customer confirms each completed job with one tap. Only finished, confirmed work counts towards your record.',
+      answer:
+        'Only your customer can confirm a job. After the job, your customer gets a message asking them to confirm it. You can’t mark a job confirmed yourself. A confirmed job then counts towards your verified record.',
     },
+    {
+      question: 'Is glyfa free?',
+      answer:
+        'glyfa has free features and paid plans. You see the price, billing date and message allowance in the app before you pay. If you cancel, you keep access until the end of the period you paid for.',
+    },
+    {
+      question: 'How does glyfa verify my business?',
+      answer:
+        'There are three levels: phone, identity and business. Phone is the first and happens when you sign up. For identity, you can choose to confirm your NIN with a selfie. For business, you can add your business registration details. Each level shows only what has been checked.',
+    },
+    {
+      question: 'Do I have to give my NIN?',
+      answer: 'No. The identity check is optional. If you skip it, your account keeps working at phone level.',
+    },
+    {
+      question: 'Does glyfa give me a score?',
+      answer: 'No. glyfa doesn’t give scores or ratings. Your verified record shows real jobs that your customers confirmed.',
+    },
+    { question: 'Can my staff see all my records?', answer: 'No. Staff see only their own bookings. You decide who joins your team.' },
+    {
+      question: 'Who owns my records?',
+      answer: 'You do. glyfa stores your records to run the service for you. You can export them or delete them at any time.',
+    },
+    {
+      question: 'Can I message my customers through glyfa?',
+      answer:
+        'Yes. glyfa can send booking and job messages by WhatsApp, SMS or email, within your plan’s allowance. Marketing messages go only to customers who agreed to receive them.',
+    },
+    {
+      question: 'What if I lose access to my account?',
+      answer: 'You can recover it with your phone number. For your safety, recovery has a 24-hour wait before you can log back in.',
+    },
+    {
+      question: 'Is my information safe?',
+      answer:
+        'We keep your data secure with access controls and encryption. We keep a record of changes, and staff can see only their own bookings. We never sell your data.',
+    },
+    {
+      question: 'Can I delete my account?',
+      answer: 'Yes. You can close your account at any time. We remove your data within 90 days, except what the law requires us to keep.',
+    },
+    { question: 'What language is glyfa in?', answer: 'English.' },
   ],
-  answerPending: 'Answer coming soon.',
 } as const;
 
 export const finalCtaCopy = {
