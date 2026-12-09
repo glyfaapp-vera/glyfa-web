@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { useNavigate } from 'react-router';
 import { GlassHeading } from '@/components/effects/GlassHeading';
+import { starNavigate } from '@/components/effects/StarTransition';
 import { Button } from '@/components/ui/Button';
 import { LANDING_HERO_PHONE_URL, LANDING_VERIFIED_PHOTO_URL } from '@/data/assets';
 import { heroCopy } from '@/data/landingCopy';
@@ -123,7 +123,6 @@ function Headline({ className }: { className?: string }) {
 
 // phones and tablets: the same cards around the phone, as one composition scaled to fit
 function MobileHero() {
-  const navigate = useNavigate();
   return (
     <section aria-labelledby="hero-title" className="relative overflow-hidden px-5 pt-[104px] pb-10 sm:px-8">
       <img src={glowCyan} alt="" aria-hidden="true" className="pointer-events-none absolute top-0 -left-[320px] size-[700px] max-w-none" />
@@ -131,7 +130,7 @@ function MobileHero() {
         <Headline className="text-[40px] leading-[44px] tracking-[-1px] sm:text-[66px] sm:leading-[68px] sm:tracking-[-1.5px]" />
         <p className="mt-6 max-w-[520px] text-[17px] leading-[26px] text-[#4c5b73] sm:text-[19px] sm:leading-7">{heroCopy.description}</p>
         <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <Button className="h-14 px-[45px] text-[15.68px] shadow-[0_4px_0_#0b0f19] sm:w-auto" fullWidth onClick={() => navigate('/signup')}>
+          <Button className="h-14 px-[45px] text-[15.68px] shadow-[0_4px_0_#0b0f19] sm:w-auto" fullWidth onClick={() => starNavigate('/signup')}>
             {heroCopy.getStarted}
           </Button>
           <Button
@@ -160,7 +159,6 @@ function MobileHero() {
 
 // positions are the Figma desktop frame's, on a 1440-wide stage kept centred
 export function HeroSection() {
-  const navigate = useNavigate();
   const desktop = useIsDesktop();
   if (!desktop) return <MobileHero />;
 
@@ -182,7 +180,7 @@ export function HeroSection() {
         <div className="mt-[39px] flex items-center gap-4">
           <Button
             className="h-14 rounded-[11px] px-[45px] text-[15.68px] shadow-[0_4px_0_#0b0f19] lg:h-14 lg:text-[15.68px]"
-            onClick={() => navigate('/signup')}
+            onClick={() => starNavigate('/signup')}
           >
             {heroCopy.getStarted}
           </Button>

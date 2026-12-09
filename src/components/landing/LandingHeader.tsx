@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
+import { starNavigate } from '@/components/effects/StarTransition';
 import { Button } from '@/components/ui/Button';
 import navLogo from '@/assets/landing/nav-logo.svg';
 import navLogoWordmark from '@/assets/landing/nav-logo-wordmark.svg';
@@ -26,7 +27,6 @@ const READING_LINE = 0.45;
 // full-width bar at the top of the page; once you scroll it folds into a floating pill
 // (logo, Get started, menu). the menu pours out of the pill through a goo filter
 export function LandingHeader() {
-  const navigate = useNavigate();
   const [scrolledDown, setScrolledDown] = useState(false);
   // phones and tablets get the island from the start, the full bar doesn't fit
   const desktop = useIsDesktop();
@@ -140,11 +140,11 @@ export function LandingHeader() {
 
           <div className="ml-auto flex shrink-0 items-center gap-5">
             <div className="island-signin" inert={folded || undefined}>
-              <Button variant="outline" className="border-2 px-10" onClick={() => navigate('/signin')}>
+              <Button variant="outline" className="border-2 px-10" onClick={() => starNavigate('/signin')}>
                 {landingNavCopy.signIn}
               </Button>
             </div>
-            <Button className="island-cta px-10 shadow-[0_3px_0_#0b0f19]" onClick={() => navigate('/signup')}>
+            <Button className="island-cta px-10 shadow-[0_3px_0_#0b0f19]" onClick={() => starNavigate('/signup')}>
               {landingNavCopy.getStarted}
             </Button>
             <button

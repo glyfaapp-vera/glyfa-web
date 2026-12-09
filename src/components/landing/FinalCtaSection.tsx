@@ -1,5 +1,6 @@
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { GlassHeading } from '@/components/effects/GlassHeading';
+import { starNavigate } from '@/components/effects/StarTransition';
 import { Button } from '@/components/ui/Button';
 import { finalCtaCopy } from '@/data/landingCopy';
 import ctaStar from '@/assets/landing/cta-star.svg';
@@ -43,7 +44,6 @@ function SignInLine({ className }: { className?: string }) {
 
 // phones and tablets: the words on top, the star and its confirmed job under them
 function MobileFinalCta() {
-  const navigate = useNavigate();
   return (
     <section aria-labelledby="final-cta-title" className="bg-white px-4 pt-6 pb-14 sm:px-8">
       <div className="relative mx-auto max-w-[650px] overflow-hidden rounded-[28px] border border-[rgba(0,119,130,0.12)] px-6 pt-10 sm:px-10" style={{ background: CARD_BACKGROUND }}>
@@ -51,7 +51,7 @@ function MobileFinalCta() {
           {finalCtaCopy.titleStart} <span className="text-[#007782]">{finalCtaCopy.titleAccent}</span> {finalCtaCopy.titleEnd}
         </GlassHeading>
         <p className="font-montserrat mt-5 text-[17px] leading-6 tracking-[-0.5px] text-[#4c5b73]">{finalCtaCopy.body}</p>
-        <Button fullWidth className="mt-7 h-14 rounded-[11.2px] text-[15.68px] sm:w-[285px]" onClick={() => navigate('/signup')}>
+        <Button fullWidth className="mt-7 h-14 rounded-[11.2px] text-[15.68px] sm:w-[285px]" onClick={() => starNavigate('/signup')}>
           {finalCtaCopy.button}
         </Button>
         <SignInLine className="font-montserrat mt-4 text-[15px] text-[#282828]" />
@@ -67,7 +67,6 @@ function MobileFinalCta() {
 }
 
 export function FinalCtaSection() {
-  const navigate = useNavigate();
   const desktop = useIsDesktop();
   if (!desktop) return <MobileFinalCta />;
   return (
@@ -81,7 +80,7 @@ export function FinalCtaSection() {
             {finalCtaCopy.titleStart} <span className="text-[#007782]">{finalCtaCopy.titleAccent}</span> {finalCtaCopy.titleEnd}
           </GlassHeading>
           <p className="font-montserrat mt-7 w-[560px] text-[21px] leading-[26px] tracking-[-1.5px] text-[#4c5b73]">{finalCtaCopy.body}</p>
-          <Button className="mt-9 h-14 w-[285.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]" onClick={() => navigate('/signup')}>
+          <Button className="mt-9 h-14 w-[285.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]" onClick={() => starNavigate('/signup')}>
             {finalCtaCopy.button}
           </Button>
           <SignInLine className="font-montserrat mt-[18px] text-[16px] leading-5 text-[#282828]" />

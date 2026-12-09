@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type ComponentType } from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { StarTransition } from '@/components/effects/StarTransition';
 import { isLocked, onLockChange } from '@/session/lockStore';
 import { navCopy } from '@/data/homeCopy';
 import { ErrorPage } from '@/pages/ErrorPage';
@@ -37,6 +38,16 @@ const legal = (kind: 'terms' | 'privacy') => async () => {
   return { element: <LegalPage kind={kind} /> };
 };
 
+// every screen, with the star hand-off on top
+function RootLayout() {
+  return (
+    <>
+      <Outlet />
+      <StarTransition />
+    </>
+  );
+}
+
 // signed-out users go to /signin, a locked app goes to /unlock first
 function RequireSession() {
   const { session } = useSession();
@@ -72,6 +83,7 @@ const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'review-
 
 export const router = createBrowserRouter([
   {
+    element: <RootLayout />,
     // catches render errors from any route below
     errorElement: <ErrorPage />,
     // nothing to show for the moment a directly opened screen is being fetched
