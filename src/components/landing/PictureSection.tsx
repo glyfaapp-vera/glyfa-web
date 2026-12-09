@@ -54,7 +54,7 @@ function Stats({ className, numberClass, labelClass }: { className?: string; num
         <div key={stat.label} className="flex flex-col-reverse items-center gap-3 text-center whitespace-nowrap">
           <dt className={cn('font-medium', labelClass)}>{stat.label}</dt>
           <dd className={cn('font-semibold', numberClass)}>
-            <CountUp value={stat.value} format={formatStat(stat.short)} className="tabular-nums" />
+            {'text' in stat ? stat.text : <CountUp value={stat.value} format={formatStat(stat.short)} className="tabular-nums" />}
           </dd>
         </div>
       ))}
@@ -200,8 +200,8 @@ export function PictureSection() {
             {landingStats.map((stat, index) => (
               <div key={stat.label} className={cn('flex flex-col-reverse gap-[19px] whitespace-nowrap', index === 1 ? 'items-center text-center' : 'items-start')}>
                 <dt className="text-[21px] leading-[0.75] font-medium">{stat.label}</dt>
-                <dd className={cn('text-[72px] leading-[0.75] font-semibold', index === 2 && 'w-[150px]')}>
-                  <CountUp value={stat.value} format={formatStat(stat.short)} className="tabular-nums" />
+                <dd className={cn('text-[72px] leading-[0.75] font-semibold', index === 2 && !('text' in stat) && 'w-[150px]')}>
+                  {'text' in stat ? stat.text : <CountUp value={stat.value} format={formatStat(stat.short)} className="tabular-nums" />}
                 </dd>
               </div>
             ))}

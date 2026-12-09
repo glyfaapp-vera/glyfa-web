@@ -123,12 +123,13 @@ export const pictureCopy = {
   },
 } as const;
 
-// real figures, update them here as they grow. `short` shows thousands as 2K
-export const landingStats = [
+// real figures, update them here as they grow. `short` shows thousands as 2K; a `text` stat
+// shows as written, with no count-up
+export const landingStats: readonly ({ value: number; short: boolean; label: string } | { text: string; label: string })[] = [
   { value: 2000, short: true, label: 'Verified businesses' },
   { value: 4500, short: false, label: 'Daily users' },
-  { value: 54, short: false, label: 'Countries' },
-] as const;
+  { text: 'Nigeria', label: 'Country' },
+];
 
 export const recordCopy = {
   tag: '#YourDataYourChoice',
@@ -137,7 +138,7 @@ export const recordCopy = {
   titleEnd: '. Always.',
   subtitle: 'Your business information is yours. You decide what to share, who gets access and how long they can see it.',
   share: {
-    title: 'Share your record',
+    title: 'Share your record with interested partners',
     subtitle: 'Choose what this partner can see and for how long.',
     partnerInitials: 'LM',
     partnerName: 'Lagos Microfinance Bank',
