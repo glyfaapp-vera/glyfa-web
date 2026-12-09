@@ -101,7 +101,6 @@ function MobileFaq({ onTalkToUs }: FaqSectionProps) {
           {faqCopy.titleStart} <span className="text-[#007782]">{faqCopy.titleAccent}</span>.
         </GlassHeading>
         <p className="font-montserrat mt-5 text-[18px] leading-[24px] tracking-[-0.5px] text-[#8b8b8b] sm:text-[21px] sm:leading-7">{faqCopy.subtitle}</p>
-        {/* TODO(contact): needs the contact page or channel */}
         <Button className="mt-6 h-14 w-[170px] rounded-[11.2px] text-[15.68px]" onClick={onTalkToUs}>{faqCopy.talkToUs}</Button>
         <div className="mt-10">
           <FaqList compact />
@@ -112,7 +111,7 @@ function MobileFaq({ onTalkToUs }: FaqSectionProps) {
 }
 
 interface FaqSectionProps {
-  /** what "Talk to us" does; nothing yet on the landing page (TODO(contact)) */
+  /** what "Talk to us" does: the contact page from the landing page, back up to the booking on it */
   onTalkToUs?: () => void;
 }
 
@@ -138,8 +137,7 @@ export function FaqSection({ onTalkToUs }: FaqSectionProps = {}) {
           </GlassHeading>
         </div>
         <p className="font-montserrat absolute top-[290.3px] left-0 w-[440px] text-[25px] leading-[30px] tracking-[-1.5px] text-[#8b8b8b]">{faqCopy.subtitle}</p>
-        {/* TODO(contact): needs the contact page or channel */}
-        <Button className="absolute top-[378.3px] left-0 h-14 w-[170.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]" onClick={onTalkToUs}>{faqCopy.talkToUs}</Button>
+          <Button className="absolute top-[378.3px] left-0 h-14 w-[170.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]" onClick={onTalkToUs}>{faqCopy.talkToUs}</Button>
       </div>
 
       <div className="w-[800px]">
