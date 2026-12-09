@@ -353,8 +353,6 @@ export const holdingCopy = {
   questions: 'Questions?',
   email: 'admin@glyfaapp.com',
   rights: '© glyfa',
-  terms: 'Terms of Service',
-  privacy: 'Privacy Notice',
 } as const;
 
 // /contact: "book a chat". nothing links here until bookings have somewhere to go
