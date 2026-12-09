@@ -16,8 +16,8 @@ import { FloatingInput } from '@/components/ui/FloatingInput';
 import { contactCopy as copy } from '@/data/landingCopy';
 import { cn } from '@/lib/cn';
 import { landingZoomFor } from '@/lib/landingZoom';
-import skyLarge from '@/assets/contact/glass-star-sky.jpg';
-import skySmall from '@/assets/contact/glass-star-sky-small.jpg';
+import skyLarge from '@/assets/contact/contact-sky.jpg';
+import skySmall from '@/assets/contact/contact-sky-small.jpg';
 import './contactPage.css';
 
 // contacting glyfa works like booking in glyfa. each answer fills
