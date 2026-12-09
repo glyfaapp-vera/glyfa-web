@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { starNavigate } from '@/components/effects/StarTransition';
 import { Button } from '@/components/ui/Button';
 import navLogo from '@/assets/landing/nav-logo.svg';
@@ -36,6 +36,7 @@ export function LandingHeader() {
   const menuId = useId();
   const islandRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(-1);
+  const navigate = useNavigate();
 
   // while a click is gliding to a section, the sections it passes don't count
   const gliding = useRef(false);
@@ -94,7 +95,10 @@ export function LandingHeader() {
     setActive(index);
     gliding.current = true;
     setOpen(false);
-    if (!scrollToHash(href, () => (gliding.current = false))) gliding.current = false;
+    if (scrollToHash(href, () => (gliding.current = false))) return;
+    // on another page (contact): go to the landing page, which scrolls to the section
+    gliding.current = false;
+    void navigate(`/${href}`);
   };
 
   return (

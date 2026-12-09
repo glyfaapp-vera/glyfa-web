@@ -86,6 +86,15 @@ export function LandingPage() {
     return () => window.clearTimeout(timer);
   }, [preloading]);
 
+  // arriving from another page's nav or footer (/#for-lenders): once the intro's done, glide there
+  useEffect(() => {
+    if (preloading) return;
+    const hash = window.location.hash;
+    if (hash.length < 2) return;
+    const timer = window.setTimeout(() => scrollToHash(hash), 150);
+    return () => window.clearTimeout(timer);
+  }, [preloading]);
+
   // smooth wheel and trackpad scrolling, and the engine the link glides run through.
   // mouse and trackpad only: touch scrolling is already native and smooth, and the engine's
   // per-frame loop would just cost phones battery. skipped for reduced motion too
