@@ -201,8 +201,7 @@ export const lendersCopy = {
   partnersButton: 'Learn about glyfa for partners →',
 } as const;
 
-// TODO(copy): only "What is glyfa?" is in the design. the others are drafted from what the
-// page already says, two still need answers from the team
+// the team's full FAQ (2026-12-09); the design only drew the first few
 export const faqCopy = {
   tag: '#GoodQuestions',
   titleStart: 'Questions,',
@@ -355,4 +354,65 @@ export const holdingCopy = {
   rights: '© glyfa',
   terms: 'Terms of Service',
   privacy: 'Privacy Notice',
+} as const;
+
+// /contact: "book a chat". nothing links here until bookings have somewhere to go
+export const contactCopy = {
+  back: 'Back',
+  title: 'Let’s',
+  titleAccent: 'talk',
+  subtitle: 'Book a chat with the glyfa team, the same way your customers book you.',
+  steps: {
+    reason: {
+      question: 'What brings you here?',
+      options: [
+        { id: 'owner', label: 'I run a business', card: 'Business owner' },
+        { id: 'partner', label: 'I’m a lender or partner', card: 'Lender or partner' },
+        { id: 'help', label: 'I need help with my account', card: 'Account help' },
+        { id: 'other', label: 'Press or something else', card: 'General enquiry' },
+      ],
+    },
+    channel: {
+      question: 'How should we reach you?',
+      options: [
+        { id: 'whatsapp', label: 'WhatsApp', card: 'WhatsApp' },
+        { id: 'call', label: 'Phone call', card: 'Phone call' },
+        { id: 'email', label: 'Email', card: 'Email' },
+      ],
+    },
+    when: {
+      question: 'When suits you?',
+      options: [
+        { id: 'today', label: 'Today', card: 'Today' },
+        { id: 'tomorrow', label: 'Tomorrow', card: 'Tomorrow' },
+        { id: 'week', label: 'Later this week', card: 'Later this week' },
+      ],
+      time: 'Around',
+      next: 'Continue',
+    },
+    details: {
+      question: 'Last thing, who are we talking to?',
+      name: 'Your name',
+      phone: 'Phone number',
+      email: 'Email address',
+      confirm: 'Book my chat',
+    },
+  },
+  card: {
+    label: 'YOUR CHAT',
+    with: 'With · the glyfa team',
+    empty: 'Pick an answer to start',
+    reach: 'On',
+    when: 'When',
+    name: 'Name',
+    stamp: 'Booked',
+  },
+  done: {
+    title: 'You’re booked in.',
+    body: (channel: string, when: string, time: string | null) =>
+      `We’ll ${channel === 'Phone call' ? 'call you' : channel === 'Email' ? 'email you' : 'message you on WhatsApp'} ${when.toLowerCase()}${time ? ` around ${time} Lagos time` : ''}.`,
+    again: 'Book another chat',
+  },
+  stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
+  change: 'Change',
 } as const;

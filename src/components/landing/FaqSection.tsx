@@ -92,7 +92,7 @@ function FaqList({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function MobileFaq() {
+function MobileFaq({ onTalkToUs }: FaqSectionProps) {
   return (
     <section aria-labelledby="faq-title" className="bg-white px-5 pt-14 pb-14 sm:px-8">
       <div className="mx-auto max-w-[650px]">
@@ -102,7 +102,7 @@ function MobileFaq() {
         </GlassHeading>
         <p className="font-montserrat mt-5 text-[18px] leading-[24px] tracking-[-0.5px] text-[#8b8b8b] sm:text-[21px] sm:leading-7">{faqCopy.subtitle}</p>
         {/* TODO(contact): needs the contact page or channel */}
-        <Button className="mt-6 h-14 w-[170px] rounded-[11.2px] text-[15.68px]">{faqCopy.talkToUs}</Button>
+        <Button className="mt-6 h-14 w-[170px] rounded-[11.2px] text-[15.68px]" onClick={onTalkToUs}>{faqCopy.talkToUs}</Button>
         <div className="mt-10">
           <FaqList compact />
         </div>
@@ -111,9 +111,14 @@ function MobileFaq() {
   );
 }
 
-export function FaqSection() {
+interface FaqSectionProps {
+  /** what "Talk to us" does; nothing yet on the landing page (TODO(contact)) */
+  onTalkToUs?: () => void;
+}
+
+export function FaqSection({ onTalkToUs }: FaqSectionProps = {}) {
   const desktop = useIsDesktop();
-  if (!desktop) return <MobileFaq />;
+  if (!desktop) return <MobileFaq onTalkToUs={onTalkToUs} />;
 
   // 18 questions run well past the design's 1085px frame, so the section grows with the list and
   // the heading side stays in view (sticky) while you read down it. positions inside are the design's
@@ -134,7 +139,7 @@ export function FaqSection() {
         </div>
         <p className="font-montserrat absolute top-[290.3px] left-0 w-[440px] text-[25px] leading-[30px] tracking-[-1.5px] text-[#8b8b8b]">{faqCopy.subtitle}</p>
         {/* TODO(contact): needs the contact page or channel */}
-        <Button className="absolute top-[378.3px] left-0 h-14 w-[170.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]">{faqCopy.talkToUs}</Button>
+        <Button className="absolute top-[378.3px] left-0 h-14 w-[170.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]" onClick={onTalkToUs}>{faqCopy.talkToUs}</Button>
       </div>
 
       <div className="w-[800px]">

@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { GLYFA_WORDMARK_URL } from '@/data/assets';
 import { footerCopy } from '@/data/landingCopy';
@@ -11,9 +11,11 @@ import { useIsDesktop } from '@/lib/useMediaQuery';
 const linkClass = 'text-[15px] leading-[18px] text-[#282828] transition-colors hover:text-[#007782]';
 
 function FooterLink({ label, to }: { label: string; to: string | null }) {
+  const { pathname } = useLocation();
   // TODO(partners): partner enquiries and contact have no page yet
   if (!to) return <span className={linkClass}>{label}</span>;
-  if (to.startsWith('#')) {
+  // section links glide on the landing page; from other pages they go back to it first
+  if (to.startsWith('#') && pathname === '/') {
     return (
       <a href={to} className={linkClass}>
         {label}
@@ -21,7 +23,7 @@ function FooterLink({ label, to }: { label: string; to: string | null }) {
     );
   }
   return (
-    <Link to={to} className={linkClass}>
+    <Link to={to.startsWith('#') ? `/${to}` : to} className={linkClass}>
       {label}
     </Link>
   );

@@ -1,0 +1,103 @@
+/* the booking card fills in as you answer, and gets stamped when you book */
+
+.contact-step {
+  animation: contact-step-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.contact-chip {
+  /* backwards, not both: once in, the button's own press movement takes over */
+  animation: contact-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.contact-pop {
+  animation: contact-pop 420ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.contact-row {
+  animation: contact-row-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.contact-card {
+  transition: transform 700ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.contact-card.is-booked {
+  transform: rotate(0deg) scale(1.03);
+}
+
+.contact-stamp {
+  animation: contact-stamp 520ms cubic-bezier(0.3, 1.5, 0.5, 1) 150ms both;
+}
+
+@keyframes contact-step-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes contact-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes contact-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes contact-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes contact-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(2.4);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-12deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-step,
+  .contact-chip,
+  .contact-pop,
+  .contact-row,
+  .contact-stamp {
+    animation: none;
+  }
+  .contact-stamp {
+    transform: rotate(-12deg);
+  }
+  .contact-card {
+    transition: none;
+  }
+}
