@@ -1,9 +1,10 @@
 import { useSyncExternalStore, type ComponentType } from 'react';
-import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
 import { StarTransition } from '@/components/effects/StarTransition';
 import { isLocked, onLockChange } from '@/session/lockStore';
 import { navCopy } from '@/data/homeCopy';
 import { ErrorPage } from '@/pages/ErrorPage';
+import { HoldingPage, showHoldingPage } from '@/pages/HoldingPage';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useSession } from '@/session/SessionProvider';
@@ -38,8 +39,11 @@ const legal = (kind: 'terms' | 'privacy') => async () => {
   return { element: <LegalPage kind={kind} /> };
 };
 
-// every screen, with the star hand-off on top
+// every screen, with the star hand-off on top. until launch, glyfaapp.com shows only the
+// holding page (and the legal pages it links to)
 function RootLayout() {
+  const { pathname } = useLocation();
+  if (showHoldingPage() && !/^\/(terms|privacy)$/.test(pathname)) return <HoldingPage />;
   return (
     <>
       <Outlet />

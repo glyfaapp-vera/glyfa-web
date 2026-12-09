@@ -341,3 +341,18 @@ export const footerCopy = {
   rights: (year: number) => `© ${year} glyfa. All rights reserved.`,
   home: 'glyfa home',
 } as const;
+
+// glyfaapp.com until launch (staging.glyfaapp.com keeps the full site)
+export const holdingCopy = {
+  pageTitle: 'glyfa · Coming soon',
+  tag: 'Coming soon',
+  headlineStart: 'Keep proof of your work',
+  headlineWith: 'with',
+  headlineBrand: 'glyfa',
+  body: 'We’re putting the finishing touches on glyfa, the app that helps business owners in Nigeria keep proof of their work. We’ll be open soon.',
+  questions: 'Questions?',
+  email: 'admin@glyfaapp.com',
+  rights: '© glyfa',
+  terms: 'Terms of Service',
+  privacy: 'Privacy Notice',
+} as const;
