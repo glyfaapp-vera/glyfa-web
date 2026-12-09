@@ -1,0 +1,52 @@
+/* the star pops in and keeps turning slowly; everything else rises in after it */
+
+.holding-star {
+  animation: holding-star-in 900ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.holding-star-spin {
+  animation: holding-star-turn 14s linear infinite;
+}
+
+.holding-rise {
+  animation-name: holding-rise;
+  animation-duration: 900ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes holding-star-in {
+  from {
+    transform: scale(0.3) rotate(-90deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+@keyframes holding-star-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes holding-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holding-star,
+  .holding-star-spin,
+  .holding-rise {
+    animation: none;
+  }
+}
