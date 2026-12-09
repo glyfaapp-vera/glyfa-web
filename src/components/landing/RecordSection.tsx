@@ -40,7 +40,7 @@ function ShareCard({ className }: { className?: string }) {
   const [duration, setDuration] = useState<string>(share.selectedDuration);
 
   return (
-    <div className={cn('absolute top-[80px] left-[156px] h-[715px] w-[540px] rounded-[28px] bg-white p-8 text-left shadow-[0_16px_40px_rgba(7,11,25,0.1)]', className)}>
+    <div className={cn('absolute top-[80px] left-[156px] h-[745px] w-[540px] rounded-[28px] bg-white p-8 text-left shadow-[0_16px_40px_rgba(7,11,25,0.1)]', className)}>
       <CardHeading title={share.title} subtitle={share.subtitle} />
 
       <div className="mt-5 flex min-h-[72px] items-center gap-3.5 rounded-[18px] bg-[#f7f9fc] px-4 py-3">
