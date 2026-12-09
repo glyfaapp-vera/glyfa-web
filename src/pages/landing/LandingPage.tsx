@@ -20,6 +20,7 @@ import { PictureSection } from '@/components/landing/PictureSection';
 import { Preloader } from '@/components/landing/Preloader';
 import { RecordSection } from '@/components/landing/RecordSection';
 import { landingZoomFor } from '@/lib/landingZoom';
+import { starNavigate } from '@/components/effects/StarTransition';
 import { scrollToHash, setScrollEngine } from '@/lib/smoothScroll';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { LandingHeader } from '@/components/landing/LandingHeader';
@@ -111,6 +112,24 @@ export function LandingPage() {
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
+  }, []);
+
+  // sign-up and sign-in links (footer, menu, final call to action) get the same star hand-off as
+  // the buttons. caught before the router's own link handling; new-tab clicks are left alone
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+      if (!link || link.target === '_blank' || link.origin !== window.location.origin) return;
+      const path = link.pathname.slice(base.length) || '/';
+      if (!/^\/sign(up|in)(\/|$)/.test(path)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      starNavigate(path);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
   }, []);
 
   return (

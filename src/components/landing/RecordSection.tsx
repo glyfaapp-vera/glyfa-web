@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 import { GlassHeading } from '@/components/effects/GlassHeading';
+import { starNavigate } from '@/components/effects/StarTransition';
 import { Button } from '@/components/ui/Button';
 import { Switch } from '@/components/ui/Switch';
 import { recordCopy } from '@/data/landingCopy';
@@ -35,7 +35,6 @@ function CardHeading({ title, subtitle }: { title: string; subtitle: string }) {
 
 // the share screen from the app. the switches and durations work, so people can try it
 function ShareCard({ className }: { className?: string }) {
-  const navigate = useNavigate();
   const { share } = recordCopy;
   const [items, setItems] = useState<boolean[]>(share.items.map((item) => item.on));
   const [duration, setDuration] = useState<string>(share.selectedDuration);
@@ -96,7 +95,7 @@ function ShareCard({ className }: { className?: string }) {
         })}
       </div>
 
-      <Button fullWidth className="mt-5" onClick={() => navigate('/signup')}>
+      <Button fullWidth className="mt-5" onClick={() => starNavigate('/signup')}>
         {share.button}
       </Button>
       <p className="mt-5 text-[12px] leading-[15px] text-[#4c5b73]">{share.footnote}</p>
@@ -105,7 +104,6 @@ function ShareCard({ className }: { className?: string }) {
 }
 
 function HistoryCard({ className }: { className?: string }) {
-  const navigate = useNavigate();
   const { history } = recordCopy;
   return (
     <div className={cn('absolute top-[80px] left-[724px] h-[635px] w-[440px] rounded-[28px] bg-white p-7 text-left shadow-[0_16px_40px_rgba(7,11,25,0.1)]', className)}>
@@ -128,7 +126,7 @@ function HistoryCard({ className }: { className?: string }) {
         <p>{history.endsDetail}</p>
       </div>
 
-      <Button variant="outline" fullWidth className="mt-[14px]" onClick={() => navigate('/signup')}>
+      <Button variant="outline" fullWidth className="mt-[14px]" onClick={() => starNavigate('/signup')}>
         {history.endNow}
       </Button>
     </div>
