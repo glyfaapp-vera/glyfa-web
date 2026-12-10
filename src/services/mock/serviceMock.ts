@@ -3,9 +3,9 @@
 
 import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
-import type { BookingOverlap, Service, ServiceApi, ServiceDraft } from '../serviceTypes';
+import type { BookingOverlap, Service, ServiceApi, ServiceDraft, StaffServices } from '../serviceTypes';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
-import { MOCK_STAFF_BOOKINGS } from './teamMock';
+import { MOCK_STAFF_BOOKINGS, mockTeamMembers } from './teamMock';
 
 const KEY = 'glyfa.mock.services';
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -77,6 +77,46 @@ function overlapsFor(service: Service, minutes: number): BookingOverlap[] {
   });
 }
 
+// who does what (M-11), by staff member. Chioma starts on Braids and Wash and style,
+// Blessing on Wig install and Relaxer and trim. the owner always does everything
+const ASSIGN_KEY = 'glyfa.mock.staffServices';
+const DEFAULT_ASSIGNMENTS: Record<string, string[]> = { m2: ['s1', 's4'], m3: ['s2', 's3'] };
+
+function readAssignments(): Record<string, string[]> {
+  try {
+    const raw = window.localStorage.getItem(ASSIGN_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string[]>) : structuredClone(DEFAULT_ASSIGNMENTS);
+  } catch {
+    return structuredClone(DEFAULT_ASSIGNMENTS);
+  }
+}
+
+function staffServicesOf(memberId: string): StaffServices {
+  const member = mockTeamMembers().find((item) => item.id === memberId);
+  if (!member) throw new AuthApiError('not-found', 'The member is not active in this business');
+  const owner = member.role === 'owner';
+  const enabledIds = new Set(readAssignments()[memberId] ?? []);
+  return {
+    member: { id: member.id, name: member.name, role: member.role, title: member.title },
+    services: read().map((service) => {
+      const enabled = owner || enabledIds.has(service.id);
+      // the owner earns no commission; the business keeps the whole price
+      const commission = owner ? 0 : service.commissionPercent;
+      const staffEarns = Math.round((service.price * commission) / 100);
+      return {
+        serviceId: service.id,
+        name: service.name,
+        price: service.price,
+        minutes: service.minutes,
+        enabled,
+        commissionPercent: commission,
+        staffEarns,
+        businessKeeps: service.price - staffEarns,
+      };
+    }),
+  };
+}
+
 /** for the customer booking page, which works before the owner adds services */
 export function mockServiceCatalog(): Service[] {
   const current = read();
@@ -124,5 +164,28 @@ export const mockServiceApi: ServiceApi = {
     await wait(400);
     ownerOnly();
     write(read().filter((item) => item.id !== id));
+  },
+
+  async getStaffServices(memberId) {
+    await wait(350);
+    ownerOnly();
+    return staffServicesOf(memberId);
+  },
+
+  async setStaffServices(memberId, serviceIds) {
+    await wait(500);
+    ownerOnly();
+    const current = staffServicesOf(memberId);
+    if (current.member.role === 'owner') throw new AuthApiError('server', 'The owner always does every service');
+    const known = new Set(current.services.map((service) => service.serviceId));
+    if (serviceIds.some((id) => !known.has(id))) throw new AuthApiError('server', 'A service is not active in this business');
+    const assignments = readAssignments();
+    assignments[memberId] = [...new Set(serviceIds)];
+    try {
+      window.localStorage.setItem(ASSIGN_KEY, JSON.stringify(assignments));
+    } catch {
+      // the change just won't survive a reload
+    }
+    return staffServicesOf(memberId);
   },
 };
