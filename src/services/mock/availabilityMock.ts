@@ -2,8 +2,10 @@
 // working days out, so a day off over them hits the clash screen. resets on reload
 
 import { applyChange, dateKey, findClashes, openTimes, weekdayOfKey } from '@/lib/availability';
+import { dateKeyOf, firstClash, type BusySpan } from '@/lib/slots';
 import { AuthApiError } from '../authTypes';
 import type { Availability, AvailabilityApi, CalendarBooking, TeamPerson, WeeklyHours } from '../availabilityTypes';
+import { ledger, ledgerBusy } from './slotLedger';
 import { WEEKDAYS, type Weekday } from '../businessTypes';
 import { mockBusinessControls } from './businessMock';
 import { MOCK_SIGNED_IN_STAFF_ID, MOCK_STAFF_BOOKINGS } from './teamMock';
@@ -86,6 +88,25 @@ export const MOCK_CALENDAR_BOOKINGS: CalendarBooking[] = [
 
 const isStaff = () => mockBusinessControls.getRole() === 'staff';
 
+/** bookings, live holds and blocks, shaped like bookings so openTimes can skip them */
+export function mockBusyAsBookings(now: Date = new Date(), exceptHoldId?: string): CalendarBooking[] {
+  const asBooking = (span: BusySpan, index: number): CalendarBooking => ({
+    id: `busy-${index}`,
+    ...span,
+    service: '',
+    customerFirstName: '',
+    status: 'confirmed',
+    staffName: '',
+  });
+  return [...MOCK_CALENDAR_BOOKINGS, ...ledgerBusy(now, exceptHoldId).map(asBooking)];
+}
+
+export function mockAvailabilityOf(memberId: string): Availability | undefined {
+  return availability[memberId];
+}
+
+export const MOCK_PEOPLE: readonly TeamPerson[] = PEOPLE;
+
 function allowed(memberId: string) {
   if (isStaff() && memberId !== MOCK_SIGNED_IN_STAFF_ID) throw new AuthApiError('forbidden', 'Staff can only see their own hours');
   const found = availability[memberId];
@@ -145,6 +166,31 @@ export const mockAvailabilityApi: AvailabilityApi = {
 
   async getOpenTimes(memberId, date) {
     await wait(400);
-    return openTimes(allowed(memberId), MOCK_CALENDAR_BOOKINGS, date);
+    return openTimes(allowed(memberId), mockBusyAsBookings(), date);
+  },
+
+  async getBlocks(from, to, memberId) {
+    await wait(300);
+    if (isStaff() && memberId !== MOCK_SIGNED_IN_STAFF_ID) throw new AuthApiError('forbidden', 'Staff only see their own time');
+    return structuredClone(
+      ledger.blocks.filter((block) => {
+        const key = dateKeyOf(block.startsAt);
+        return key >= from && key <= to && (memberId === null || block.staffId === memberId);
+      }),
+    );
+  },
+
+  async blockTime(memberId, block) {
+    await wait(600);
+    allowed(memberId);
+    if (block.endsAt <= block.startsAt) throw new AuthApiError('server', 'A block must end after it starts');
+    const clash = firstClash(
+      { staffId: memberId, startsAt: block.startsAt, endsAt: block.endsAt },
+      MOCK_CALENDAR_BOOKINGS.filter((item) => item.status !== 'cancelled'),
+    );
+    if (clash) return { status: 'overlaps', booking: structuredClone(clash) };
+    const saved = { id: `blk${Date.now()}`, staffId: memberId, ...block };
+    ledger.blocks.push(saved);
+    return { status: 'blocked', block: structuredClone(saved) };
   },
 };

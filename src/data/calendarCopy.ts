@@ -26,6 +26,8 @@ export const calendarCopy = {
     /** "10am · Ada" */
     bookingTitle: (time: string, customer: string) => `${time} · ${customer}`,
     bookingWith: (service: string, staff: string) => `${service} with ${staff}`,
+    /** booked time blocks itself (M-15.4): "Braids with Chioma · blocked till 5pm" */
+    bookingLine: (what: string, ends: string) => `${what} · blocked till ${ends}`,
     status: { confirmed: 'Confirmed', pending: 'Waiting', cancelled: 'Cancelled' },
     hasBookings: 'Has bookings',
     notWorking: 'Not working',

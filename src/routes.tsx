@@ -104,6 +104,8 @@ export const router = createBrowserRouter([
       // the link in a staff invite (M-32), and the old phone after a sign-in moved
       { path: 'join/:invitationId/:step?', lazy: screen(() => import('@/flows/staff/StaffJoinFlow'), 'StaffJoinFlow') },
       { path: 'signed-out', lazy: screen(() => import('@/pages/SignedOutPage'), 'SignedOutPage') },
+      // the customer's booking page (M-15), no sign-in. starts at "Pick a time" until the link's front door is designed
+      { path: 'book/:slug/:serviceId/:staffId/:step?', lazy: screen(() => import('@/flows/book/BookingFlow'), 'BookingFlow') },
       {
         element: <RequireSession />,
         children: [
@@ -115,6 +117,9 @@ export const router = createBrowserRouter([
               { path: 'more', lazy: screen(() => import('@/pages/app/MorePage'), 'MorePage') },
               { path: 'calendar', lazy: screen(() => import('@/flows/calendar/CalendarPage'), 'CalendarPage') },
               { path: 'calendar/hours/:step?', lazy: screen(() => import('@/flows/calendar/HoursFlow'), 'HoursFlow') },
+              { path: 'calendar/block', lazy: screen(() => import('@/flows/calendar/BlockTimePage'), 'BlockTimePage') },
+              // owner only, staff are sent to the locked page
+              { path: 'calendar/bookings/:bookingId', lazy: screen(() => import('@/flows/calendar/BookingActivityPage'), 'BookingActivityPage') },
               // owner only, the screens send staff to the locked page themselves
               { path: 'customers', lazy: screen(() => import('@/pages/app/CustomersPage'), 'CustomersPage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
