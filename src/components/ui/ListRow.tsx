@@ -91,7 +91,8 @@ export function ActionRow({ title, description, trailing, className, onClick, di
       disabled={disabled}
       className={cn(
         'flex w-full items-center justify-between gap-3 rounded-[12px] border border-[#e4e7ec] bg-white px-[15px] py-3 text-left transition lg:px-3.5',
-        'hover:border-[#0b0f19] hover:bg-[#f9fafb] disabled:cursor-wait disabled:opacity-60',
+        // yellow, never grey, like every other hover in the app
+        'hover:border-[#0b0f19] hover:bg-[#fdffe3] disabled:cursor-wait disabled:opacity-60',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
         className,
       )}

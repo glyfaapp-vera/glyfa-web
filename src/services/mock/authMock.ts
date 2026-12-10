@@ -1,5 +1,6 @@
 // numbers by last 4: 5678 registered, 1111 registered + WhatsApp fails, 0000 sends fail,
-// anything else is unregistered
+// anything else is unregistered. Chioma's number (0803 111 2233) signs in as staff and is
+// still signed in on another phone, to show the one-phone-at-a-time step
 // codes: 1234 ok, 0000 expired, else wrong (5 wrong locks for 15 min)
 // "fail" in a proof photo filename fails the upload
 
@@ -17,21 +18,32 @@ import {
   type SendOtpResult,
   type VerifyOtpResult,
 } from '../authTypes';
+import { mockBusinessControls } from './businessMock';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
-const sent = (channel: SendOtpResult['channel']): SendOtpResult => ({
+export const mockSent = (channel: SendOtpResult['channel']): SendOtpResult => ({
   channel,
   resendAvailableAt: Date.now() + OTP_RESEND_COOLDOWN_SECONDS * 1000,
 });
 
-const fakeSession = (displayName: string): AuthSession => ({
+export const mockFakeSession = (displayName: string): AuthSession => ({
   token: `mock_${Math.random().toString(36).slice(2, 12)}`,
   sessionId: 's1',
   user: { displayName },
 });
+
+/** staff who can sign in on the mock, by number */
+export const MOCK_STAFF_SIGN_INS: Record<string, string> = { '+2348031112233': 'Chioma' };
+
+/** today at a clock time, for "Used today at 09:12" */
+const todayAt = (hour: number, minute: number) => {
+  const date = new Date();
+  date.setHours(hour, minute, 0, 0);
+  return date.toISOString();
+};
 
 const attempts = new Map<string, { wrongTries: number; lockedUntil: number | null }>();
 
@@ -53,7 +65,7 @@ let sessions: DeviceSession[] = [
 ];
 
 /** 'ok' for a correct code, otherwise the screen state to show */
-function checkCode(phone: string, code: string): 'ok' | Exclude<VerifyOtpResult, { status: 'verified' }> {
+export function mockCheckCode(phone: string, code: string): 'ok' | Exclude<VerifyOtpResult, { status: 'verified' }> {
   let state = attempts.get(phone);
   if (!state) {
     state = { wrongTries: 0, lockedUntil: null };
@@ -94,38 +106,50 @@ export const mockAuthApi: AuthApi = {
     await wait(500);
     if (phone.endsWith('5678')) throw new AuthApiError('already-registered', 'This number already has an account');
     if (phone.endsWith('0000')) throw new AuthApiError('send-failed', 'Could not deliver code by WhatsApp or SMS');
-    return sent(phone.endsWith('1111') ? 'sms' : 'whatsapp');
+    return mockSent(phone.endsWith('1111') ? 'sms' : 'whatsapp');
   },
 
   async sendSignInOtp(phone) {
     await wait(500);
     if (phone.endsWith('0000')) throw new AuthApiError('send-failed', 'Could not deliver code by WhatsApp or SMS');
-    if (!phone.endsWith('5678') && !phone.endsWith('1111')) {
+    if (!phone.endsWith('5678') && !phone.endsWith('1111') && !MOCK_STAFF_SIGN_INS[phone]) {
       throw new AuthApiError('not-found', 'No account with this number');
     }
-    return sent(phone.endsWith('1111') ? 'sms' : 'whatsapp');
+    return mockSent(phone.endsWith('1111') ? 'sms' : 'whatsapp');
   },
 
   async resendOtpByChannel(phone, channel) {
     await wait(400);
     if (phone.endsWith('0000')) throw new AuthApiError('send-failed', 'Could not deliver code');
-    return sent(channel);
+    return mockSent(channel);
   },
 
   async verifySignUpCode(phone, code) {
     await wait(400);
-    const result = checkCode(phone, code);
+    const result = mockCheckCode(phone, code);
     return result === 'ok' ? { status: 'verified', value: `verify_${phone}` } : result;
   },
 
   async signInWithCode(phone, code) {
     await wait(500);
-    const result = checkCode(phone, code);
+    const result = mockCheckCode(phone, code);
     if (result !== 'ok') return result;
+    const staffName = MOCK_STAFF_SIGN_INS[phone];
+    mockBusinessControls.setRole(staffName ? 'staff' : 'owner');
+    if (staffName) {
+      return {
+        status: 'verified',
+        value: {
+          session: mockFakeSession(staffName),
+          summary: { displayName: staffName, previousSignIn: { at: todayAt(9, 12), deviceName: 'Samsung Galaxy A14' } },
+          otherPhone: { deviceName: 'Samsung Galaxy A14', lastActiveAt: todayAt(9, 12), ownerName: 'Ngozi' },
+        },
+      };
+    }
     return {
       status: 'verified',
       value: {
-        session: fakeSession('Ngozi'),
+        session: mockFakeSession('Ngozi'),
         summary: {
           displayName: 'Ngozi',
           previousSignIn: { at: hoursAgo(24 * 8 + 7), deviceName: 'Tecno Spark 10' },
@@ -136,18 +160,18 @@ export const mockAuthApi: AuthApi = {
 
   async signInWithPasskey() {
     await wait(500);
-    return { session: fakeSession('Ngozi'), summary: { displayName: 'Ngozi' } };
+    return { session: mockFakeSession('Ngozi'), summary: { displayName: 'Ngozi' } };
   },
 
   async verifyRecoveryCode(phone, code) {
     await wait(400);
-    const result = checkCode(phone, code);
+    const result = mockCheckCode(phone, code);
     return result === 'ok' ? { status: 'verified', value: `verify_${phone}` } : result;
   },
 
   async createAccount(form) {
     await wait(600);
-    return fakeSession(form.displayName);
+    return mockFakeSession(form.displayName);
   },
 
   async signOut() {
@@ -214,12 +238,12 @@ export const mockAuthApi: AuthApi = {
 
   async sendRecoveryConfirmOtp() {
     await wait(400);
-    return sent('whatsapp');
+    return mockSent('whatsapp');
   },
 
   async completeRecovery() {
     await wait(500);
-    return { session: fakeSession('Ngozi'), result: { displayName: 'Ngozi', devicesSignedOut: 2 } };
+    return { session: mockFakeSession('Ngozi'), result: { displayName: 'Ngozi', devicesSignedOut: 2 } };
   },
 
   async getRecoveryDecision() {

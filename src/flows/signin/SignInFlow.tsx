@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { AuthLayout } from '@/components/auth/AuthLayout';
-import { AUTH_HERO_IMAGE_URL } from '@/data/assets';
+import { AUTH_HERO_IMAGE_URL, STAFF_SIGNIN_HERO_IMAGE_URL } from '@/data/assets';
+import { staffHeroCopy } from '@/data/staffSignInCopy';
 import { heroCopy, signInCopy } from '@/data/authCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { formatPhoneForDisplay } from '@/lib/phone';
@@ -10,6 +12,7 @@ import { useSession } from '@/session/SessionProvider';
 import type { SignInStep } from '@/types/auth';
 import { prepareRecovery } from '../recovery/startRecovery';
 import { OtpStep } from '../shared/OtpStep';
+import { OtherPhoneStep } from '../staff/OtherPhoneStep';
 import { DRAFT_KEY, EMPTY_DRAFT, missingRequirement, type SignInDraft } from './signInRules';
 import { useFlowStep } from '../useFlowStep';
 import { DevicesStep } from './DevicesStep';
@@ -20,6 +23,7 @@ const SLUGS: Record<SignInStep, string> = {
   phone: '',
   otp: 'code',
   'signed-in': 'welcome-back',
+  'other-phone': 'other-phone',
   devices: 'devices',
 };
 
@@ -29,8 +33,16 @@ export function SignInFlow() {
   const { session, startSession } = useSession();
   const { step, goTo, pathFor } = useFlowStep('/signin', SLUGS);
   const [draft, setDraft, clearDraft] = usePersistentState<SignInDraft>(DRAFT_KEY, EMPTY_DRAFT);
+  // staff signed in on another phone: held here, not saved, until they choose to take over
+  const [pending, setPending] = useState<SignedIn | null>(null);
+
+  // let go of it once they've moved on (Welcome back, or Back to the number)
+  useEffect(() => {
+    if (step !== 'other-phone' && step !== 'otp') setPending(null);
+  }, [step]);
 
   if (step === null) return <NotFoundPage />;
+  if (step === 'other-phone' && !pending) return <Navigate to={session ? '/app' : pathFor('phone')} replace />;
 
   // summary is also set right after verifying, which moves on to Welcome back
   if (session && step === 'phone') return <Navigate to="/app" replace />;
@@ -41,7 +53,17 @@ export function SignInFlow() {
   const fallback = missingRequirement(step, draft, Boolean(session));
   if (fallback) return <Navigate to={pathFor(fallback)} replace />;
 
-  function handleSignedIn({ session: newSession, summary }: SignedIn) {
+  function handleSignedIn(signedIn: SignedIn) {
+    if (signedIn.otherPhone) {
+      setPending(signedIn);
+      goTo('other-phone', { replace: true });
+      return;
+    }
+    startOnThisPhone(signedIn);
+  }
+
+  // pending stays set until the page has moved on, or the guard above would send them to /app
+  function startOnThisPhone({ session: newSession, summary }: SignedIn) {
     setDraft((previous) => ({ ...previous, otpSession: null, summary }));
     startSession(newSession);
     // replace so Back from "Welcome back" skips the used code
@@ -52,6 +74,10 @@ export function SignInFlow() {
     phone: () => navigate('/signup/welcome'),
     otp: () => goTo('phone'),
     'signed-in': undefined,
+    'other-phone': () => {
+      setPending(null);
+      goTo('phone');
+    },
     devices: () => goTo('signed-in'),
   };
 
@@ -111,6 +137,18 @@ export function SignInFlow() {
           />
         );
 
+      case 'other-phone':
+        return pending?.otherPhone ? (
+          <OtherPhoneStep
+            otherPhone={pending.otherPhone}
+            onConfirm={() => startOnThisPhone(pending)}
+            onCancel={() => {
+              setPending(null);
+              goTo('phone');
+            }}
+          />
+        ) : null;
+
       case 'devices':
         return <DevicesStep />;
 
@@ -122,7 +160,14 @@ export function SignInFlow() {
   }
 
   return (
-    <AuthLayout hero={{ ...heroCopy.main, imageUrl: AUTH_HERO_IMAGE_URL }} onBack={back[step]}>
+    <AuthLayout
+      hero={
+        step === 'other-phone'
+          ? { ...staffHeroCopy, imageUrl: STAFF_SIGNIN_HERO_IMAGE_URL }
+          : { ...heroCopy.main, imageUrl: AUTH_HERO_IMAGE_URL }
+      }
+      onBack={back[step]}
+    >
       <div key={step} className="animate-step">
         {renderStep(step)}
       </div>

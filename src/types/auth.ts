@@ -14,6 +14,8 @@ export type SignInStep =
   | 'phone'
   | 'otp'
   | 'signed-in'
+  /** staff only: this account is signed in on another phone */
+  | 'other-phone'
   | 'devices';
 
 export type RecoveryStep =

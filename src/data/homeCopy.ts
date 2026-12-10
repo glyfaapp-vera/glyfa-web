@@ -64,6 +64,7 @@ export const homeCopy = {
     devOnly: 'Dev only',
     devRole: 'View as',
     devSetup: 'Setup finished',
+    devMoved: 'Sign in on another phone',
   },
   ready: {
     title: 'Account ready',

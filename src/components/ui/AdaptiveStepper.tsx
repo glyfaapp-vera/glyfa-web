@@ -136,7 +136,8 @@ export function AdaptiveStepper({
         tabIndex={atMin ? -1 : 0}
         onClick={() => onChange(clamp(value - step))}
         className={cn(
-          'stepper-shape absolute flex items-center justify-center rounded-full text-[#0b0f19] transition-[opacity,transform] active:scale-90',
+          // yellow tint on hover, like every other hover; the glass and melt underneath stay as they are
+          'stepper-shape absolute flex items-center justify-center rounded-full text-[#0b0f19] transition-[opacity,transform,background-color] hover:bg-[#eeff00]/35 active:scale-90',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-1',
           atMin && 'pointer-events-none opacity-0',
         )}
@@ -210,7 +211,8 @@ export function AdaptiveStepper({
         tabIndex={atMax ? -1 : 0}
         onClick={() => onChange(clamp(value + step))}
         className={cn(
-          'stepper-shape absolute flex items-center justify-center rounded-full text-[#0b0f19] transition-[opacity,transform] active:scale-90',
+          // yellow tint on hover, like every other hover; the glass and melt underneath stay as they are
+          'stepper-shape absolute flex items-center justify-center rounded-full text-[#0b0f19] transition-[opacity,transform,background-color] hover:bg-[#eeff00]/35 active:scale-90',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-1',
           atMax && 'pointer-events-none opacity-0',
         )}

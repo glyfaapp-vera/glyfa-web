@@ -37,3 +37,22 @@ export function formatDayTime(iso: string, now: Date = new Date()): string {
   const sameDay = date.toDateString() === now.toDateString();
   return `${sameDay ? 'Today' : dayMonth.format(date)}, ${clock24.format(date)}`;
 }
+
+/** "today at 09:12", "yesterday at 18:40" or "12 Nov at 16:05", for sign-in lines */
+export function formatSignInWhen(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const day =
+    date.toDateString() === now.toDateString()
+      ? 'today'
+      : date.toDateString() === yesterday.toDateString()
+        ? 'yesterday'
+        : dayMonth.format(date);
+  return `${day} at ${clock24.format(date)}`;
+}
+
+/** "10:42" */
+export function formatClock24(iso: string): string {
+  return clock24.format(new Date(iso));
+}

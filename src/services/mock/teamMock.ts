@@ -1,9 +1,11 @@
-// inviting a number ending 0000 fails. staff get forbidden on owner-only calls
+// inviting a number ending 0000 fails. staff get forbidden on owner-only calls.
+// /join/demo opens Chioma's invite (her number is 0803 111 2233, the code is 1234)
 
 import { pageOf } from '@/lib/paging';
 import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
-import type { PermissionChange, Team, TeamApi } from '../teamTypes';
+import type { PermissionChange, StaffDevice, StaffInvite, Team, TeamApi } from '../teamTypes';
+import { mockCheckCode, mockFakeSession, mockSent } from './authMock';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -70,6 +72,19 @@ export const MOCK_STAFF_BOOKINGS: Record<string, HomeBooking[]> = {
     { id: 'b14', startsAt: at(13, 11), service: 'Wash and style', customerFirstName: 'Amaka', status: 'confirmed' },
   ],
   m3: [{ id: 'b2', startsAt: at(0, 13), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' }],
+};
+
+/** the invite /join/demo opens */
+export const MOCK_INVITE_ID = 'demo';
+
+/** the phones each staff member signed in on, newest first */
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const staffDevices: Record<string, StaffDevice[]> = {
+  m2: [
+    { id: 'd2', deviceName: 'iPhone 12', status: 'active', at: minutesAgo(40), faceIdOn: true },
+    { id: 'd1', deviceName: 'Samsung Galaxy A14', status: 'signed-out', at: minutesAgo(40), faceIdOn: false, movedTo: 'iPhone 12' },
+  ],
+  m3: [{ id: 'd3', deviceName: 'Tecno Spark 10', status: 'active', at: daysAgo(2, 8, 5), faceIdOn: false }],
 };
 
 /** staff are always signed in as Chioma */
@@ -154,6 +169,58 @@ export const mockTeamApi: TeamApi = {
     await wait(400);
     ownerOnly();
     return structuredClone(pageOf(changes, page));
+  },
+
+  async getInvite(invitationId) {
+    await wait(400);
+    if (invitationId !== MOCK_INVITE_ID) throw new AuthApiError('not-found', 'Invite not found');
+    const { profile } = await mockBusinessApi.getProfile();
+    const member = team.members.find((item) => item.id === MOCK_SIGNED_IN_STAFF_ID)!;
+    const invite: StaffInvite = {
+      invitationId,
+      businessName: profile.name ?? 'the business',
+      ownerName: 'Ngozi',
+      staffName: member.name,
+      title: member.title,
+    };
+    return invite;
+  },
+
+  async sendJoinCode({ invitationId, phone, channel = 'whatsapp' }) {
+    await wait(500);
+    const member = team.members.find((item) => item.id === MOCK_SIGNED_IN_STAFF_ID)!;
+    if (invitationId !== MOCK_INVITE_ID || phone !== member.phone) throw new AuthApiError('not-found', 'This number is not on a team');
+    return mockSent(channel);
+  },
+
+  async joinWithCode({ invitationId, phone, code }) {
+    await wait(500);
+    if (invitationId !== MOCK_INVITE_ID) throw new AuthApiError('not-found', 'Invite not found');
+    const result = mockCheckCode(phone, code);
+    if (result !== 'ok') return result;
+    const member = team.members.find((item) => item.id === MOCK_SIGNED_IN_STAFF_ID)!;
+    mockBusinessControls.setRole('staff');
+    return { status: 'verified', value: { session: mockFakeSession(member.name), summary: { displayName: member.name, previousSignIn: null } } };
+  },
+
+  async getStaffSignIn(memberId) {
+    await wait(350);
+    ownerOnly();
+    const member = team.members.find((item) => item.id === memberId && item.role === 'staff');
+    if (!member) throw new AuthApiError('not-found', 'Staff member not found');
+    return structuredClone({ member, devices: staffDevices[memberId] ?? [] });
+  },
+
+  async signStaffOut(memberId) {
+    await wait(500);
+    ownerOnly();
+    const member = team.members.find((item) => item.id === memberId && item.role === 'staff');
+    if (!member) throw new AuthApiError('not-found', 'Staff member not found');
+    const now = new Date().toISOString();
+    staffDevices[memberId] = (staffDevices[memberId] ?? []).map((device) =>
+      device.status === 'active' ? { ...device, status: 'signed-out', at: now, movedTo: undefined } : device,
+    );
+    return structuredClone({ member, devices: staffDevices[memberId] });
   },
 
   async getStaffPreview(memberId) {

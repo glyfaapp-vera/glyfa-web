@@ -28,7 +28,36 @@ export function writeStoredSession(session: AuthSession | null) {
   }
 }
 
-type Listener = () => void;
+/** the session ended because the same person signed in on another phone (M-32.8) */
+export interface SignedOutElsewhere {
+  deviceName: string;
+  /** ISO 8601 */
+  at: string;
+  /** staff are told to tell their owner; null for the owner themselves */
+  ownerName: string | null;
+}
+
+const MOVED_KEY = 'glyfa.signedOutElsewhere';
+
+/** kept for this tab until "Sign in again", so a refresh still explains it */
+export function readSignedOutElsewhere(): SignedOutElsewhere | null {
+  try {
+    const raw = window.sessionStorage.getItem(MOVED_KEY);
+    return raw ? (JSON.parse(raw) as SignedOutElsewhere) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSignedOutElsewhere() {
+  try {
+    window.sessionStorage.removeItem(MOVED_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+type Listener = (moved: SignedOutElsewhere | null) => void;
 const expiredListeners = new Set<Listener>();
 
 // returns unsubscribe
@@ -39,7 +68,16 @@ export function onSessionExpired(listener: Listener) {
   };
 }
 
-export function notifySessionExpired() {
+// TODO(backend): http.ts calls this without a reason on any 401. once the API says a session was
+// ended by a sign-in on another phone (and which phone), pass it here to show "You were signed out"
+export function notifySessionExpired(moved: SignedOutElsewhere | null = null) {
+  if (moved) {
+    try {
+      window.sessionStorage.setItem(MOVED_KEY, JSON.stringify(moved));
+    } catch {
+      // the screen just won't survive a refresh
+    }
+  }
   writeStoredSession(null);
-  expiredListeners.forEach((listener) => listener());
+  expiredListeners.forEach((listener) => listener(moved));
 }

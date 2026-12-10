@@ -65,6 +65,10 @@ export const TEAM_HERO_IMAGE_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796229301/teamrules.jpg';
 export const STAFF_BOOKINGS_HERO_IMAGE_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796229293/bookings.jpg';
+// staff sign-in (M-32): the Sprint 2 file uses the account-ready art for its hero panel. that art is
+// 16:9, so it's cropped to the panel's shape here; the ripple effect stretches whatever it's given
+export const STAFF_SIGNIN_HERO_IMAGE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,ar_725:884,g_center,h_864,f_auto,q_auto/v1796225105/accountreadyhero.png';
 
 // step-up
 export const STEP_UP_HERO_IMAGE_URL =

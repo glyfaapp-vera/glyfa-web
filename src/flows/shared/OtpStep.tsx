@@ -35,6 +35,20 @@ export interface OtpStepProps<T> {
   onLostNumber?: () => void;
   /** replaces the WhatsApp/SMS notice */
   idleNotice?: ReactNode;
+  /** staff sign-in (M-32) words the same step differently and has no notice */
+  text?: OtpStepText;
+}
+
+export interface OtpStepText {
+  title: string;
+  /** given the channel the code went on */
+  description: (channel: OtpChannel) => string;
+  /** under the field until something goes wrong */
+  idleHelper: string;
+  wrong: (triesLeft: number) => string;
+  resend: string;
+  /** after a wrong code */
+  resendAfterWrong: string;
 }
 
 export function OtpStep<T>({
@@ -49,6 +63,7 @@ export function OtpStep<T>({
   onCantGetCode,
   onLostNumber,
   idleNotice,
+  text,
 }: OtpStepProps<T>) {
   const toast = useToast();
   const [code, setCode] = useState('');
@@ -116,17 +131,24 @@ export function OtpStep<T>({
   }
 
   const resendLabel =
-    resendSecondsLeft > 0 ? copy.resendIn(formatCountdown(resendSecondsLeft)) : copy.resend;
+    resendSecondsLeft > 0
+      ? copy.resendIn(formatCountdown(resendSecondsLeft))
+      : text
+        ? isWrong
+          ? text.resendAfterWrong
+          : text.resend
+        : copy.resend;
   const lockLabel = copy.locked.tryAgainIn(formatCountdown(lockSecondsLeft));
 
   let helperText: string | undefined;
-  if (status.kind === 'wrong') helperText = copy.wrong(status.attemptsRemaining);
+  if (status.kind === 'wrong') helperText = (text?.wrong ?? copy.wrong)(status.attemptsRemaining);
   else if (isLocked) helperText = lockLabel;
+  else if (!isExpired && text) helperText = text.idleHelper;
   else if (!isExpired && channel === 'sms') helperText = copy.sentSms.helper;
 
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(event)}>
-      <AuthHeading title={copy.title} description={copy.description(phoneDisplay)} />
+      <AuthHeading title={text?.title ?? copy.title} description={text ? text.description(channel) : copy.description(phoneDisplay)} />
 
       {/* no status notice while the wrong-code error shows */}
       {isLocked ? (
@@ -137,7 +159,7 @@ export function OtpStep<T>({
         <Callout tone="notice" title={copy.expired.title} live className="mb-5">
           {copy.expired.body}
         </Callout>
-      ) : isWrong ? null : idleNotice ? (
+      ) : isWrong || text ? null : idleNotice ? (
         <div className="mb-5">{idleNotice}</div>
       ) : channel === 'sms' && !WHATSAPP_CODES ? (
         <Callout tone="info" title={copy.sentText.title} live className="mb-5">
