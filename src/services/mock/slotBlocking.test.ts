@@ -49,6 +49,13 @@ describe('times that fit (M-15.1)', () => {
     expect(times).not.toContain(isoAt(TUE, '15:30'));
   });
 
+  it('only offers people ticked for the service (M-11)', async () => {
+    // Chioma does Braids, Blessing doesn't. the owner does everything
+    await expect(settle(book.getBookingPage(SLUG, 's1', 'm2'))).resolves.toMatchObject({ staff: { name: 'Chioma' } });
+    await expect(settle(book.getBookingPage(SLUG, 's1', 'm1'))).resolves.toMatchObject({ staff: { name: 'Ngozi' } });
+    await expect(settle(book.getBookingPage(SLUG, 's1', 'm3'))).rejects.toMatchObject({ code: 'not-found' });
+  });
+
   it('turns an unknown link into not-found', async () => {
     await expect(settle(book.getBookingPage('someone-else', 's1', 'm1'))).rejects.toMatchObject({ code: 'not-found' });
   });
@@ -90,6 +97,9 @@ describe('hold, pay, pay again (M-15.2, 15.3, 15.3b)', () => {
     if (held.status !== 'held') throw new Error('expected a hold');
     const paid = await settle(book.payDeposit(SLUG, held.hold.id, 'req-race'));
     expect(paid).toMatchObject({ status: 'taken', alternatives: expect.arrayContaining([expect.objectContaining({ staffId: expect.any(String) })]) });
+    // other times only come from people who do Braids
+    const offered = paid.status === 'taken' ? paid.alternatives.map((offer) => offer.staffId) : [];
+    expect(offered.every((id) => id === 'm1' || id === 'm2')).toBe(true);
     const times = await settle(book.getTimes(SLUG, 's1', 'm1', TUE));
     expect(times).not.toContain(isoAt(TUE, '14:00'));
   });
