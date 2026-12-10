@@ -118,7 +118,10 @@ export const router = createBrowserRouter([
               // owner only, the screens send staff to the locked page themselves
               { path: 'customers', lazy: screen(() => import('@/pages/app/CustomersPage'), 'CustomersPage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
+              { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
+              // DESIGN-PENDING: nothing links to a staff member's sign-in until Tobi joins it to their services page
               { path: 'staff/:memberId', lazy: screen(() => import('@/pages/app/StaffSignInPage'), 'StaffSignInPage') },
+              { path: 'staff/:memberId/services/:step?', lazy: screen(() => import('@/pages/app/StaffServicesPage'), 'StaffServicesPage') },
               ...PLACEHOLDERS.map(([path, title]) => ({
                 path,
                 lazy: async () => {
@@ -131,7 +134,8 @@ export const router = createBrowserRouter([
           { path: 'app/welcome', lazy: screen(() => import('@/pages/app/AccountReadyPage'), 'AccountReadyPage') },
           { path: 'security/:step?', lazy: screen(() => import('@/flows/security/SecurityFlow'), 'SecurityFlow') },
           { path: 'app/profile/:step?', lazy: screen(() => import('@/flows/profile/BusinessProfileFlow'), 'BusinessProfileFlow') },
-          { path: 'app/team/:step?', lazy: screen(() => import('@/flows/team/TeamFlow'), 'TeamFlow') },
+          // the list itself is inside the app (TeamPage); add, invited and permissions stay here
+          { path: 'app/team/:step', lazy: screen(() => import('@/flows/team/TeamFlow'), 'TeamFlow') },
           { path: 'app/payout/:step?', lazy: screen(() => import('@/flows/payout/PayoutFlow'), 'PayoutFlow') },
           { path: 'app/services/:step?', lazy: screen(() => import('@/flows/services/ServiceFlow'), 'ServiceFlow') },
           { path: 'app/bookings/:bookingId', lazy: screen(() => import('@/pages/app/staff/BookingPage'), 'BookingPage') },

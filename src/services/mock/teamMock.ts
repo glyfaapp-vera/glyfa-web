@@ -87,6 +87,9 @@ const staffDevices: Record<string, StaffDevice[]> = {
   m3: [{ id: 'd3', deviceName: 'Tecno Spark 10', status: 'active', at: daysAgo(2, 8, 5), faceIdOn: false }],
 };
 
+/** the team's people, for other mocks (services per staff) */
+export const mockTeamMembers = () => structuredClone(team.members);
+
 /** staff are always signed in as Chioma */
 export const MOCK_SIGNED_IN_STAFF_ID = 'm2';
 
