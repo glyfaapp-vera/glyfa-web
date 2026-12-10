@@ -54,6 +54,8 @@ export const homeCopy = {
       team: { title: 'Team', description: 'Staff and what they see. Each sees only their own bookings' },
       bookingLink: { title: 'Booking link', description: 'Share one link so customers book themselves' },
       customers: { title: 'Customers and contacts', description: 'Bring your list from another app. Export your own marketing list' },
+      // DESIGN-PENDING: not in the More design yet
+      activity: { title: 'Activity log', description: 'Every change in your business, with who made it and when' },
       payout: { title: 'Payout account', description: 'Your earnings go to this bank account' },
       security: { title: 'Sign in and security', description: 'Face ID and extra checks' },
     },

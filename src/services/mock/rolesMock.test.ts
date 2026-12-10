@@ -45,7 +45,7 @@ describe('owner and staff roles (mock)', () => {
   it('every permission change is logged, newest first', async () => {
     asOwner();
     await mockTeamApi.setShowPhonesToStaff(true);
-    const [latest] = await mockTeamApi.getPermissionChanges();
+    const [latest] = (await mockTeamApi.getPermissionChanges({ page: 1 })).items;
     expect(latest?.summary).toBe('Phone numbers turned on');
   });
 });

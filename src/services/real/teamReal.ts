@@ -4,6 +4,7 @@
 //   cancelInvite, removeMember (GB0-169), getStaffPreview, getMyProfile, and the plan with its
 //   staff limit (GB0-184: 5 on Team, 20 on Studio). getTeam returns plan: null meanwhile
 
+import { PAGE_SIZE } from '@/lib/paging';
 import { businessApi } from '../businessApi';
 import { HttpError, apiRequest } from '../http';
 import { AuthApiError } from '../authTypes';
@@ -39,6 +40,14 @@ interface ApiPermissionChange {
   beforeValue?: unknown;
   afterValue?: unknown;
   createdAt: string;
+}
+
+// the page block every paged list sends back
+interface ApiPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 }
 
 const notYet = (what: string) => () => Promise.reject(new AuthApiError('server', `${what} is not available yet`));
@@ -141,19 +150,26 @@ export const realTeamApi: TeamApi = {
       };
     }),
 
-  getPermissionChanges: () =>
+  getPermissionChanges: ({ page }) =>
     call(async () => {
-      const { history } = await apiRequest<{ history: ApiPermissionChange[] }>('/business/permission-history?limit=100');
-      return history.map((change): PermissionChange => {
-        const { summary, byStaff } = summarise(change);
-        return {
-          id: change.id,
-          summary,
-          actorName: change.actorName ?? '',
-          actorRole: byStaff ? 'staff' : 'owner',
-          at: change.createdAt,
-        };
-      });
+      const { history, pagination } = await apiRequest<{ history: ApiPermissionChange[]; pagination: ApiPagination }>(
+        `/business/permission-history?page=${page}&limit=${PAGE_SIZE}`,
+      );
+      return {
+        items: history.map((change): PermissionChange => {
+          const { summary, byStaff } = summarise(change);
+          return {
+            id: change.id,
+            summary,
+            actorName: change.actorName ?? '',
+            actorRole: byStaff ? 'staff' : 'owner',
+            at: change.createdAt,
+          };
+        }),
+        page: pagination.page,
+        totalPages: Math.max(1, pagination.totalPages),
+        total: pagination.total,
+      };
     }),
 
   getStaffPreview: notYet('Staff preview'),

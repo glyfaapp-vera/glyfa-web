@@ -1,9 +1,11 @@
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/Button';
+import { PagedRows } from '@/components/ui/PagedList';
 import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
 import { homeCopy } from '@/data/homeCopy';
 import { staffCopy } from '@/data/teamCopy';
 import { formatBookingDay } from '@/flows/home/homeRules';
+import { useClientList } from '@/hooks/usePagedList';
 import type { HomeBooking } from '@/services/homeTypes';
 
 interface StaffHomeBodyProps {
@@ -15,29 +17,26 @@ interface StaffHomeBodyProps {
 // shared by staff Home and the owner's preview
 export function StaffHomeBody({ bookings, preview = false }: StaffHomeBodyProps) {
   const navigate = useNavigate();
+  // pages only, no search
+  const list = useClientList(bookings);
 
   return (
     <>
-      {bookings.length === 0 ? (
-        <p className="font-body text-[13px] text-[#5b6475]">{staffCopy.noBookings}</p>
-      ) : (
-        <ul className="flex flex-col gap-2.5">
-          {bookings.map((booking) => {
-            const props = {
-              title: formatBookingDay(booking.startsAt),
-              description: staffCopy.booking.title(booking.service, booking.customerFirstName),
-              trailing: (
-                <Pill tone={booking.status === 'confirmed' ? 'success' : 'neutral'}>{homeCopy.status[booking.status]}</Pill>
-              ),
-            };
-            return (
-              <li key={booking.id}>
-                {preview ? <ListRow {...props} /> : <ActionRow {...props} onClick={() => navigate(`/app/bookings/${booking.id}`)} />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <PagedRows
+        page={list.page}
+        empty={staffCopy.noBookings}
+        getKey={(booking) => booking.id}
+        renderItem={(booking) => {
+          const props = {
+            title: formatBookingDay(booking.startsAt),
+            description: staffCopy.booking.title(booking.service, booking.customerFirstName),
+            trailing: <Pill tone={booking.status === 'confirmed' ? 'success' : 'neutral'}>{homeCopy.status[booking.status]}</Pill>,
+          };
+          return preview ? <ListRow {...props} /> : <ActionRow {...props} onClick={() => navigate(`/app/bookings/${booking.id}`)} />;
+        }}
+        onPage={list.goToPage}
+        listRef={list.listRef}
+      />
 
       {!preview && (
         <Button variant="outline" fullWidth className="mt-4 lg:h-10 lg:text-[13px]" onClick={() => navigate('/app/ask-owner')}>

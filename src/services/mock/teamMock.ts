@@ -1,5 +1,6 @@
 // inviting a number ending 0000 fails. staff get forbidden on owner-only calls
 
+import { pageOf } from '@/lib/paging';
 import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
 import type { PermissionChange, Team, TeamApi } from '../teamTypes';
@@ -33,7 +34,19 @@ let team: Team = {
   plan: { name: 'Team', staffLimit: 5 },
 };
 
+// enough older changes to fill two pages
 let changes: PermissionChange[] = [
+  { id: 'p14', summary: 'Phone numbers turned off for Blessing', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(1, 17, 5) },
+  { id: 'p13', summary: 'Phone numbers turned on for Blessing', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(2, 9, 12) },
+  { id: 'p12', summary: 'Phone numbers turned off for Chioma', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(3, 14, 30) },
+  { id: 'p11', summary: 'Phone numbers turned on for Chioma', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(4, 10, 2) },
+  { id: 'p10', summary: 'Phone numbers turned off', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(5, 18, 44) },
+  { id: 'p9', summary: 'Phone numbers turned on', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(6, 8, 21) },
+  { id: 'p8', summary: 'Kemi removed from the team', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(7, 12, 0) },
+  { id: 'p7', summary: 'Kemi joined the team', actorName: 'Kemi', actorRole: 'staff', at: daysAgo(8, 15, 37) },
+  { id: 'p6', summary: 'Kemi added as staff', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(8, 15, 10) },
+  { id: 'p5', summary: 'Blessing joined the team', actorName: 'Blessing', actorRole: 'staff', at: daysAgo(11, 19, 3) },
+  { id: 'p4', summary: 'Chioma joined the team', actorName: 'Chioma', actorRole: 'staff', at: daysAgo(11, 16, 48) },
   { id: 'p3', summary: 'Phone numbers turned off', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(11, 9, 40) },
   { id: 'p2', summary: 'Blessing added as staff', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(12, 9, 14) },
   { id: 'p1', summary: 'Chioma added as staff', actorName: 'Ngozi', actorRole: 'owner', at: daysAgo(12, 9, 10) },
@@ -41,9 +54,20 @@ let changes: PermissionChange[] = [
 
 /** staff bookings, shared with the bookings mock */
 export const MOCK_STAFF_BOOKINGS: Record<string, HomeBooking[]> = {
+  // enough for two pages on staff Home
   m2: [
     { id: 'b1', startsAt: at(0, 10), service: 'Braids', customerFirstName: 'Ada', status: 'confirmed' },
     { id: 'b3', startsAt: at(1, 11), service: 'Relaxer and trim', customerFirstName: 'Funke', status: 'confirmed' },
+    { id: 'b5', startsAt: at(3, 9), service: 'Wash and style', customerFirstName: 'Halima', status: 'confirmed' },
+    { id: 'b6', startsAt: at(4, 12), service: 'Braids', customerFirstName: 'Tolu', status: 'pending' },
+    { id: 'b7', startsAt: at(5, 10), service: 'Wig install', customerFirstName: 'Ngozi', status: 'confirmed' },
+    { id: 'b8', startsAt: at(6, 15), service: 'Relaxer and trim', customerFirstName: 'Aisha', status: 'confirmed' },
+    { id: 'b9', startsAt: at(8, 11), service: 'Braids', customerFirstName: 'Bimpe', status: 'pending' },
+    { id: 'b10', startsAt: at(9, 9), service: 'Wash and style', customerFirstName: 'Kemi', status: 'confirmed' },
+    { id: 'b11', startsAt: at(10, 13), service: 'Wig install', customerFirstName: 'Ifeoma', status: 'confirmed' },
+    { id: 'b12', startsAt: at(11, 10), service: 'Braids', customerFirstName: 'Zainab', status: 'confirmed' },
+    { id: 'b13', startsAt: at(12, 14), service: 'Relaxer and trim', customerFirstName: 'Yetunde', status: 'pending' },
+    { id: 'b14', startsAt: at(13, 11), service: 'Wash and style', customerFirstName: 'Amaka', status: 'confirmed' },
   ],
   m3: [{ id: 'b2', startsAt: at(0, 13), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' }],
 };
@@ -126,10 +150,10 @@ export const mockTeamApi: TeamApi = {
     return record(on ? 'Phone numbers turned on' : 'Phone numbers turned off');
   },
 
-  async getPermissionChanges() {
+  async getPermissionChanges({ page }) {
     await wait(400);
     ownerOnly();
-    return structuredClone(changes);
+    return structuredClone(pageOf(changes, page));
   },
 
   async getStaffPreview(memberId) {

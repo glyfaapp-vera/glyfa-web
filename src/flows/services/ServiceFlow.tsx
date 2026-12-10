@@ -5,11 +5,15 @@ import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { ActionRow, ListRow } from '@/components/ui/ListRow';
+import { PagedRows } from '@/components/ui/PagedList';
+import { SearchField } from '@/components/ui/SearchField';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { SERVICES_HERO_IMAGE_URL } from '@/data/assets';
+import { searchCopy } from '@/data/listCopy';
 import { serviceCopy, servicesHeroCopy } from '@/data/serviceCopy';
+import { useClientList } from '@/hooks/usePagedList';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { formatDayTime } from '@/lib/time';
@@ -303,6 +307,9 @@ export function ServiceFlow() {
   );
 }
 
+const NO_SERVICES: Service[] = [];
+
+// search and pages run here: the backend sends every service in one go
 function ListStep({
   load,
   showSkeleton,
@@ -319,9 +326,12 @@ function ListStep({
   onDevFill?: () => void;
 }) {
   const copy = serviceCopy.list;
+  const services = load.status === 'ready' ? load.services : NO_SERVICES;
+  const list = useClientList(services, (service) => [service.name]);
   return (
     <div className={stepRootClass}>
       <AuthHeading title={copy.title} description={copy.description} />
+      {services.length > 0 && <SearchField value={list.query} onChange={list.setQuery} label={searchCopy.services} className="mb-4" />}
       {load.status === 'failed' && (
         <>
           <Callout tone="error" live>
@@ -333,18 +343,19 @@ function ListStep({
         </>
       )}
       {load.status === 'loading' && showSkeleton && <ListRowsSkeleton rows={4} withPill={false} />}
-      {load.status === 'ready' &&
-        (load.services.length === 0 ? (
-          <p className="font-body text-[13px] text-[#5b6475]">{copy.empty}</p>
-        ) : (
-          <ul className="flex flex-col gap-2.5">
-            {load.services.map((service) => (
-              <li key={service.id}>
-                <ActionRow title={service.name} description={serviceSummary(service)} onClick={() => onOpen(service)} />
-              </li>
-            ))}
-          </ul>
-        ))}
+      {load.status === 'ready' && (
+        <PagedRows
+          page={list.page}
+          search={list.query}
+          empty={copy.empty}
+          getKey={(service) => service.id}
+          renderItem={(service) => (
+            <ActionRow title={service.name} description={serviceSummary(service)} onClick={() => onOpen(service)} />
+          )}
+          onPage={list.goToPage}
+          listRef={list.listRef}
+        />
+      )}
       <StepActions>
         <Button fullWidth onClick={onAdd}>
           {copy.add}

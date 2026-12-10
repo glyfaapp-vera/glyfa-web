@@ -22,6 +22,7 @@ const OWNER_ROWS = [
   { key: 'team', to: '/app/team' },
   { key: 'bookingLink', to: '/app/booking-link' },
   { key: 'customers', to: '/app/customers' },
+  { key: 'activity', to: '/app/activity' },
   { key: 'payout', to: '/app/payout' },
   { key: 'security', to: '/security' },
 ] as const;

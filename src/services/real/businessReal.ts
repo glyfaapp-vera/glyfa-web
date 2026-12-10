@@ -1,6 +1,7 @@
 // backend saves per section, so saveProfile sends each one in turn. the logo is saved
 // on upload, and initials aren't stored at all (they last until reload)
 
+import { pageOf } from '@/lib/paging';
 import { readStoredSession } from '@/session/sessionStore';
 import {
   WEEKDAYS,
@@ -186,6 +187,7 @@ export const realBusinessApi: BusinessApi = {
       return { fileId: url, url };
     }),
 
-  // TODO(backend): no change history endpoint yet
-  getProfileHistory: async () => [],
+  // TODO(backend): GET /business/history (page, limit) is in Swagger now; its rows have actorId but no
+  // actor name yet, so this still shows an empty history
+  getProfileHistory: async () => pageOf([], 1),
 };

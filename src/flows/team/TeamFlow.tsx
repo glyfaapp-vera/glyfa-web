@@ -6,13 +6,15 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { ListRow, Pill } from '@/components/ui/ListRow';
-import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
+import { ServerPagedList } from '@/components/ui/PagedList';
+import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { Switch } from '@/components/ui/Switch';
 import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { useToast } from '@/components/ui/Toast';
 import { TEAM_HERO_IMAGE_URL } from '@/data/assets';
 import { staffCopy, teamCopy, teamHeroCopy } from '@/data/teamCopy';
+import { useServerList } from '@/hooks/usePagedList';
 import { formatPhoneForDisplay, checkNigerianPhone } from '@/lib/phone';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { formatDayTime } from '@/lib/time';
@@ -379,45 +381,22 @@ function WhoSeesWhat({ previewName, onPreview, onChanges }: { previewName?: stri
   );
 }
 
+// pages only, no search
 function PermissionChanges() {
   const copy = teamCopy.changes;
-  const [changes, setChanges] = useState<PermissionChange[] | null>(null);
-  const { showSkeleton, showContent } = useSkeletonTiming(changes === null);
-
-  useEffect(() => {
-    let cancelled = false;
-    teamApi
-      .getPermissionChanges()
-      .then((result) => {
-        if (!cancelled) setChanges(result);
-      })
-      .catch(() => {
-        if (!cancelled) setChanges([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const list = useServerList<PermissionChange>(({ page }) => teamApi.getPermissionChanges({ page }));
 
   return (
     <div className={stepRootClass}>
       <AuthHeading title={copy.title} description={copy.description} />
-      {showSkeleton && <ListRowsSkeleton rows={4} withPill={false} />}
-      {showContent && changes && (
-        <SkeletonReveal>
-          {changes.length === 0 ? (
-            <p className="font-body text-[13px] text-[#5b6475]">{copy.empty}</p>
-          ) : (
-            <ul className="flex flex-col gap-2.5">
-              {changes.map((change) => (
-                <li key={change.id}>
-                  <ListRow title={change.summary} description={`${change.actorName} (${change.actorRole}) · ${formatDayTime(change.at)}`} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </SkeletonReveal>
-      )}
+      <ServerPagedList
+        list={list}
+        empty={copy.empty}
+        getKey={(change) => change.id}
+        renderItem={(change) => (
+          <ListRow title={change.summary} description={`${change.actorName} (${change.actorRole}) · ${formatDayTime(change.at)}`} />
+        )}
+      />
       <StepActions>
         <AuthFootnote>{copy.footnote}</AuthFootnote>
       </StepActions>

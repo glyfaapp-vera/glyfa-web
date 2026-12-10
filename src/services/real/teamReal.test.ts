@@ -136,16 +136,21 @@ describe('customer phone numbers for staff', () => {
           { id: 'h2', actorName: 'Chioma', targetName: 'Chioma', field: 'status', action: 'staff_invitation_accepted', createdAt: '2026-12-02T09:00:00.000Z' },
           { id: 'h1', actorName: 'Amina', targetName: 'Chioma', field: 'status', action: 'staff_invited', createdAt: '2026-12-01T09:00:00.000Z' },
         ],
-        pagination: { page: 1, limit: 100, total: 3, totalPages: 1 },
+        pagination: { page: 1, limit: 10, total: 3, totalPages: 1 },
       }),
     );
 
-    await expect(realTeamApi.getPermissionChanges()).resolves.toEqual([
-      { id: 'h3', summary: 'Phone numbers turned off for Chioma', actorName: 'Amina', actorRole: 'owner', at: '2026-12-03T09:00:00.000Z' },
-      { id: 'h2', summary: 'Chioma joined the team', actorName: 'Chioma', actorRole: 'staff', at: '2026-12-02T09:00:00.000Z' },
-      { id: 'h1', summary: 'Chioma added as staff', actorName: 'Amina', actorRole: 'owner', at: '2026-12-01T09:00:00.000Z' },
-    ]);
-    expect(request(0).url).toBe('/business/permission-history?limit=100');
+    await expect(realTeamApi.getPermissionChanges({ page: 1 })).resolves.toEqual({
+      items: [
+        { id: 'h3', summary: 'Phone numbers turned off for Chioma', actorName: 'Amina', actorRole: 'owner', at: '2026-12-03T09:00:00.000Z' },
+        { id: 'h2', summary: 'Chioma joined the team', actorName: 'Chioma', actorRole: 'staff', at: '2026-12-02T09:00:00.000Z' },
+        { id: 'h1', summary: 'Chioma added as staff', actorName: 'Amina', actorRole: 'owner', at: '2026-12-01T09:00:00.000Z' },
+      ],
+      page: 1,
+      totalPages: 1,
+      total: 3,
+    });
+    expect(request(0).url).toBe('/business/permission-history?page=1&limit=10');
   });
 });
 
