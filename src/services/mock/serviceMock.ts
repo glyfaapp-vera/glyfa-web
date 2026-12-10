@@ -117,6 +117,12 @@ function staffServicesOf(memberId: string): StaffServices {
   };
 }
 
+/** for the customer booking page, which works before the owner adds services */
+export function mockServiceCatalog(): Service[] {
+  const current = read();
+  return structuredClone(current.length ? current : SAMPLES);
+}
+
 export const mockServiceApi: ServiceApi = {
   async listServices() {
     await wait(400);

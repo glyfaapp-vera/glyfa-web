@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
-import { Pill } from '@/components/ui/ListRow';
+import { ButtonIcon } from '@/components/ui/ButtonIcon';
+import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { calendarCopy } from '@/data/calendarCopy';
+import { blockTimeCopy } from '@/data/slotCopy';
 import { addDays, bookingSpan, breaksOn, dateKey, dayOffOn, fromMinutes, weekFrom, workingWindow } from '@/lib/availability';
 import { cn } from '@/lib/cn';
-import { availabilityApi, type Availability, type CalendarBooking, type TeamPerson } from '@/services/availabilityApi';
+import { availabilityApi, type Availability, type CalendarBooking, type TeamPerson, type TimeBlock } from '@/services/availabilityApi';
 import { ChipGroup } from '../services/ChipGroup';
 import { formatDay, formatDaySpan, formatRange, formatShortTime, summarizeBreaks, summarizeWeekly } from './calendarRules';
-import { WeekStrip } from './WeekStrip';
+import { WeekNav, WeekStrip } from './WeekStrip';
 
 const copy = calendarCopy.calendar;
 const EVERYONE = 'everyone';
@@ -29,10 +31,12 @@ export function CalendarPage() {
   const staff = business.viewer.role === 'staff';
   const [params, setParams] = useSearchParams();
   const today = dateKey(new Date());
-  const [weekStart, setWeekStart] = useState(today);
-  const [selected, setSelected] = useState(today);
+  // back from Block time on the same week and day
+  const [weekStart, setWeekStart] = useState(() => keyParam(params.get('week'), today) ?? today);
+  const [selected, setSelected] = useState(() => keyParam(params.get('date'), today) ?? today);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [bookings, setBookings] = useState<CalendarBooking[] | null>(null);
+  const [blocks, setBlocks] = useState<TimeBlock[]>([]);
   const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
 
   const fetchPeople = useCallback(async () => {
@@ -65,6 +69,11 @@ export function CalendarPage() {
       .getBookings(weekStart, weekEnd, who)
       .then((list) => !cancelled && setBookings(list))
       .catch(() => !cancelled && setBookings([]));
+    // hand-made blocks (M-15.5). the calendar still works without them
+    availabilityApi
+      .getBlocks(weekStart, weekEnd, who)
+      .then((list) => !cancelled && setBlocks(list))
+      .catch(() => !cancelled && setBlocks([]));
     return () => {
       cancelled = true;
     };
@@ -89,6 +98,8 @@ export function CalendarPage() {
     setParams(value === EVERYONE ? {} : { who: value }, { replace: true });
   }
 
+  const blockPath = `/app/calendar/block?${new URLSearchParams({ ...(who ? { who } : {}), date: selected, week: weekStart })}`;
+
   const hoursPath = `/app/calendar/hours${who ? `?who=${who}` : ''}`;
 
   if (load.status === 'failed') {
@@ -109,17 +120,24 @@ export function CalendarPage() {
     <div className="animate-step flex flex-col">
       <div className="flex items-start justify-between gap-4">
         <AuthHeading title={copy.title} description={<Responsive mobile={copy.description} desktop={copy.descriptionDesktop} />} />
-        <Button variant="outline" className="hidden shrink-0 lg:inline-flex" onClick={() => navigate(hoursPath)}>
-          {copy.hoursAndDaysOff}
-        </Button>
+        <div className="hidden shrink-0 gap-6 lg:flex">
+          <Button variant="outline" className="w-[220px]" onClick={() => navigate(hoursPath)}>
+            {copy.hoursAndDaysOff}
+          </Button>
+          <Button className="w-[180px]" onClick={() => navigate(blockPath)}>
+            <ButtonIcon name="plus" />
+            {blockTimeCopy.calendarButton}
+          </Button>
+        </div>
       </div>
 
       {load.status === 'loading' ? (
         showSkeleton && <ListRowsSkeleton rows={4} />
       ) : (
         <>
+          <div className="mb-4 flex items-center justify-between gap-6 lg:mb-6">
           {!staff && people.length > 1 && (
-            <div className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
+            <div className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
               <ChipGroup
                 label={copy.whose}
                 hideLabel
@@ -131,13 +149,19 @@ export function CalendarPage() {
               />
             </div>
           )}
+            {/* on phones it sits above the days instead */}
+            <WeekNav start={weekStart} canGoEarlier={weekStart > today} onShift={shift} className="ml-auto hidden lg:flex" />
+          </div>
 
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start lg:gap-5">
-            <section className="lg:rounded-[20px] lg:border lg:border-[#e4e7ec] lg:p-5">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+            <section className="lg:rounded-[24px] lg:border lg:border-[#dce2eb] lg:bg-white lg:p-6">
+              <WeekNav start={weekStart} canGoEarlier={weekStart > today} onShift={shift} className="mb-2.5 lg:hidden" />
               <WeekStrip
                 start={weekStart}
                 canGoEarlier={weekStart > today}
                 onShift={shift}
+                showNav={false}
+                wide
                 label={copy.title}
                 onPick={setSelected}
                 dayState={(key) => ({
@@ -147,30 +171,29 @@ export function CalendarPage() {
                 })}
               />
 
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <p className="font-head text-[14px] font-semibold text-[#0b0f19] lg:text-[13px]">{dayLine(selected, shown, availability, Boolean(who))}</p>
-                <button
-                  type="button"
-                  onClick={() => navigate(hoursPath)}
-                  className="font-head rounded-full border-[1.5px] border-[#d0d5dd] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#0b0f19] transition hover:border-[#0b0f19] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] lg:hidden"
-                >
-                  {copy.hours}
-                </button>
+              <div className="mt-3.5 flex items-center justify-between gap-3">
+                <p className="font-body text-[15px] font-semibold text-[#0b0f19]">{dayLine(selected, shown, availability, Boolean(who))}</p>
+                <div className="flex gap-2 lg:hidden">
+                  <ChipLink onClick={() => navigate(hoursPath)}>{copy.hours}</ChipLink>
+                  <ChipLink onClick={() => navigate(blockPath)}>{blockTimeCopy.calendarButton}</ChipLink>
+                </div>
               </div>
 
               <DayTimeline
                 dateKey={selected}
                 bookings={bookings === null ? null : dayBookings}
+                blocks={blocks.filter((block) => bookingSpan(block).key === selected)}
                 people={shown}
                 availability={availability}
                 showStaff={!staff}
-                onOpen={(id) => navigate(`/app/bookings/${id}`)}
+                // the owner gets the booking's activity (M-15.6), staff their booking page
+                onOpen={(id) => navigate(staff ? `/app/bookings/${id}` : `/app/calendar/bookings/${id}`)}
               />
             </section>
 
             {panelPerson && (
-              <aside className="hidden flex-col gap-2.5 rounded-[20px] border border-[#e4e7ec] p-4 lg:flex">
-                <h2 className="font-head text-[13px] font-semibold text-[#0b0f19]">{copy.thisWeek}</h2>
+              <aside className="hidden flex-col gap-3.5 rounded-[24px] border border-[#dce2eb] bg-white p-6 lg:flex">
+                <h2 className="font-body text-[15px] font-semibold text-[#0b0f19]">{copy.thisWeek}</h2>
                 <PanelRow title={copy.weekHours} text={summarizeWeekly(panelPerson.weekly)} />
                 <PanelRow title={copy.weekBreak} text={summarizeBreaks(panelPerson.breaks, panelPerson.weekly, true)} />
                 <WeekDaysOff days={days} people={shown} availability={availability} named={!who} />
@@ -184,6 +207,11 @@ export function CalendarPage() {
       )}
     </div>
   );
+}
+
+/** a "YYYY-MM-DD" from the URL, ignored when it's in the past */
+function keyParam(value: string | null, today: string): string | null {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= today ? value : null;
 }
 
 function Responsive({ mobile, desktop }: { mobile: string; desktop: string }) {
@@ -209,11 +237,18 @@ function dayLine(key: string, people: TeamPerson[], availability: Record<string,
 }
 
 function PanelRow({ title, text, notice = false }: { title: string; text: string; notice?: boolean }) {
+  return <ListRow title={title} description={text} className={cn(notice && 'border-[#1d2939]/70 bg-[#fefde8]')} />;
+}
+
+function ChipLink({ onClick, children }: { onClick: () => void; children: string }) {
   return (
-    <div className={cn('rounded-[12px] border px-3 py-2.5', notice ? 'border-[#1d2939]/70 bg-[#fefde8]' : 'border-[#e4e7ec] bg-white')}>
-      <p className="font-body text-[12.5px] font-medium text-[#0b0f19]">{title}</p>
-      <p className="font-body mt-0.5 text-[11.5px] leading-[1.45] text-[#5b6475]">{text}</p>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="font-head shrink-0 whitespace-nowrap rounded-full border-[1.5px] border-[#d0d5dd] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#0b0f19] transition hover:border-[#0b0f19] hover:bg-[#fdffe3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]"
+    >
+      {children}
+    </button>
   );
 }
 
@@ -232,17 +267,21 @@ interface DayTimelineProps {
   dateKey: string;
   /** null while loading */
   bookings: CalendarBooking[] | null;
+  /** hand-made blocks on this date */
+  blocks: TimeBlock[];
   people: TeamPerson[];
   availability: Record<string, Availability>;
   showStaff: boolean;
   onOpen: (bookingId: string) => void;
 }
 
-function DayTimeline({ dateKey: key, bookings, people, availability, showStaff, onOpen }: DayTimelineProps) {
+// one row per hour: a line when it's free, otherwise its bookings, breaks and blocks
+function DayTimeline({ dateKey: key, bookings, blocks, people, availability, showStaff, onOpen }: DayTimelineProps) {
   if (bookings === null) return <div className="mt-4"><ListRowsSkeleton rows={3} /></div>;
 
   const windows = people.map((person) => availability[person.id] && workingWindow(availability[person.id]!, key)).filter(Boolean) as { start: number; end: number }[];
   const spans = bookings.map(bookingSpan);
+  const blockSpans = blocks.map(bookingSpan);
   if (windows.length === 0 && bookings.length === 0) {
     return <p className="font-body mt-5 rounded-[12px] bg-[#f9fafb] px-4 py-6 text-center text-[14px] text-[#5b6475] lg:text-[13px]">{copy.noBookings}</p>;
   }
@@ -256,42 +295,55 @@ function DayTimeline({ dateKey: key, bookings, people, availability, showStaff, 
   const hours = Array.from({ length: Math.max(endHour - startHour, 1) }, (_, index) => startHour + index);
 
   return (
-    <ol className="mt-4">
+    <ol className="mt-3.5 flex flex-col gap-2">
       {hours.map((hour) => {
         const inHour = bookings.filter((_, index) => Math.floor(spans[index]!.start / 60) === hour);
         const breaks = shared.filter((item) => Number(item.start.slice(0, 2)) === hour);
+        const blocked = blocks.filter((_, index) => Math.floor(blockSpans[index]!.start / 60) === hour);
+        const empty = inHour.length + breaks.length + blocked.length === 0;
         return (
-          <li key={hour} className="flex gap-3 border-t border-[#f2f4f7] py-1.5">
-            <span className="font-body w-10 shrink-0 pt-1 text-[11px] text-[#98a2b3]">{fromMinutes(hour * 60)}</span>
-            <div className="flex min-h-[22px] min-w-0 flex-1 flex-col gap-1.5">
-              {breaks.map((item) => (
-                <p key={item.id} className="font-body rounded-[10px] border border-dashed border-[#d0d5dd] bg-[#f2f4f7] px-3 py-2 text-[12.5px] text-[#5b6475] lg:text-[11.5px]">
-                  {copy.breakRow(item.label, formatRange(item.start, item.end))}
-                  <span className="hidden lg:inline"> · {copy.breakNotOffered}</span>
-                </p>
-              ))}
-              {inHour.map((booking) => (
-                <button
-                  key={booking.id}
-                  type="button"
-                  onClick={() => onOpen(booking.id)}
-                  className="flex w-full items-center justify-between gap-3 rounded-[12px] border border-[#e4e7ec] bg-white px-3 py-2.5 text-left transition hover:border-[#0b0f19] hover:bg-[#f9fafb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]"
-                >
-                  <span className="min-w-0">
-                    <span className="font-body block text-[14px] font-medium text-[#0b0f19] lg:text-[13px]">
-                      {copy.bookingTitle(formatShortTime(booking.startsAt), booking.customerFirstName)}
-                    </span>
-                    <span className="font-body mt-0.5 block text-[12.5px] text-[#5b6475] lg:text-[11.5px]">
-                      {showStaff ? copy.bookingWith(booking.service, booking.staffName) : booking.service}
-                    </span>
-                  </span>
-                  <Pill tone={booking.status === 'confirmed' ? 'success' : 'neutral'}>{copy.status[booking.status]}</Pill>
-                </button>
-              ))}
-            </div>
+          <li key={hour} className={cn('flex gap-4', empty ? 'items-center' : 'items-start')}>
+            <span className={cn('font-body w-[52px] shrink-0 text-[13px] font-semibold text-[#4c5b73]', !empty && 'pt-3.5')}>{fromMinutes(hour * 60).replace(/^0/, '')}</span>
+            {empty ? (
+              <span aria-hidden="true" className="flex h-9 flex-1 items-center">
+                <span className="h-px w-full bg-[#dce2eb]" />
+              </span>
+            ) : (
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                {breaks.map((item) => (
+                  <GreyRow key={item.id}>
+                    {copy.breakRow(item.label, formatRange(item.start, item.end))}
+                    <span className="hidden lg:inline"> · {copy.breakNotOffered}</span>
+                  </GreyRow>
+                ))}
+                {blocked.map((block) => {
+                  const span = blockSpans[blocks.indexOf(block)]!;
+                  return (
+                    <GreyRow key={block.id}>
+                      {blockTimeCopy.calendarRow(blockTimeCopy.reasons[block.reason], formatRange(fromMinutes(span.start), fromMinutes(span.end)))}
+                      {showStaff && ` · ${people.find((person) => person.id === block.staffId)?.name ?? ''}`}
+                    </GreyRow>
+                  );
+                })}
+                {inHour.map((booking) => (
+                  <ActionRow
+                    key={booking.id}
+                    onClick={() => onOpen(booking.id)}
+                    title={copy.bookingTitle(formatShortTime(booking.startsAt), booking.customerFirstName)}
+                    description={copy.bookingLine(showStaff ? copy.bookingWith(booking.service, booking.staffName) : booking.service, formatShortTime(booking.endsAt))}
+                    trailing={<Pill tone={booking.status === 'confirmed' ? 'success' : 'neutral'}>{copy.status[booking.status]}</Pill>}
+                  />
+                ))}
+              </div>
+            )}
           </li>
         );
       })}
     </ol>
   );
+}
+
+/** breaks and blocks: never offered to customers */
+function GreyRow({ children }: { children: ReactNode }) {
+  return <p className="font-body rounded-[14px] border border-dashed border-[#c2cbd9] bg-[#edf1f6] px-4 py-3.5 text-[13px] text-[#4c5b73]">{children}</p>;
 }

@@ -108,7 +108,8 @@ export function Button({
           <span className="sr-only">Loading</span>
         </>
       )}
-      <span>{children}</span>
+      {/* an icon and its label sit 8px apart, as in the design's Button/With icon */}
+      <span className="inline-flex items-center gap-2">{children}</span>
     </button>
   );
 }

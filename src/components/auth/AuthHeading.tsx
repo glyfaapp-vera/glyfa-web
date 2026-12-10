@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { BlurText } from '@/components/effects/BlurText';
+import { cn } from '@/lib/cn';
 
 interface AuthHeadingProps {
   title: string;
@@ -9,9 +10,11 @@ interface AuthHeadingProps {
   mobileDescription?: ReactNode;
   /** tab title if it differs from `title`, " · glyfa" gets appended */
   documentTitle?: string;
+  /** for spacing, e.g. inside a card that already spaces its children */
+  className?: string;
 }
 
-export function AuthHeading({ title, description, mobileTitle, mobileDescription, documentTitle }: AuthHeadingProps) {
+export function AuthHeading({ title, description, mobileTitle, mobileDescription, documentTitle, className }: AuthHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // screen readers announce the tab title too
@@ -26,7 +29,7 @@ export function AuthHeading({ title, description, mobileTitle, mobileDescription
   }, []);
 
   return (
-    <div className="mb-5 lg:mb-6">
+    <div className={cn('mb-5 lg:mb-6', className)}>
       <h1
         ref={headingRef}
         tabIndex={-1}

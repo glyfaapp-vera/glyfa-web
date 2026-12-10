@@ -1,6 +1,6 @@
 // TODO(backend): proposed paths, see README
 
-import type { AppliedChange, Availability, AvailabilityApi, AvailabilityChange, CalendarBooking, TeamPerson } from '../availabilityTypes';
+import type { AppliedChange, Availability, AvailabilityApi, AvailabilityChange, BlockResult, CalendarBooking, TeamPerson, TimeBlock } from '../availabilityTypes';
 import { apiRequest } from '../http';
 import { call } from './authReal';
 
@@ -45,4 +45,12 @@ export const realAvailabilityApi: AvailabilityApi = {
       const { times } = await apiRequest<{ times: string[] }>(`${member(memberId)}/open-times?date=${encodeURIComponent(date)}`);
       return times;
     }),
+
+  getBlocks: (from, to, memberId) => {
+    const query = new URLSearchParams({ from, to });
+    if (memberId) query.set('memberId', memberId);
+    return call(() => apiRequest<TimeBlock[]>(`/calendar/blocks?${query}`));
+  },
+
+  blockTime: (memberId, block) => call(() => apiRequest<BlockResult>(`${member(memberId)}/blocks`, { method: 'POST', body: block })),
 };

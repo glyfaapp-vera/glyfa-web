@@ -58,6 +58,25 @@ export interface CalendarBooking {
   staffName: string;
 }
 
+/** M-15.5. the reason stays inside the team, customers just see no times */
+export type BlockReason = 'training' | 'personal' | 'other';
+
+/** time blocked by hand. never offered to customers */
+export interface TimeBlock {
+  id: string;
+  staffId: string;
+  /** ISO 8601 */
+  startsAt: string;
+  /** ISO 8601 */
+  endsAt: string;
+  reason: BlockReason;
+}
+
+export type BlockResult =
+  | { status: 'blocked'; block: TimeBlock }
+  /** blocks can't cover a booking: move or cancel it first */
+  | { status: 'overlaps'; booking: CalendarBooking };
+
 /** staff can only change their own breaks and days off */
 export type AvailabilityChange =
   | { kind: 'weekly'; weekly: WeeklyHours; breaks: Break[] }
@@ -86,4 +105,8 @@ export interface AvailabilityApi {
   applyChange(memberId: string, change: AvailabilityChange, onClash: ClashChoice): Promise<AppliedChange>;
   /** bookable start times on that date */
   getOpenTimes(memberId: string, date: string): Promise<string[]>;
+  /** inclusive. null memberId = everyone, owner only */
+  getBlocks(from: string, to: string, memberId: string | null): Promise<TimeBlock[]>;
+  /** owners for anyone, staff for themselves. 403 otherwise */
+  blockTime(memberId: string, block: Omit<TimeBlock, 'id' | 'staffId'>): Promise<BlockResult>;
 }

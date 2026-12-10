@@ -3,7 +3,10 @@
 import { AuthApiError } from '../authTypes';
 import type { BookingApi, BookingDetail } from '../bookingTypes';
 import { mockBusinessControls } from './businessMock';
+import { depositAmount } from '@/flows/services/serviceRules';
 import { MOCK_CALENDAR_BOOKINGS } from './availabilityMock';
+import { mockServiceCatalog } from './serviceMock';
+import { ledger, seedActivity } from './slotLedger';
 import { MOCK_SIGNED_IN_STAFF_ID, MOCK_STAFF_BOOKINGS, mockShowPhonesToStaff } from './teamMock';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -36,6 +39,20 @@ export const mockBookingApi: BookingApi = {
       phonesShownToStaff: shown,
     };
     return structuredClone(detail);
+  },
+
+  async getActivity(id) {
+    await wait(400);
+    if (mockBusinessControls.getRole() === 'staff') throw new AuthApiError('forbidden', 'Only the owner sees booking activity');
+    const booking = MOCK_CALENDAR_BOOKINGS.find((item) => item.id === id);
+    if (!booking) throw new AuthApiError('not-found', 'Booking not found');
+    if (!ledger.activity.has(id)) {
+      const service = mockServiceCatalog().find((item) => item.name === booking.service);
+      // c1 is Tola's 2pm today, the one paid twice in M-15.6
+      seedActivity(id, booking.startsAt, service ? depositAmount(service) : 0, id === 'c1');
+    }
+    const { customerFirstName, service, staffName, startsAt, endsAt } = booking;
+    return structuredClone({ id, customerFirstName, service, staffName, startsAt, endsAt, events: ledger.activity.get(id) ?? [] });
   },
 
   async markBooking(id) {
