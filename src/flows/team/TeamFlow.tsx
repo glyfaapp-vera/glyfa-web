@@ -5,7 +5,7 @@ import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
-import { ListRow, Pill } from '@/components/ui/ListRow';
+import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
 import { ServerPagedList } from '@/components/ui/PagedList';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { Switch } from '@/components/ui/Switch';
@@ -175,6 +175,7 @@ export function TeamFlow() {
 }
 
 function TeamList({ team, onAdd, onPermissions }: { team: Team; onAdd: () => void; onPermissions: () => void }) {
+  const navigate = useNavigate();
   const copy = teamCopy.list;
   const owner = team.members.find((member) => member.role === 'owner');
   const staff = team.members.filter((member) => member.role === 'staff');
@@ -189,10 +190,12 @@ function TeamList({ team, onAdd, onPermissions }: { team: Team; onAdd: () => voi
         )}
         {staff.map((member) => (
           <li key={member.id}>
-            <ListRow
+            {/* opens their sign-in (M-32.9) */}
+            <ActionRow
               title={member.name}
               description={copy.staffLine(member.title, formatPhoneForDisplay(member.phone))}
               className="border-[#e8e2a8] bg-[#fefde8]"
+              onClick={() => navigate(`/app/staff/${member.id}`)}
             />
           </li>
         ))}

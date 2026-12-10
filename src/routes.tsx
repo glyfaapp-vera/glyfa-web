@@ -2,6 +2,7 @@ import { useSyncExternalStore, type ComponentType } from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { StarTransition } from '@/components/effects/StarTransition';
 import { isLocked, onLockChange } from '@/session/lockStore';
+import { readSignedOutElsewhere } from '@/session/sessionStore';
 import { navCopy } from '@/data/homeCopy';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { HoldingPage, showHoldingPage } from '@/pages/HoldingPage';
@@ -55,7 +56,8 @@ function RootLayout() {
 function RequireSession() {
   const { session } = useSession();
   const locked = useSyncExternalStore(onLockChange, isLocked);
-  if (!session) return <Navigate to="/signin" replace />;
+  // signed out because they signed in on another phone: say so first (M-32.8)
+  if (!session) return <Navigate to={readSignedOutElsewhere() ? '/signed-out' : '/signin'} replace />;
   if (locked) return <Navigate to="/unlock" replace />;
   return <Outlet />;
 }
@@ -99,6 +101,9 @@ export const router = createBrowserRouter([
       { path: 'recovery/:step', lazy: screen(() => import('@/flows/recovery/RecoveryFlow'), 'RecoveryFlow') },
       // outside RequireSession: it's where the lock sends you
       { path: 'unlock/:step?', lazy: screen(() => import('@/flows/security/UnlockFlow'), 'UnlockFlow') },
+      // the link in a staff invite (M-32), and the old phone after a sign-in moved
+      { path: 'join/:invitationId/:step?', lazy: screen(() => import('@/flows/staff/StaffJoinFlow'), 'StaffJoinFlow') },
+      { path: 'signed-out', lazy: screen(() => import('@/pages/SignedOutPage'), 'SignedOutPage') },
       {
         element: <RequireSession />,
         children: [
@@ -113,6 +118,7 @@ export const router = createBrowserRouter([
               // owner only, the screens send staff to the locked page themselves
               { path: 'customers', lazy: screen(() => import('@/pages/app/CustomersPage'), 'CustomersPage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
+              { path: 'staff/:memberId', lazy: screen(() => import('@/pages/app/StaffSignInPage'), 'StaffSignInPage') },
               ...PLACEHOLDERS.map(([path, title]) => ({
                 path,
                 lazy: async () => {

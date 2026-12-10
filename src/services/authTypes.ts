@@ -67,6 +67,20 @@ export interface SignInSummary {
 export interface SignedIn {
   session: AuthSession;
   summary: SignInSummary;
+  /**
+   * staff are signed in on one phone at a time. set when this account is still signed in
+   * somewhere else: the screen asks before taking over, which signs that phone out.
+   * TODO(backend): not in Swagger yet; the real client never sets it
+   */
+  otherPhone?: OtherPhone;
+}
+
+export interface OtherPhone {
+  deviceName: string;
+  /** ISO 8601 */
+  lastActiveAt: string;
+  /** who sees the change on their Team page */
+  ownerName: string;
 }
 
 export interface RecoverySubmission {

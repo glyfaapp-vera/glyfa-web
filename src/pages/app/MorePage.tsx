@@ -12,6 +12,7 @@ import { toastCopy } from '@/data/authCopy';
 import { mockBusinessControls } from '@/services/businessApi';
 import { mockHomeControls } from '@/services/homeApi';
 import { useSession } from '@/session/SessionProvider';
+import { notifySessionExpired } from '@/session/sessionStore';
 import { usePageTitle } from './usePageTitle';
 
 const copy = homeCopy.more;
@@ -90,6 +91,17 @@ export function MorePage() {
               </Button>
             ))}
           </div>
+          {/* shows what the old phone sees after a sign-in moves (M-32.8) */}
+          <Button
+            variant="outline"
+            fullWidth
+            className="mt-3 h-9 text-[13px] lg:h-9"
+            onClick={() =>
+              notifySessionExpired({ deviceName: 'iPhone 12', at: new Date().toISOString(), ownerName: staff ? 'Ngozi' : null })
+            }
+          >
+            {copy.devMoved}
+          </Button>
           {!staff && mockHomeControls && (
             <SetupToggle
               onChange={async (finished) => {

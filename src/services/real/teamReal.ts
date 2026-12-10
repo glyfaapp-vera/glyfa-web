@@ -175,6 +175,15 @@ export const realTeamApi: TeamApi = {
   getStaffPreview: notYet('Staff preview'),
   getMyProfile: notYet('Your profile'),
 
+  // TODO(backend): M-32 needs these. ask Daniel: what the invite link opens (team question 1),
+  // whether joining signs the person in (the verify endpoint doesn't), a "send join code" call,
+  // and per-staff sign-in history with a sign-out. until then the join flow stays on the mock
+  getInvite: notYet('Staff invites'),
+  sendJoinCode: notYet('Staff invites'),
+  joinWithCode: notYet('Staff invites'),
+  getStaffSignIn: notYet('Staff sign-in history'),
+  signStaffOut: notYet('Signing staff out'),
+
   // from the link in the invite SMS. it doesn't sign the person in; they sign in with their phone next
   acceptInvite: ({ invitationId, phone, code }) =>
     checkCode(async () => {

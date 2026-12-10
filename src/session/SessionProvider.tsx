@@ -21,9 +21,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // 401 from the API layer: drop the session so the guards redirect
   useEffect(
     () =>
-      onSessionExpired(() => {
+      onSessionExpired((moved) => {
         setSession(null);
-        toast({ tone: 'info', ...toastCopy.sessionExpired });
+        // a move to another phone gets its own screen instead
+        if (!moved) toast({ tone: 'info', ...toastCopy.sessionExpired });
       }),
     [toast],
   );

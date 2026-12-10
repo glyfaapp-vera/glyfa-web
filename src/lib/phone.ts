@@ -25,6 +25,13 @@ export function formatPhoneForDisplay(e164: string): string {
   return `0${a} ${b} ${c}`;
 }
 
+/** +2348054447788 -> "0805 *** 7788", the staff sign-in (M-32) style. maskPhone is the older one */
+export function maskPhoneForDisplay(e164: string): string {
+  const match = /^\+234(\d{3})\d{3}(\d{4})$/.exec(e164);
+  if (!match) return e164;
+  return `0${match[1]} *** ${match[2]}`;
+}
+
 /** 892 -> "14:52" */
 export function formatCountdown(totalSeconds: number): string {
   const safe = Math.max(0, Math.ceil(totalSeconds));
