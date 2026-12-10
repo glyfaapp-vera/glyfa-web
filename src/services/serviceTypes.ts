@@ -46,6 +46,27 @@ export interface ServiceChangeCheck {
   overlaps: BookingOverlap[];
 }
 
+/** one service as it applies to one team member (M-11) */
+export interface StaffServiceRow {
+  serviceId: string;
+  name: string;
+  price: number;
+  minutes: number;
+  /** they do it, so customers can book them for it */
+  enabled: boolean;
+  commissionPercent: number;
+  /** what they earn each time, whole naira */
+  staffEarns: number;
+  /** what the business keeps each time, whole naira */
+  businessKeeps: number;
+}
+
+export interface StaffServices {
+  member: { id: string; name: string; role: 'owner' | 'staff'; title?: string };
+  /** every active service */
+  services: StaffServiceRow[];
+}
+
 export interface ServiceApi {
   listServices(): Promise<Service[]>;
   createService(draft: ServiceDraft): Promise<ServiceSaved>;
@@ -55,4 +76,9 @@ export interface ServiceApi {
   updateService(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceSaved & { upcomingKept: number }>;
   /** archived rather than deleted, so past bookings keep their service */
   archiveService(id: string): Promise<void>;
+
+  // services per staff member (M-11). owner only. the owner always does every service
+  getStaffServices(memberId: string): Promise<StaffServices>;
+  /** the complete set they do; anything left out is turned off. only new bookings follow it */
+  setStaffServices(memberId: string, serviceIds: string[]): Promise<StaffServices>;
 }

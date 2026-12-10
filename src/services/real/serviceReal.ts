@@ -8,7 +8,7 @@
 
 import { businessApi } from '../businessApi';
 import { apiRequest } from '../http';
-import type { DepositKind, DepositMode, Service, ServiceApi, ServiceDraft, ServiceSaved } from '../serviceTypes';
+import type { DepositKind, DepositMode, Service, ServiceApi, ServiceDraft, ServiceSaved, StaffServices } from '../serviceTypes';
 import { call } from './authReal';
 
 interface ApiService {
@@ -67,6 +67,42 @@ async function savedBy(service: ApiService): Promise<ServiceSaved> {
 
 const path = (id: string) => `/business/services/${encodeURIComponent(id)}`;
 
+// GET and PUT /business/services/staff/{staffMemberId}/services
+interface ApiStaffServices {
+  staffMember: { id: string; name: string; role: 'OWNER' | 'STAFF'; roleInBusiness?: string | null };
+  services: {
+    serviceId: string;
+    name: string;
+    price: number;
+    durationInMinutes: number;
+    enabled: boolean;
+    staffCommissionPercentage: number;
+    staffEarnings: number;
+    businessKeeps: number;
+  }[];
+}
+
+export const toStaffServices = ({ staffMember, services }: ApiStaffServices): StaffServices => ({
+  member: {
+    id: staffMember.id,
+    name: staffMember.name,
+    role: staffMember.role === 'OWNER' ? 'owner' : 'staff',
+    title: staffMember.roleInBusiness ?? undefined,
+  },
+  services: services.map((service) => ({
+    serviceId: service.serviceId,
+    name: service.name,
+    price: service.price,
+    minutes: service.durationInMinutes,
+    enabled: service.enabled,
+    commissionPercent: service.staffCommissionPercentage,
+    staffEarns: service.staffEarnings,
+    businessKeeps: service.businessKeeps,
+  })),
+});
+
+const staffServicesPath = (memberId: string) => `/business/services/staff/${encodeURIComponent(memberId)}/services`;
+
 export const realServiceApi: ServiceApi = {
   listServices: () => call(async () => (await apiRequest<ApiService[]>('/business/services')).map(toService)),
 
@@ -94,4 +130,12 @@ export const realServiceApi: ServiceApi = {
     call(async () => {
       await apiRequest<ApiService>(path(id), { method: 'DELETE' });
     }),
+
+  getStaffServices: (memberId) => call(async () => toStaffServices(await apiRequest<ApiStaffServices>(staffServicesPath(memberId)))),
+
+  // 409 if it's the owner: they always do everything
+  setStaffServices: (memberId, serviceIds) =>
+    call(async () =>
+      toStaffServices(await apiRequest<ApiStaffServices>(staffServicesPath(memberId), { method: 'PUT', body: { serviceIds } })),
+    ),
 };

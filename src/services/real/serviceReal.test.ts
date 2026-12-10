@@ -150,3 +150,36 @@ describe('margin on the screen matches the backend calculator', () => {
     expect(marginPercent(braidsDraft)).toBe(Math.round(42.5));
   });
 });
+
+describe('services per staff member (M-11)', () => {
+  const chioma = {
+    staffMember: { id: 'sm-2', name: 'Chioma', role: 'STAFF', roleInBusiness: 'Stylist' },
+    services: [
+      { serviceId: 'svc-1', name: 'Braids', price: 8000, durationInMinutes: 180, enabled: true, staffCommissionPercentage: 30, staffEarnings: 2400, businessKeeps: 5600, currency: 'NGN' },
+      { serviceId: 'svc-2', name: 'Wig install', price: 15000, durationInMinutes: 120, enabled: false, staffCommissionPercentage: 30, staffEarnings: 4500, businessKeeps: 10500, currency: 'NGN' },
+    ],
+  };
+
+  it("reads a staff member's services", async () => {
+    fetchMock.mockResolvedValue(ok(chioma));
+    await expect(realServiceApi.getStaffServices('sm-2')).resolves.toEqual({
+      member: { id: 'sm-2', name: 'Chioma', role: 'staff', title: 'Stylist' },
+      services: [
+        { serviceId: 'svc-1', name: 'Braids', price: 8000, minutes: 180, enabled: true, commissionPercent: 30, staffEarns: 2400, businessKeeps: 5600 },
+        { serviceId: 'svc-2', name: 'Wig install', price: 15000, minutes: 120, enabled: false, commissionPercent: 30, staffEarns: 4500, businessKeeps: 10500 },
+      ],
+    });
+    expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services', method: 'GET' });
+  });
+
+  it('replaces the whole set on save', async () => {
+    fetchMock.mockResolvedValue(ok(chioma));
+    await realServiceApi.setStaffServices('sm-2', ['svc-1']);
+    expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services', method: 'PUT', body: { serviceIds: ['svc-1'] } });
+  });
+
+  it('passes on the not-found for someone who left', async () => {
+    fetchMock.mockResolvedValue(fail(404, 'The member is not active in the authenticated business'));
+    await expect(realServiceApi.getStaffServices('sm-9')).rejects.toBeInstanceOf(AuthApiError);
+  });
+});

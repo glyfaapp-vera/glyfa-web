@@ -1,20 +1,57 @@
+/** "Braids", "Braids and Weave", "Braids, Weave and Wash and style" */
+export function andList(items: readonly string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
 export const teamHeroCopy = {
   owner: { title: 'Your team, your rules', description: 'Staff see only what you allow.' },
   staff: { title: 'Your own bookings', description: 'Staff see only what the owner allows.' },
 } as const;
 
 export const teamCopy = {
+  // M-11.1: inside the app now, each row says what that person does
   list: {
+    back: 'More',
     title: 'Team',
     description: (staff: number, plan: { name: string; staffLimit: number } | null) =>
-      plan ? `${staff} staff of ${plan.staffLimit} on the ${plan.name} plan.` : `${staff} staff.`,
+      `${plan ? `${staff} staff of ${plan.staffLimit} on the ${plan.name} plan.` : `${staff} staff.`} Tap someone to set what they do.`,
     you: (name: string) => `${name} (you)`,
-    ownerLine: 'Owner · Sees everything',
-    staffLine: (title: string | undefined, phone: string) => [title ?? 'Staff', phone].join(' · '),
+    owner: 'Owner',
+    staff: 'Staff',
+    line: (role: string, services: string[] | null) =>
+      services === null ? role : `${role} · ${services.length ? services.join(', ') : 'No services yet'}`,
     add: 'Add a staff member',
-    whoSeesWhat: 'Who can see what',
     loadFailed: 'We could not load your team.',
     retry: 'Try again',
+  },
+  // M-11.2 and M-11.4. the design says "her" and "she earns"; staff can be anyone, so it's by name
+  staffServices: {
+    back: 'Team',
+    description: (title: string | undefined, name: string) =>
+      `${title ?? 'Staff'}. Customers only see ${name} for the services you tick.`,
+    line: (price: string, minutes: number, earns: string | null) => [price, `${minutes} min`, earns && `earns ${earns}`].filter(Boolean).join(' · '),
+    toggle: (name: string, service: string) => `${name} does ${service}`,
+    earnsTitle: 'What each service earns',
+    earnsBody: (name: string, percent: number, keep: string, service: string) =>
+      `${name} gets ${percent}% commission. You keep ${keep} on every ${service}.`,
+    // commission is set on each service, so it can differ
+    earnsMixed: (name: string, percent: number, keep: string, service: string) =>
+      `${name} gets ${percent}% on ${service}, so you keep ${keep}. Each service sets its own commission.`,
+    earnsNone: (name: string) => `Turn on a service to see what ${name} earns from it.`,
+    noServices: 'No services yet. Add them in Services and prices first.',
+    save: (name: string) => `Save ${name}’s services`,
+    saveFailed: 'The services were not saved',
+    loadFailed: 'We could not load these services.',
+    retry: 'Try again',
+  },
+  staffServicesSaved: {
+    title: (name: string) => `${name}’s services saved`,
+    description: (name: string, services: string[]) =>
+      services.length ? `Customers now see ${name} for ${andList(services)}.` : `Customers won’t see ${name} for any service until you turn one on.`,
+    keptTitle: 'Bookings already made stay the same',
+    keptBody: 'Only new bookings follow this change.',
+    backToTeam: 'Back to team',
   },
   add: {
     title: 'Add a staff member',

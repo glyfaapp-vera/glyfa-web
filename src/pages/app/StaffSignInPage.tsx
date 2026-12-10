@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { BackLink } from '@/components/app/BackLink';
+import { PageCard, pageColumnClass } from '@/components/app/PageCard';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
@@ -104,11 +105,10 @@ function OwnerView() {
 
   return (
     <SkeletonReveal>
-      <div className="flex flex-col lg:max-w-[720px]">
+      <div className={pageColumnClass}>
         {back}
         <AuthHeading title={member.name} description={copy.line(member.title, formatPhoneForDisplay(member.phone))} />
-        {/* the design puts this in a card on desktop and runs it flat on phones */}
-        <div className="flex flex-col lg:rounded-[24px] lg:border lg:border-[#dce2eb] lg:bg-white lg:p-8">
+        <PageCard>
           <h2 className="font-head mb-2.5 text-[15px] font-semibold text-[#0b0f19] lg:mb-3 lg:text-[15px]">{copy.heading}</h2>
           {devices.length === 0 ? (
             <p className="font-body text-[13px] text-[#5b6475]">{copy.none}</p>
@@ -150,7 +150,7 @@ function OwnerView() {
               {copy.signOut(member.name)}
             </Button>
           </div>
-        </div>
+        </PageCard>
       </div>
     </SkeletonReveal>
   );

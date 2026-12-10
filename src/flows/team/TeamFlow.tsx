@@ -5,7 +5,7 @@ import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
-import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
+import { ListRow, Pill } from '@/components/ui/ListRow';
 import { ServerPagedList } from '@/components/ui/PagedList';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { Switch } from '@/components/ui/Switch';
@@ -15,7 +15,7 @@ import { useToast } from '@/components/ui/Toast';
 import { TEAM_HERO_IMAGE_URL } from '@/data/assets';
 import { staffCopy, teamCopy, teamHeroCopy } from '@/data/teamCopy';
 import { useServerList } from '@/hooks/usePagedList';
-import { formatPhoneForDisplay, checkNigerianPhone } from '@/lib/phone';
+import { checkNigerianPhone } from '@/lib/phone';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { formatDayTime } from '@/lib/time';
 import { cn } from '@/lib/cn';
@@ -100,8 +100,9 @@ export function TeamFlow() {
   } else {
     const { team } = load;
     switch (step) {
+      // the list lives in the app now (TeamPage, M-11.1)
       case 'list':
-        content = <TeamList team={team} onAdd={() => goTo('add')} onPermissions={() => goTo('permissions')} />;
+        content = <Navigate to="/app/team" replace />;
         break;
       case 'add':
         content = (
@@ -171,44 +172,6 @@ export function TeamFlow() {
         {content}
       </div>
     </AuthLayout>
-  );
-}
-
-function TeamList({ team, onAdd, onPermissions }: { team: Team; onAdd: () => void; onPermissions: () => void }) {
-  const navigate = useNavigate();
-  const copy = teamCopy.list;
-  const owner = team.members.find((member) => member.role === 'owner');
-  const staff = team.members.filter((member) => member.role === 'staff');
-  return (
-    <div className={stepRootClass}>
-      <AuthHeading title={copy.title} description={copy.description(staff.length, team.plan)} />
-      <ul className="flex flex-col gap-2.5">
-        {owner && (
-          <li>
-            <ListRow title={copy.you(owner.name)} description={copy.ownerLine} className="border-[#22d3ee]/60 bg-[#00f0ff] lg:bg-[#67e8f9]" />
-          </li>
-        )}
-        {staff.map((member) => (
-          <li key={member.id}>
-            {/* opens their sign-in (M-32.9) */}
-            <ActionRow
-              title={member.name}
-              description={copy.staffLine(member.title, formatPhoneForDisplay(member.phone))}
-              className="border-[#e8e2a8] bg-[#fefde8]"
-              onClick={() => navigate(`/app/staff/${member.id}`)}
-            />
-          </li>
-        ))}
-      </ul>
-      <StepActions>
-        <Button fullWidth onClick={onAdd}>
-          {copy.add}
-        </Button>
-        <Button variant="outline" fullWidth onClick={onPermissions}>
-          {copy.whoSeesWhat}
-        </Button>
-      </StepActions>
-    </div>
   );
 }
 
