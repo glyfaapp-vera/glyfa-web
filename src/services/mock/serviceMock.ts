@@ -117,6 +117,13 @@ function staffServicesOf(memberId: string): StaffServices {
   };
 }
 
+/** who customers can book for a service (M-11). the owner does everything */
+export function mockStaffDoes(memberId: string, serviceId: string): boolean {
+  const member = mockTeamMembers().find((item) => item.id === memberId);
+  if (!member) return false;
+  return member.role === 'owner' || (readAssignments()[memberId] ?? []).includes(serviceId);
+}
+
 /** for the customer booking page, which works before the owner adds services */
 export function mockServiceCatalog(): Service[] {
   const current = read();

@@ -10,16 +10,13 @@ import { AuthApiError } from '../authTypes';
 import type { CalendarBooking } from '../availabilityTypes';
 import type { BookingPage, ConfirmedBooking, PublicBookingApi, SlotHold, SlotOffer } from '../publicBookingTypes';
 import { MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE, mockAvailabilityOf, mockBusyAsBookings } from './availabilityMock';
-import { mockServiceCatalog } from './serviceMock';
+import { mockServiceCatalog, mockStaffDoes } from './serviceMock';
 import { ledger, logEvent } from './slotLedger';
 
 export const MOCK_BOOKING_SLUG = 'ngozis-hair-studio';
 const BUSINESS = { name: 'Ngozi’s Hair Studio', area: 'Lekki, Lagos' };
 /** the rival who pays for 2:00pm first */
 const RIVAL = 'Funke';
-
-// TODO(M-11): once services per staff member is merged, only people ticked for the service
-const mockStaffDoes = (memberId: string, _serviceId: string) => MOCK_PEOPLE.some((person) => person.id === memberId);
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
