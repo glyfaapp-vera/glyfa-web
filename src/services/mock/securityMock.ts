@@ -2,7 +2,7 @@
 // or fake a platform authenticator
 
 import { AuthApiError } from '../authTypes';
-import { PasskeyNoMatchError, type Passkey, type SecurityApi, type SecurityState, type ShortcutKind } from '../securityTypes';
+import { PasskeyNoMatchError, type GoogleLink, type Passkey, type SecurityApi, type SecurityState, type ShortcutKind } from '../securityTypes';
 import { mockAuthApi } from './authMock';
 import { mockBusinessApi } from './businessMock';
 
@@ -16,7 +16,11 @@ interface Stored {
   shortcuts: Record<ShortcutKind, boolean>;
   setupSeen: boolean;
   passkeys?: Passkey[];
+  googleEmail?: string | null;
 }
+
+/** linking a Google token with this value fails as linked to someone else */
+export const MOCK_TAKEN_GOOGLE_TOKEN = 'mock-taken-google';
 
 const EMPTY: Stored = { shortcuts: { passkey: false, google: false, apple: false }, setupSeen: false, passkeys: [] };
 
@@ -152,6 +156,34 @@ export const mockSecurityApi: SecurityApi = {
     write({ ...stored, passkeys, shortcuts: { ...stored.shortcuts, passkey: passkeys.length > 0 } });
   },
 
+  async getGoogleLink() {
+    await wait(300);
+    return googleLinkOf(read());
+  },
+
+  async startGoogleLink(grant) {
+    await wait(300);
+    if (!grants.has(grant)) throw new AuthApiError('unauthorized', 'Confirm with a code first');
+    return { challengeId: `google_link_${Date.now()}`, nonce: 'mock-nonce', expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString() };
+  },
+
+  async linkGoogle(grant, _challengeId, idToken) {
+    await wait(600);
+    if (!grants.delete(grant)) throw new AuthApiError('unauthorized', 'Confirm with a code first');
+    if (idToken === MOCK_TAKEN_GOOGLE_TOKEN) throw new AuthApiError('google-taken', 'This Google account is linked to another user');
+    const stored = read();
+    const next = { ...stored, googleEmail: 'ngozi@example.com', shortcuts: { ...stored.shortcuts, google: true } };
+    write(next);
+    return googleLinkOf(next);
+  },
+
+  async unlinkGoogle(grant) {
+    await wait(400);
+    if (!grants.delete(grant)) throw new AuthApiError('unauthorized', 'Confirm with a code first');
+    const stored = read();
+    write({ ...stored, googleEmail: null, shortcuts: { ...stored.shortcuts, google: false } });
+  },
+
   async endSessionAndLog(sessionId) {
     const sessions = await mockAuthApi.listSessions();
     const target = sessions.find((session) => session.id === sessionId);
@@ -161,3 +193,7 @@ export const mockSecurityApi: SecurityApi = {
     return { deviceName: target.deviceName, endedAt: new Date().toISOString(), actorName: viewer.displayName, actorRole: viewer.role };
   },
 };
+
+function googleLinkOf(stored: Stored): GoogleLink {
+  return stored.shortcuts.google ? { linked: true, email: stored.googleEmail ?? null } : { linked: false, email: null };
+}

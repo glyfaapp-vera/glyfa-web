@@ -1,6 +1,6 @@
 // on web, face or fingerprint unlock is a platform passkey. all shortcuts are opt-in
 
-import type { VerifyOtpResult } from './authTypes';
+import type { GoogleChallenge, VerifyOtpResult } from './authTypes';
 
 // same length as sign-in codes
 export { OTP_LENGTH as UNLOCK_CODE_LENGTH } from './authTypes';
@@ -46,7 +46,7 @@ export interface Passkey {
 }
 
 /** changes that need a fresh phone code first */
-export type SecurityAction = 'add-passkey' | 'remove-passkey';
+export type SecurityAction = 'add-passkey' | 'remove-passkey' | 'link-google' | 'unlink-google';
 
 export interface SecurityCheck {
   challengeId: string;
@@ -76,4 +76,19 @@ export interface SecurityApi {
   /** shows the browser's passkey prompt; throws PasskeyNoMatchError if dismissed */
   addPasskey(grant: string, name?: string): Promise<Passkey>;
   removePasskey(passkeyId: string, grant: string): Promise<void>;
+
+  // Google sign-in linked to this account. linking takes a 'link-google' grant, unlinking an
+  // 'unlink-google' one. linking never merges accounts; phone sign-in always stays
+  getGoogleLink(): Promise<GoogleLink>;
+  /** a nonce for Google's button, for this grant */
+  startGoogleLink(grant: string): Promise<GoogleChallenge>;
+  /** throws AuthApiError 'google-taken' when that Google account is on another glyfa account */
+  linkGoogle(grant: string, challengeId: string, idToken: string): Promise<GoogleLink>;
+  unlinkGoogle(grant: string): Promise<void>;
+}
+
+export interface GoogleLink {
+  linked: boolean;
+  /** the Google account's email, null when not linked */
+  email: string | null;
 }

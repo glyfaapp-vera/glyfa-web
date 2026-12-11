@@ -20,6 +20,9 @@ import {
 } from '../authTypes';
 import { mockBusinessControls } from './businessMock';
 
+/** a Google token that isn't linked to any account */
+export const MOCK_UNLINKED_GOOGLE_TOKEN = 'mock-unlinked-google';
+
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
@@ -160,6 +163,18 @@ export const mockAuthApi: AuthApi = {
 
   async signInWithPasskey() {
     await wait(500);
+    return { session: mockFakeSession('Ngozi'), summary: { displayName: 'Ngozi' } };
+  },
+
+  async startGoogleSignIn() {
+    await wait(300);
+    return { challengeId: `google_${Date.now()}`, nonce: 'mock-nonce', expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString() };
+  },
+
+  // any Google token signs in as Ngozi, except MOCK_UNLINKED_GOOGLE_TOKEN
+  async signInWithGoogle(_challengeId, idToken) {
+    await wait(500);
+    if (idToken === MOCK_UNLINKED_GOOGLE_TOKEN) return null;
     return { session: mockFakeSession('Ngozi'), summary: { displayName: 'Ngozi' } };
   },
 

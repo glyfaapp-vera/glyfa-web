@@ -12,6 +12,7 @@ import {
   type AuthApi,
   type AuthErrorCode,
   type AuthSession,
+  type GoogleChallenge,
   type RecoveryCase,
   type RecoveryDecision,
   type RecoveryResult,
@@ -105,6 +106,15 @@ const toSent = (response: CodeSentResponse | null): SendOtpResult => ({
 export function thisDevice() {
   const device = detectDevice();
   return { deviceId: getDeviceId(), platform: 'web' as const, model: device.name, osVersion: device.os };
+}
+
+// passkey and Google sign-in both get this back and open a normal session
+function signedInFrom(response: SignInResponse): SignedIn {
+  const displayName = displayNameOf(response.user);
+  return {
+    session: { token: response.accessToken, refreshToken: response.refreshToken, sessionId: response.sessionId, user: { displayName } },
+    summary: { displayName },
+  };
 }
 
 /** customName, else first name */
@@ -220,18 +230,37 @@ export const realAuthApi: AuthApi = {
       const assertion = await getPasskey(options);
       if (!assertion) return null;
       try {
-        const response = await apiRequest<SignInResponse>('/auth/signin/passkey/verify', {
-          method: 'POST',
-          body: { challengeId, response: assertion, device: thisDevice() },
-          anonymous: true,
-        });
-        const displayName = displayNameOf(response.user);
-        return {
-          session: { token: response.accessToken, refreshToken: response.refreshToken, sessionId: response.sessionId, user: { displayName } },
-          summary: { displayName },
-        };
+        return signedInFrom(
+          await apiRequest<SignInResponse>('/auth/signin/passkey/verify', {
+            method: 'POST',
+            body: { challengeId, response: assertion, device: thisDevice() },
+            anonymous: true,
+          }),
+        );
       } catch (error) {
         // 401: the passkey isn't on any glyfa account (or was removed)
+        if (error instanceof HttpError && error.status === 401) return null;
+        throw error;
+      }
+    }),
+
+  startGoogleSignIn: () =>
+    call(() => apiRequest<GoogleChallenge>('/auth/signin/google/challenge', { method: 'POST', anonymous: true })),
+
+  // the backend checks the token's signature, audience and nonce, then signs in the account
+  // linked to that Google identity. it never matches by email
+  signInWithGoogle: (challengeId, idToken) =>
+    call(async (): Promise<SignedIn | null> => {
+      try {
+        return signedInFrom(
+          await apiRequest<SignInResponse>('/auth/signin/google/verify', {
+            method: 'POST',
+            body: { challengeId, idToken, device: thisDevice() },
+            anonymous: true,
+          }),
+        );
+      } catch (error) {
+        // 401: a bad token, or a Google account that isn't linked to anyone
         if (error instanceof HttpError && error.status === 401) return null;
         throw error;
       }

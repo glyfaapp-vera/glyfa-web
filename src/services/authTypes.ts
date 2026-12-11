@@ -18,6 +18,8 @@ export type AuthErrorCode =
   | 'unauthorized'
   /** 403, signed in but not allowed */
   | 'forbidden'
+  /** 409 on linking Google: that Google account is already on another glyfa account */
+  | 'google-taken'
   | 'timeout'
   /** no response: offline, DNS, CORS */
   | 'network'
@@ -73,6 +75,14 @@ export interface SignedIn {
    * TODO(backend): not in Swagger yet; the real client never sets it
    */
   otherPhone?: OtherPhone;
+}
+
+/** one Google attempt: give Google the nonce, send the challenge ID back with its token. single-use, 5 minutes */
+export interface GoogleChallenge {
+  challengeId: string;
+  nonce: string;
+  /** ISO 8601 */
+  expiresAt: string;
 }
 
 export interface OtherPhone {
@@ -131,6 +141,13 @@ export interface AuthApi {
    * null when the person dismissed the prompt or no passkey on this device matched
    */
   signInWithPasskey(): Promise<SignedIn | null>;
+  /** a nonce for Google's button (src/lib/googleIdentity.ts). one per attempt */
+  startGoogleSignIn(): Promise<GoogleChallenge>;
+  /**
+   * sign in with Google's ID token. only works for a Google account already linked in
+   * Security settings: null when it isn't linked to any glyfa account
+   */
+  signInWithGoogle(challengeId: string, idToken: string): Promise<SignedIn | null>;
 
   // accounts and sessions
   createAccount(form: SignUpFormData, verificationToken: string): Promise<AuthSession>;
