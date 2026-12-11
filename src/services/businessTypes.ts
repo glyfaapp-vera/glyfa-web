@@ -35,6 +35,11 @@ export interface BusinessLocation {
   area: string;
   /** optional */
   landmark: string;
+  /**
+   * only the state saved at sign-up, shown as the area. it counts as set, like the backend's
+   * completeness, but isn't sent back on save until the person edits the location
+   */
+  fromSignUp?: boolean;
 }
 
 export type BusinessLogo =

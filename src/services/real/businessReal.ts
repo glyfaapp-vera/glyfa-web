@@ -104,12 +104,15 @@ export function toApiHours(hours: OpeningHours): Record<string, ApiDay> {
   );
 }
 
-// the state from sign-up doesn't count as a location, even though backend completeness does
+// sign-up saves just the state. it counts as a location, as in the backend's completeness,
+// and shows as the area until the owner adds their town
 function toLocation(api: ApiLocation | null): BusinessLocation | null {
   if (!api) return null;
   const area = api.city?.trim() || api.streetAddress?.trim() || '';
   const landmark = api.landmark?.trim() ?? '';
-  return area || landmark ? { area, landmark } : null;
+  if (area || landmark) return { area, landmark };
+  const state = api.state?.trim();
+  return state ? { area: state, landmark: '', fromSignUp: true } : null;
 }
 
 export function toProfile(business: ApiBusiness): BusinessProfile {
@@ -191,7 +194,8 @@ export const realBusinessApi: BusinessApi = {
           },
         }));
       }
-      if (profile.location) {
+      // the sign-up state isn't sent back as a town: that would log a change nobody made
+      if (profile.location && !profile.location.fromSignUp) {
         ({ business: latest } = await apiRequest<ApiProfileResponse>('/business/location', {
           method: 'PATCH',
           body: { city: profile.location.area, landmark: profile.location.landmark },
