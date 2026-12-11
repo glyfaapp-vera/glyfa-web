@@ -175,7 +175,9 @@ export function BookingFlow() {
   }
 
   // the business card heads every step except the two outcomes
-  const showBusiness = step !== 'booked' && step !== 'paid-once';
+  // the business card heads Confirm and Taken only, as in the design
+  const showBusiness = step === 'confirm' || step === 'taken';
+  const loadsPage = step !== 'booked' && step !== 'paid-once';
 
   return (
     <BookingLayout>
@@ -191,7 +193,7 @@ export function BookingFlow() {
       ) : (
         <>
           {showBusiness && <BusinessCard page={load.status === 'ready' ? load.page : null} />}
-          {load.status === 'loading' && showBusiness ? <PageSkeleton /> : content}
+          {load.status === 'loading' && loadsPage ? <PageSkeleton /> : content}
         </>
       )}
     </BookingLayout>
@@ -200,7 +202,8 @@ export function BookingFlow() {
 
 function BookingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-white">
+    // the design's light grey page behind white cards on desktop
+    <div className="min-h-screen bg-white lg:bg-[#f7f9fc]">
       <header className="flex h-16 items-center border-b border-[#eef1f5] bg-white px-4 lg:h-[72px] lg:px-8">
         <Link to="/" className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2">
           <img src={GLYFA_WORDMARK_URL} alt="glyfa" className="h-6 w-auto lg:h-7" />
