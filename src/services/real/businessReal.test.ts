@@ -42,8 +42,8 @@ describe('real business profile', () => {
     expect(profile.name).toBe('Amina Home Care');
     // 'others' trade shows alternateTrade
     expect(profile.trade).toBe('Hairdresser');
-    // sign-up alone doesn't set a location
-    expect(profile.location).toBeNull();
+    // the state from sign-up counts as the location, as in the backend's completeness
+    expect(profile.location).toEqual({ area: 'Lagos', landmark: '', fromSignUp: true });
     expect(profile.hours?.mon).toEqual({ open: true, opens: '09:00', closes: '17:30' });
     expect(profile.hours?.tue.open).toBe(false);
     expect(profile.logo).toEqual({ kind: 'photo', fileId: business.logo, url: business.logo });
@@ -108,6 +108,20 @@ describe('real business profile', () => {
 });
 
 describe('real business profile history', () => {
+  it('keeps the sign-up state as it is when saving other fields', async () => {
+    fetchMock.mockResolvedValue(ok({ business }));
+    await realBusinessApi.saveProfile({
+      name: 'Amina Home Care',
+      trade: null,
+      location: { area: 'Lagos', landmark: '', fromSignUp: true },
+      hours: null,
+      logo: null,
+    });
+    const paths = fetchMock.mock.calls.map(([url]) => url as string);
+    expect(paths).toContain('/business/profile');
+    expect(paths).not.toContain('/business/location');
+  });
+
   it('reads changes newest first, as the owner’s, with set or changed', async () => {
     writeStoredSession({ token: 'access', refreshToken: 'refresh', user: { displayName: 'Amina' } });
     // rows as staging returned them for a new account, plus a later change
