@@ -121,7 +121,7 @@ export const router = createBrowserRouter([
               // owner only, staff are sent to the locked page
               { path: 'calendar/bookings/:bookingId', lazy: screen(() => import('@/flows/calendar/BookingActivityPage'), 'BookingActivityPage') },
               // owner only, the screens send staff to the locked page themselves
-              { path: 'customers', lazy: screen(() => import('@/pages/app/CustomersPage'), 'CustomersPage') },
+              { path: 'customers/:step?', lazy: screen(() => import('@/flows/customers/CustomersFlow'), 'CustomersFlow') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
               { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
               // DESIGN-PENDING: nothing links to a staff member's sign-in until Tobi joins it to their services page

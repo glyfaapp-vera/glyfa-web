@@ -3,10 +3,10 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
+import { LinkButton } from '@/components/ui/LinkButton';
 import { Callout } from '@/components/ui/Callout';
 import { ListRow, Pill } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
-import { TextLink } from '@/components/ui/TextLink';
 import { GLYFA_WORDMARK_URL } from '@/data/assets';
 import { bookingPageCopy } from '@/data/slotCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
@@ -549,12 +549,3 @@ function Outcome({ title, description }: { title: string; description: string })
   );
 }
 
-/** the design's text-link Button/With icon: teal, 40px tall */
-function LinkButton({ icon, onClick, disabled, children }: { icon: 'clock-link' | 'calendar-link'; onClick: () => void; disabled?: boolean; children: string }) {
-  return (
-    <TextLink onClick={onClick} disabled={disabled} className="inline-flex h-10 items-center justify-center gap-2 text-[#007782] lg:text-[14px]">
-      <ButtonIcon name={icon} />
-      {children}
-    </TextLink>
-  );
-}

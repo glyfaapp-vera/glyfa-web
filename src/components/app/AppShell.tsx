@@ -106,8 +106,8 @@ export function AppShell() {
   const role = business?.viewer.role ?? 'owner';
   const nav = role === 'staff' ? STAFF_NAV : OWNER_NAV;
   const activeKey = activeKeyFor(pathname);
-  // hours editing and a staff member's services hide the tab bar so their actions can sit at the bottom
-  const hideTabBar = /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services)/.test(pathname);
+  // hours editing, a staff member's services and customers hide the tab bar so their actions can sit at the bottom
+  const hideTabBar = /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services|customers)/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (

@@ -1,0 +1,123 @@
+// M-37 Customers and contacts: import, marketing consent and export. text as in the design
+
+import type { ConsentMethod, ImportMergeReason, ImportSkipReason } from '@/services/customerTypes';
+import type { ContactField } from '@/flows/customers/importRules';
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export const customerCopy = {
+  hub: {
+    back: 'More',
+    title: 'Customers and contacts',
+    subtitle: 'Your customers belong to you. Bring them from another app and keep your own list.',
+    customers: 'Customers',
+    agreed: 'Agreed to marketing',
+    sourceLabel: 'Import from your old app',
+    sources: { file: 'A file (CSV)', phone: 'My phone contacts', app: 'Another booking app' },
+    import: 'Import contacts',
+    export: 'Export marketing list',
+    loadFailed: 'We could not load your customers.',
+    retry: 'Try again',
+    // TODO(design): there's no flow for "My phone contacts" yet; browsers can't read phone contacts
+    phoneNotYet: { title: 'Phone contacts are not available yet', description: 'Export them from your phone as a CSV file and import that.' },
+  },
+  file: {
+    unreadable: { title: 'We could not read that file', description: 'Choose a CSV file with a header row.' },
+    empty: { title: 'That file has no contacts', description: 'Choose a CSV file with at least one row under the header.' },
+  },
+  columns: {
+    back: 'Back',
+    title: 'Check the columns',
+    subtitle: (fileName: string, rows: number) => `${fileName} · ${plural(rows, 'row', 'rows')}. We matched what we could.`,
+    fields: { name: 'Name', phone: 'Phone', email: 'Email', notes: 'Notes' } satisfies Record<ContactField, string>,
+    from: (header: string) => `From “${header}”`,
+    notInFile: 'Not in this file',
+    matched: 'Matched',
+    skip: 'Skip',
+    tidiedTitle: 'Phone numbers are tidied for you',
+    tidiedBody: '0803…, +234 803… and 234803… are all read as 0803 111 2233.',
+    review: 'Review import',
+    chooseAnother: 'Choose another file',
+  },
+  noPhone: {
+    title: 'We couldn’t find phone numbers',
+    subtitle: (fileName: string, rows: number) => `${fileName} · ${plural(rows, 'row', 'rows')}.`,
+    errorTitle: 'No phone column found',
+    errorBody: 'Pick the column that has phone numbers, or choose another file.',
+    pick: 'Which column has phone numbers?',
+  },
+  review: {
+    title: 'Ready to import',
+    subtitle: (rows: number) => `${plural(rows, 'row', 'rows')} checked. Nothing is added until you confirm.`,
+    new: 'New',
+    merged: 'Merged',
+    skipped: 'Skipped',
+    mergesTitle: 'Duplicates we’ll merge',
+    skipsTitle: 'Skipped',
+    merge: 'Merge',
+    skip: 'Skip',
+    mergeReason: {
+      existing: 'Already your customer · same number',
+      twice: 'Listed twice in the file',
+    } satisfies Record<ImportMergeReason, string>,
+    skipReason: {
+      'no-phone': 'No phone number',
+      'bad-phone': 'Phone number can’t be read',
+    } satisfies Record<ImportSkipReason, string>,
+    row: (line: number, name: string) => `Row ${line} · ${name}`,
+    import: (count: number) => `Import ${plural(count, 'contact', 'contacts')}`,
+    backToColumns: 'Back to columns',
+    failed: 'The contacts were not imported',
+    loadFailed: 'We could not check this file.',
+    retry: 'Try again',
+  },
+  done: {
+    title: 'Import finished',
+    subtitle: (rows: number, fileName: string) => `${plural(rows, 'row', 'rows')} from ${fileName}.`,
+    added: 'Added',
+    addedSub: 'New customers',
+    merged: 'Merged',
+    mergedSub: 'Duplicates combined',
+    skipped: 'Skipped',
+    skippedSub: 'No phone number',
+    noticeTitle: 'Not agreed to marketing yet',
+    noticeBody: 'Imported contacts stay out of exports until you record that they agreed.',
+    markWhoAgreed: 'Mark who agreed',
+  },
+  consent: {
+    back: 'Customers',
+    title: 'Marketing consent',
+    subtitle: 'Turn on only for people who told you they’re happy to hear from you.',
+    agreed: (date: string, method: ConsentMethod) => `Agreed ${date} · ${consentMethod[method]}`,
+    notAsked: { import: 'Imported · not asked yet', booking: 'Booked you · not asked yet' },
+    toggle: (name: string) => `${name} agreed to marketing`,
+    empty: 'No customers yet.',
+    noticeTitle: 'Consent is saved with the date',
+    noticeBody: 'You can change it any time. Customers can also opt out.',
+    save: 'Save consent',
+    saved: { title: 'Consent saved' },
+    failed: 'Consent was not saved',
+  },
+  export: {
+    back: 'Customers',
+    title: 'Export marketing list',
+    subtitle: 'Only customers who agreed are included.',
+    included: 'In this export',
+    leftOut: 'Left out',
+    agreed: 'Agreed',
+    leftOutTitle: (count: number) => `${plural(count, 'contact', 'contacts')} left out`,
+    leftOutBody: 'Imported contacts who haven’t agreed to marketing are never exported.',
+    button: (count: number) => `Export ${plural(count, 'contact', 'contacts')} (CSV)`,
+    fileName: 'glyfa-marketing-list.csv',
+    header: ['Name', 'Phone', 'Email'],
+    done: (count: number) => ({ title: `Exported ${plural(count, 'contact', 'contacts')}` }),
+    loadFailed: 'We could not load your marketing list.',
+    retry: 'Try again',
+  },
+} as const;
+
+const consentMethod: Record<ConsentMethod, string> = {
+  'in-person': 'told you in person',
+  whatsapp: 'by WhatsApp',
+  'in-app': 'recorded by you',
+};
