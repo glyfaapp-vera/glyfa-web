@@ -68,7 +68,10 @@ export function useServerList<T, E extends HTMLElement = HTMLUListElement>(
   const [state, setState] = useState<ServerState<T>>({ status: 'loading', previous: null });
   const { listRef, scrollToList } = useScrollToList<E>();
   const fetchRef = useRef(fetchPage);
-  fetchRef.current = fetchPage;
+  // the latest fetch, updated after render; this effect runs before the one that fetches
+  useEffect(() => {
+    fetchRef.current = fetchPage;
+  });
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
