@@ -123,11 +123,15 @@ export const pictureCopy = {
   },
 } as const;
 
-// real figures, update them here as they grow. `short` shows thousands as 2K; a `text` stat
-// shows as written, with no count-up
-export const landingStats: readonly ({ value: number; short: boolean; label: string } | { text: string; label: string })[] = [
-  { value: 2000, short: true, label: 'Verified businesses' },
-  { value: 4500, short: false, label: 'Daily users' },
+// `short` shows thousands as 2K; a `text` stat shows as written, with no count-up. `live` stats
+// take the backend's count (GET /stats) when it's connected; the value here is the fallback
+export type LandingStat =
+  | { value: number; short: boolean; label: string; live?: 'businesses' | 'users' }
+  | { text: string; label: string };
+
+export const landingStats: readonly LandingStat[] = [
+  { value: 2000, short: true, label: 'Verified businesses', live: 'businesses' },
+  { value: 4500, short: false, label: 'Users', live: 'users' },
   { text: 'Nigeria', label: 'Country' },
 ];
 

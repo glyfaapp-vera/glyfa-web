@@ -14,18 +14,7 @@ export const listCopy = {
 
 export const searchCopy = {
   services: 'Search services',
-  customers: 'Search by name or phone number',
   activity: 'Search by change or person',
-} as const;
-
-// TODO(backend): no customers endpoint yet, on mock data
-export const customersCopy = {
-  title: 'Customers and contacts',
-  subtitle: 'Everyone who has booked you',
-  empty: 'No customers yet. They show here after their first booking.',
-  visits: (count: number) => `${count} ${count === 1 ? 'visit' : 'visits'}`,
-  lastVisit: (date: string) => `Last visit ${date}`,
-  noVisitYet: 'No visit yet',
 } as const;
 
 // TODO(backend): no activity log endpoint yet, on mock data

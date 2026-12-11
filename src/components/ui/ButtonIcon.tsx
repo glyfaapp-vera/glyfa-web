@@ -1,4 +1,5 @@
 import arrowLeft from '@/assets/icons/arrow-left.svg';
+import arrowLeftLink from '@/assets/icons/arrow-left-link.svg';
 import arrowRight from '@/assets/icons/arrow-right.svg';
 import block from '@/assets/icons/block.svg';
 import blockDisabled from '@/assets/icons/block-disabled.svg';
@@ -6,12 +7,16 @@ import calendar from '@/assets/icons/calendar.svg';
 import calendarLink from '@/assets/icons/calendar-link.svg';
 import check from '@/assets/icons/check.svg';
 import clockLink from '@/assets/icons/clock-link.svg';
+import download from '@/assets/icons/download.svg';
 import lock from '@/assets/icons/lock.svg';
 import plus from '@/assets/icons/plus.svg';
+import refreshLink from '@/assets/icons/refresh-link.svg';
+import upload from '@/assets/icons/upload.svg';
 
 // the leading icons of the design's Button/With icon. "-link" ones are teal for text links
 const ICONS = {
   'arrow-left': arrowLeft,
+  'arrow-left-link': arrowLeftLink,
   'arrow-right': arrowRight,
   block,
   'block-disabled': blockDisabled,
@@ -19,8 +24,11 @@ const ICONS = {
   'calendar-link': calendarLink,
   check,
   'clock-link': clockLink,
+  download,
   lock,
   plus,
+  'refresh-link': refreshLink,
+  upload,
 } as const;
 
 export type ButtonIconName = keyof typeof ICONS;

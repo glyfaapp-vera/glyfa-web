@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CountUp } from '@/components/effects/CountUp';
 import { GlassHeading } from '@/components/effects/GlassHeading';
-import { landingStats, pictureCopy } from '@/data/landingCopy';
+import { landingStats, pictureCopy, type LandingStat } from '@/data/landingCopy';
+import { fetchPublicStats } from '@/services/statsApi';
 import { cn } from '@/lib/cn';
 import { zoomOf } from '@/lib/landingZoom';
 import { useIsDesktop } from '@/lib/useMediaQuery';
@@ -47,10 +48,27 @@ const formatStat = (short: boolean) => (value: number) => {
   return `${value}+`;
 };
 
+/** the landing figures, with the backend's counts swapped in once they arrive */
+function useLandingStats(): readonly LandingStat[] {
+  const [stats, setStats] = useState(landingStats);
+  useEffect(() => {
+    let current = true;
+    void fetchPublicStats().then((live) => {
+      if (!current || !live) return;
+      setStats(landingStats.map((stat) => ('live' in stat && stat.live ? { ...stat, value: live[stat.live] } : stat)));
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  return stats;
+}
+
 function Stats({ className, numberClass, labelClass }: { className?: string; numberClass: string; labelClass: string }) {
+  const stats = useLandingStats();
   return (
     <dl className={cn('font-montserrat text-[#00f0ff]', className)}>
-      {landingStats.map((stat) => (
+      {stats.map((stat) => (
         <div key={stat.label} className="flex flex-col-reverse items-center gap-3 text-center whitespace-nowrap">
           <dt className={cn('font-medium', labelClass)}>{stat.label}</dt>
           <dd className={cn('font-semibold', numberClass)}>
@@ -109,6 +127,7 @@ function MobilePicture() {
 
 export function PictureSection() {
   const desktop = useIsDesktop();
+  const stats = useLandingStats();
   const tagRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const trackRef = useRef<HTMLDivElement>(null);
@@ -197,7 +216,7 @@ export function PictureSection() {
           ))}
 
           <dl className="font-montserrat absolute top-[754.31px] left-1/2 flex -translate-x-1/2 items-start gap-[90.09px] text-[#00f0ff]">
-            {landingStats.map((stat, index) => (
+            {stats.map((stat, index) => (
               <div key={stat.label} className={cn('flex flex-col-reverse gap-[19px] whitespace-nowrap', index === 1 ? 'items-center text-center' : 'items-start')}>
                 <dt className="text-[21px] leading-[0.75] font-medium">{stat.label}</dt>
                 <dd className={cn('text-[72px] leading-[0.75] font-semibold', index === 2 && !('text' in stat) && 'w-[150px]')}>
