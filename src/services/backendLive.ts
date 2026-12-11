@@ -19,6 +19,8 @@ export const BACKEND_LIVE = {
   bookings: false,
   /** hours, breaks, days off */
   availability: false,
+  /** the landing page's business and user counts (GET /stats) */
+  stats: true,
 } as const;
 
 export type BackendPart = keyof typeof BACKEND_LIVE;
