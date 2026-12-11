@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { AUTH_HERO_IMAGE_URL, AUTH_HERO_MOBILE_IMAGE_URL } from '@/data/assets';
+import { AUTH_HERO_IMAGE_URL, AUTH_HERO_MOBILE_IMAGE_URL, GLYFA_WORDMARK_URL } from '@/data/assets';
 import { ProgressiveImage } from '@/components/effects/ProgressiveImage';
 import { cn } from '@/lib/cn';
 import { AuthHero, type AuthHeroProps } from './AuthHero';
@@ -50,8 +50,11 @@ export function AuthLayout({ hero, onBack, backLabel = 'Back', progress, spacing
         {mobileHeroUrl && <ProgressiveImage src={mobileHeroUrl} alt="" />}
       </div>
 
-      {/* no picker on desktop yet */}
-      <LanguagePicker className="absolute top-3 right-4 z-30 lg:hidden" />
+      {/* phone header bar: logo and language picker share one line. no picker on desktop yet */}
+      <div className="absolute inset-x-0 top-0 z-30 flex h-[60px] items-center justify-between pr-5 pl-[27px] lg:hidden">
+        <img src={GLYFA_WORDMARK_URL} alt="glyfa" className="h-[25px] w-auto" />
+        <LanguagePicker />
+      </div>
 
       <main
         className={cn(

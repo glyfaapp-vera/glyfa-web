@@ -13,17 +13,17 @@ export interface CalloutProps {
 }
 
 const toneClasses: Record<CalloutTone, string> = {
-  // brighter cyan on mobile
-  info: 'border-[#00a0af]/25 bg-[#00f0ff] shadow-[0_4px_14px_rgba(0,220,235,0.45)] lg:border-[#22d3ee]/60 lg:bg-[#67e8f9] lg:shadow-none',
+  // the design's cyan with its soft inner highlight, same on every screen size
+  info: 'border-[#007782] bg-[#00f0ff] shadow-[inset_2.7px_4.5px_3.6px_#99f9ff]',
   notice: 'border-[#1d2939]/70 bg-[#fefde8]',
-  success: 'border-[#32d583]/60 bg-[#f0fdf6]',
+  success: 'border-[#067647] bg-[#ecfdf3]',
   error: 'border-[#fda29b] bg-[#fef3f2]',
 };
 
 const titleToneClasses: Record<CalloutTone, string> = {
   info: 'text-[#0b0f19]',
   notice: 'text-[#0b0f19]',
-  success: 'text-[#027a48]',
+  success: 'text-[#067647]',
   error: 'text-[#d92d20]',
 };
 

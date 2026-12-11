@@ -201,7 +201,7 @@ export function GooeySelect({
               open();
             }
           }}
-          className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#344054] transition hover:bg-[#f2f4f7]"
+          className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#344054] transition hover:bg-[#fdffe3] hover:text-[#0b0f19]"
         >
           <svg viewBox="0 0 12 12" className={cn('h-3.5 w-3.5 transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]', isOpen && 'rotate-180')}>
             <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

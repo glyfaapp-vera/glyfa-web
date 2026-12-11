@@ -4,7 +4,7 @@ import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { ListRow, Pill } from '@/components/ui/ListRow';
-import { ListRowsSkeleton } from '@/components/ui/Skeleton';
+import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { useToast } from '@/components/ui/Toast';
 import { staffCopy } from '@/data/teamCopy';
@@ -35,6 +35,7 @@ export function BookingPage() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [marking, setMarking] = useState<BookingMark | null>(null);
   const [markFailed, setMarkFailed] = useState<string | null>(null);
+  const { showSkeleton, showContent } = useSkeletonTiming(load.status === 'loading');
   const [owner, setOwner] = useState(false);
 
   // owners can open every booking and get the owner panel, staff only their own
@@ -103,7 +104,7 @@ export function BookingPage() {
     setMarkFailed(null);
     try {
       await bookingApi.markBooking(bookingId, next);
-      toast({ title: copy.marked[next] });
+      toast({ tone: 'success', title: copy.marked[next] });
       toBookings();
     } catch (error) {
       setMarkFailed(requestErrorMessage(error));
@@ -113,14 +114,16 @@ export function BookingPage() {
 
   return (
     <StaffLayout onBack={toBookings} backLabel={owner ? undefined : copy.back} owner={owner}>
-      {load.status === 'ready' ? (
-        <BookingDetailView booking={load.booking} marking={marking} markFailed={markFailed} onMark={(next) => void mark(next)} />
+      {load.status === 'ready' && showContent ? (
+        <SkeletonReveal>
+          <BookingDetailView booking={load.booking} marking={marking} markFailed={markFailed} onMark={(next) => void mark(next)} />
+        </SkeletonReveal>
       ) : load.status === 'failed' ? (
         <Callout tone="error" live>
           {copy.loadFailed}
         </Callout>
       ) : (
-        <ListRowsSkeleton rows={3} withPill={false} />
+        showSkeleton && <ListRowsSkeleton rows={3} withPill={false} />
       )}
     </StaffLayout>
   );

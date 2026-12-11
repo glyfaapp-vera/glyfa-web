@@ -4,6 +4,7 @@ import { BackLink } from '@/components/app/BackLink';
 import { PageCard, pageColumnClass } from '@/components/app/PageCard';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
+import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { Callout } from '@/components/ui/Callout';
 import { ListRow } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
@@ -124,10 +125,11 @@ function ServicesStep({ memberId }: { memberId: string }) {
 
   return (
     <SkeletonReveal>
-      <div className={pageColumnClass}>
+      {/* phones: no tab bar here, so Save sits at the bottom of the screen like the design */}
+      <div className={`${pageColumnClass} max-lg:min-h-[calc(100dvh-7rem)]`}>
         {back}
         <AuthHeading title={member.name} description={copy.description(member.title, member.name)} />
-        <PageCard>
+        <PageCard className="max-lg:flex-1">
           {services.length === 0 ? (
             <p className="font-body text-[13px] text-[#5b6475]">{copy.noServices}</p>
           ) : (
@@ -145,6 +147,7 @@ function ServicesStep({ memberId }: { memberId: string }) {
                       )}
                       trailing={
                         <Switch
+                          size="lg"
                           checked={on}
                           disabled={saving}
                           label={copy.toggle(member.name, service.name)}
@@ -174,8 +177,9 @@ function ServicesStep({ memberId }: { memberId: string }) {
               {saveError}
             </Callout>
           )}
-          <div className="mt-6 flex flex-col lg:mt-4">
+          <div className="mt-6 flex flex-col max-lg:mt-auto max-lg:pt-6">
             <Button fullWidth className="lg:w-[260px]" loading={saving} disabled={services.length === 0} onClick={() => void save()}>
+              <ButtonIcon name="check" />
               {copy.save(member.name)}
             </Button>
           </div>
@@ -193,16 +197,18 @@ function SavedStep({ memberId }: { memberId: string }) {
   if (!saved) return <Navigate to={`/app/staff/${memberId}/services`} replace />;
 
   return (
-    <div className={`${pageColumnClass} animate-step`}>
-      <PageCard className="text-center">
+    // desktop: a 560px card in the middle of the page. phones: the button sits at the bottom
+    <div className="animate-step flex flex-col max-lg:min-h-[calc(100dvh-7rem)] lg:min-h-[calc(100vh-180px)] lg:items-center lg:justify-center">
+      <PageCard className="text-center max-lg:flex-1 lg:w-full lg:max-w-[560px]">
         <TickIllustration />
         <AuthHeading title={savedCopy.title(saved.name)} description={savedCopy.description(saved.name, saved.services)} />
         <Callout tone="success" title={savedCopy.keptTitle} className="text-left">
           {savedCopy.keptBody}
         </Callout>
         {/* DESIGN-PENDING: "Preview as a customer" waits for the public booking page (M-11.5) */}
-        <div className="mt-6 flex flex-col lg:items-center">
-          <Button fullWidth className="lg:w-[260px]" onClick={() => navigate('/app/team')}>
+        <div className="mt-6 flex flex-col max-lg:mt-auto max-lg:pt-6">
+          <Button fullWidth onClick={() => navigate('/app/team')}>
+            <ButtonIcon name="arrow-left" />
             {savedCopy.backToTeam}
           </Button>
         </div>

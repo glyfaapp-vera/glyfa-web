@@ -1,3 +1,4 @@
+import arrowLeft from '@/assets/icons/arrow-left.svg';
 import arrowRight from '@/assets/icons/arrow-right.svg';
 import block from '@/assets/icons/block.svg';
 import blockDisabled from '@/assets/icons/block-disabled.svg';
@@ -10,6 +11,7 @@ import plus from '@/assets/icons/plus.svg';
 
 // the leading icons of the design's Button/With icon. "-link" ones are teal for text links
 const ICONS = {
+  'arrow-left': arrowLeft,
   'arrow-right': arrowRight,
   block,
   'block-disabled': blockDisabled,

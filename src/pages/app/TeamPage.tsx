@@ -4,6 +4,7 @@ import { BackLink } from '@/components/app/BackLink';
 import { PageCard, pageColumnClass } from '@/components/app/PageCard';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
+import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { Callout } from '@/components/ui/Callout';
 import { ActionRow, ListRow } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
@@ -109,7 +110,7 @@ export function TeamPage() {
                 <ListRow
                   title={copy.you(owner.name)}
                   description={copy.line(copy.owner, services[owner.id] ?? null)}
-                  className="border-[#22d3ee]/60 bg-[#00f0ff] lg:bg-[#67e8f9]"
+                  className="border-[#007782] bg-[#00f0ff] shadow-[inset_2.7px_4.5px_3.6px_#99f9ff]"
                 />
               </li>
             )}
@@ -123,8 +124,9 @@ export function TeamPage() {
               </li>
             ))}
           </ul>
-          <div className="mt-6 flex flex-col lg:mt-4">
+          <div className="mt-6 flex flex-col">
             <Button fullWidth className="lg:w-[260px]" onClick={() => navigate('/app/team/add')}>
+              <ButtonIcon name="plus" />
               {copy.add}
             </Button>
           </div>

@@ -33,7 +33,7 @@ export function AppHeader({ businessName, logoUrl }: AppHeaderProps) {
         <button
           type="button"
           aria-label={navCopy.notifications}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e7ec] text-[#344054] transition hover:bg-[#f2f4f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
+          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e7ec] text-[#344054] transition hover:border-[#0b0f19] hover:bg-[#fdffe3] hover:text-[#0b0f19] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
         >
           <BellIcon />
         </button>

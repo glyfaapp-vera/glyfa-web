@@ -179,7 +179,7 @@ function CustomerForm({ onSave, onCancel }: { onSave: (e164: string) => void; on
       />
       <div className="mt-3 flex justify-end gap-2">
         <PillButton onClick={onCancel}>{copy.customerCancel}</PillButton>
-        <PillButton type="submit" className="bg-[#0b0f19] text-white hover:bg-[#1d2939]">
+        <PillButton type="submit" className="bg-[#eeff00] text-[#0b0f19] shadow-[inset_0_0_0_1px_#0b0f19] hover:bg-[#f6ff80]">
           {copy.customerSave}
         </PillButton>
       </div>

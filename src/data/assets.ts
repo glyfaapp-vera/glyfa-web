@@ -6,9 +6,9 @@ export const AUTH_HERO_IMAGE_URL =
 export const AUTH_HERO_RECOVERY_IMAGE_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1795706780/Desktopheropanel.jpg';
 
-// g_north crop keeps the logo in the phone header
+// the first crop cuts off the baked-in logo; the phone header draws its own next to the language picker
 export const AUTH_HERO_MOBILE_IMAGE_URL =
-  'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,g_north,w_780,h_460,f_auto,q_auto/v1795705528/Desktop_hero_panel.png';
+  'https://res.cloudinary.com/mypgafm9/image/upload/c_crop,g_north,y_70,w_725,h_814/c_fill,g_north,w_780,h_460,f_auto,q_auto/v1795705528/Desktop_hero_panel.png';
 
 // business profile
 export const BUSINESS_HERO_IMAGE_URL =

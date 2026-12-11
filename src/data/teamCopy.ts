@@ -102,6 +102,8 @@ export const teamCopy = {
       cancel: 'Cancel',
     },
     saveFailed: { title: 'The setting was not changed' },
+    shownToast: { title: 'Staff can now see customer numbers', description: 'Only on their own bookings.' },
+    hiddenToast: { title: 'Customer numbers hidden from staff' },
   },
   changes: {
     title: 'Permission changes',
@@ -155,6 +157,8 @@ export const staffCopy = {
     business: 'Business',
     setByOwnerTitle: 'Set by the owner',
     setByOwnerBody: 'Only the owner can change your role.',
+    loadFailed: 'We could not load your profile.',
+    retry: 'Try again',
   },
   locked: {
     title: 'Not available to staff',

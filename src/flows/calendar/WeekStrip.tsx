@@ -55,7 +55,7 @@ export function WeekStrip({ start, canGoEarlier, onShift, dayState, onPick, labe
               aria-label={extra ? `${formatDay(key)}, ${extra}` : formatDay(key)}
               onClick={() => onPick(key)}
               className={cn(
-                'flex h-[62px] w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] py-1.5 transition duration-200 active:scale-95',
+                'flex h-[62px] w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] py-1.5 transition duration-200 active:scale-95 motion-reduce:active:scale-100',
                 wide && 'lg:w-16',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
                 state.selected

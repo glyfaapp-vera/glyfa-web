@@ -161,7 +161,7 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
             key={action.key}
             type="button"
             onClick={() => navigate(action.to)}
-            className="font-head flex flex-col items-center gap-2 rounded-[14px] border border-[#e4e7ec] bg-white px-2 py-3.5 text-[12.5px] font-semibold text-[#0b0f19] transition hover:border-[#0b0f19] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
+            className="font-head flex flex-col items-center gap-2 rounded-[14px] border border-[#e4e7ec] bg-white px-2 py-3.5 text-[12.5px] font-semibold text-[#0b0f19] transition hover:border-[#0b0f19] active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
           >
             <img src={action.icon} alt="" className="h-[43px] w-[43px]" />
             {action.label}
@@ -205,7 +205,7 @@ function StaffHome({ name, bookings }: { name: string; bookings: HomeBooking[] }
       <button
         type="button"
         onClick={() => navigate('/app/me')}
-        className="font-head mt-4 mb-3 self-start rounded-full border-[1.5px] border-[#0b0f19] bg-[#eeff00] px-2.5 py-0.5 text-[12px] font-semibold text-[#0b0f19] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
+        className="font-head mt-4 mb-3 self-start rounded-full border-[1.5px] border-[#0b0f19] bg-[#eeff00] px-2.5 py-0.5 text-[12px] font-semibold text-[#0b0f19] transition active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
       >
         {staffCopy.signedInAs(name)}
       </button>
