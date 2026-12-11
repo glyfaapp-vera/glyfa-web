@@ -97,8 +97,8 @@ export function useSkeletonTiming(loading: boolean, { delay = 150, minDuration =
   };
 }
 
-export function SkeletonReveal({ children }: { children: ReactNode }) {
-  return <div className="animate-step">{children}</div>;
+export function SkeletonReveal({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={className ? `animate-step ${className}` : 'animate-step'}>{children}</div>;
 }
 
 /** same box as ListRow so nothing jumps */

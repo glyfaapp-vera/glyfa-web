@@ -5,7 +5,7 @@ export type PillTone = 'neutral' | 'success';
 
 const pillToneClasses: Record<PillTone, string> = {
   neutral: 'bg-[#f2f4f7] text-[#344054]',
-  success: 'bg-[#ecfdf3] text-[#027a48]',
+  success: 'bg-[#ecfdf3] text-[#067647]',
 };
 
 export function Pill({ tone = 'neutral', children }: { tone?: PillTone; children: ReactNode }) {
