@@ -7,7 +7,7 @@ export function BackLink({ label, onClick, className }: { label: string; onClick
       type="button"
       onClick={onClick}
       className={cn(
-        'font-head mb-4 inline-flex items-center gap-1.5 self-start rounded text-[15px] font-semibold text-[#0b0f19] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] lg:mb-3 lg:gap-1 lg:text-[13px]',
+        'font-head mb-4 inline-flex items-center gap-1.5 self-start rounded text-[15px] font-semibold text-[#0b0f19] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] lg:mb-6 lg:gap-1 lg:text-[13px]',
         className,
       )}
     >

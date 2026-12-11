@@ -35,18 +35,19 @@ export function ListRow({ title, description, leading, trailing, descriptionIsEr
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-3 rounded-[12px] border border-[#e4e7ec] bg-white px-[15px] py-3 lg:px-3.5',
+        // the design's Auth/List row: radius 14, #dce2eb border, 14/12 text on every screen size
+        'flex items-center justify-between gap-3 rounded-[14px] border border-[#dce2eb] bg-white px-[15px] py-3.5',
         className,
       )}
     >
       {leading}
       <div className="min-w-0 flex-1">
-        <p className="font-body text-[15px] font-medium text-[#0b0f19] lg:text-[13.5px]">{title}</p>
+        <p className="font-body text-[14px] leading-[22px] font-medium text-[#070b19]">{title}</p>
         {description && (
           <p
             className={cn(
-              'font-body mt-0.5 text-[13px] leading-[1.45] lg:text-[12px]',
-              descriptionIsError ? 'text-[#d92d20]' : 'text-[#5b6475]',
+              'font-body mt-0.5 text-[12px] leading-[20px]',
+              descriptionIsError ? 'text-[#d92d20]' : 'text-[#4c5b73]',
             )}
           >
             {description}
@@ -91,7 +92,7 @@ export function ActionRow({ title, description, trailing, className, onClick, di
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'flex w-full items-center justify-between gap-3 rounded-[12px] border border-[#e4e7ec] bg-white px-[15px] py-3 text-left transition lg:px-3.5',
+        'flex w-full items-center justify-between gap-3 rounded-[14px] border border-[#dce2eb] bg-white px-[15px] py-3.5 text-left transition',
         // yellow, never grey, like every other hover in the app
         'hover:border-[#0b0f19] hover:bg-[#fdffe3] disabled:cursor-wait disabled:opacity-60',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
@@ -99,9 +100,9 @@ export function ActionRow({ title, description, trailing, className, onClick, di
       )}
     >
       <span className="min-w-0">
-        <span className="font-body block text-[15px] font-medium text-[#0b0f19] lg:text-[13.5px]">{title}</span>
+        <span className="font-body block text-[14px] leading-[22px] font-medium text-[#070b19]">{title}</span>
         {description && (
-          <span className="font-body mt-0.5 block text-[13px] leading-[1.45] text-[#5b6475] lg:text-[12px]">
+          <span className="font-body mt-0.5 block text-[12px] leading-[20px] text-[#4c5b73]">
             {description}
           </span>
         )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { BlurText } from '@/components/effects/BlurText';
+import { useInAppShell } from '@/components/app/inAppShell';
 import { cn } from '@/lib/cn';
 
 interface AuthHeadingProps {
@@ -16,6 +17,8 @@ interface AuthHeadingProps {
 
 export function AuthHeading({ title, description, mobileTitle, mobileDescription, documentTitle, className }: AuthHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // app pages use the Sprint 2 size on desktop (24 semibold); sign-in and setup keep the bigger heading
+  const inApp = useInAppShell();
 
   // screen readers announce the tab title too
   useEffect(() => {
@@ -29,11 +32,14 @@ export function AuthHeading({ title, description, mobileTitle, mobileDescription
   }, []);
 
   return (
-    <div className={cn('mb-5 lg:mb-6', className)}>
+    <div className={cn(inApp ? 'mb-4 lg:mb-6' : 'mb-5 lg:mb-6', className)}>
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="font-head outline-none text-[24px] font-semibold leading-[1.25] tracking-[-0.01em] text-[#0b0f19] lg:text-[30px] lg:font-bold lg:leading-[1.2] lg:tracking-normal"
+        className={cn(
+          'font-head outline-none text-[24px] font-semibold leading-[1.25] tracking-[-0.01em] text-[#0b0f19]',
+          !inApp && 'lg:text-[30px] lg:font-bold lg:leading-[1.2] lg:tracking-normal',
+        )}
       >
         <Responsive
           mobile={mobileTitle === undefined ? undefined : <BlurText text={mobileTitle} />}
@@ -41,7 +47,7 @@ export function AuthHeading({ title, description, mobileTitle, mobileDescription
         />
       </h1>
       {(description || mobileDescription) && (
-        <p className="font-body mt-2 text-[15px] leading-[1.5] text-[#5b6475] lg:text-[14.5px]">
+        <p className={cn('font-body mt-2 leading-[1.5]', inApp ? 'text-[14px] text-[#4c5b73]' : 'text-[15px] text-[#5b6475] lg:text-[14.5px]')}>
           <Responsive mobile={mobileDescription} desktop={description} />
         </p>
       )}
