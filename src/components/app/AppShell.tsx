@@ -9,6 +9,7 @@ import { homeApi, type HomeSummary } from '@/services/homeApi';
 import { securityApi } from '@/services/securityApi';
 import { AppHeader } from './AppHeader';
 import { cn } from '@/lib/cn';
+import { InAppShellContext } from './inAppShell';
 import { GooeyNav, NavLabel, type GooeyNavItem } from './GooeyNav';
 import { BoxIcon, CalendarIcon, HomeIcon, MoreIcon, RecordIcon, SidebarIcon, WalletIcon } from './NavIcons';
 
@@ -158,7 +159,9 @@ export function AppShell() {
 
         <main className={`min-w-0 px-4 pt-4 lg:max-w-[960px] lg:px-0 lg:pt-0 lg:pb-6 ${hideTabBar ? 'pb-6' : 'pb-32'}`}>
           {load.status === 'ready' && (
-            <Outlet context={{ business: load.business, home: load.home, reload: fetchData } satisfies AppData} />
+            <InAppShellContext.Provider value>
+              <Outlet context={{ business: load.business, home: load.home, reload: fetchData } satisfies AppData} />
+            </InAppShellContext.Provider>
           )}
 
           {load.status === 'failed' && (
