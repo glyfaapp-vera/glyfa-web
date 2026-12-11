@@ -1,7 +1,7 @@
 // backend saves per section, so saveProfile sends each one in turn. the logo is saved
 // on upload, and initials aren't stored at all (they last until reload)
 
-import { pageOf } from '@/lib/paging';
+import { PAGE_SIZE, type Page } from '@/lib/paging';
 import { readStoredSession } from '@/session/sessionStore';
 import {
   WEEKDAYS,
@@ -10,6 +10,7 @@ import {
   type BusinessProfile,
   type BusinessProfileState,
   type OpeningHours,
+  type ProfileChange,
   type SavedProfile,
   type Weekday,
 } from '../businessTypes';
@@ -123,6 +124,44 @@ export function toProfile(business: ApiBusiness): BusinessProfile {
 
 const viewerName = () => readStoredSession()?.user.displayName ?? '';
 
+// GET /business/history rows. field and action as seen on staging: businessName,
+// business_name_set; trade, trade_selected; location, location_set; *_changed once it had a value
+interface ApiHistoryRow {
+  id: string;
+  actorId: string;
+  field: string;
+  action: string;
+  beforeValue: unknown;
+  afterValue: unknown;
+  createdAt: string;
+}
+
+interface ApiHistoryResponse {
+  history: ApiHistoryRow[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  businessName: 'Business name',
+  trade: 'Trade',
+  location: 'Location',
+  openingHours: 'Opening hours',
+  logo: 'Logo',
+};
+
+/** "openingHours" -> "Opening hours", for a field we don't know yet */
+function labelOf(field: string): string {
+  const words = field.replace(/([A-Z])/g, ' $1').toLowerCase();
+  return FIELD_LABELS[field] ?? words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// only the owner can edit the profile (docs/permissions.md), so every change is theirs.
+// the rows carry actorId but no name yet
+function toChange(row: ApiHistoryRow, ownerName: string): ProfileChange {
+  const first = row.beforeValue === null || row.beforeValue === undefined;
+  return { id: row.id, summary: `${labelOf(row.field)} ${first ? 'set' : 'changed'}`, actorName: ownerName, actorRole: 'owner', at: row.createdAt };
+}
+
 export const realBusinessApi: BusinessApi = {
   listTrades: fetchTrades,
 
@@ -187,7 +226,15 @@ export const realBusinessApi: BusinessApi = {
       return { fileId: url, url };
     }),
 
-  // TODO(backend): GET /business/history (page, limit) is in Swagger now; its rows have actorId but no
-  // actor name yet, so this still shows an empty history
-  getProfileHistory: async () => pageOf([], 1),
+  getProfileHistory: ({ page }) =>
+    call(async (): Promise<Page<ProfileChange>> => {
+      const { history, pagination } = await apiRequest<ApiHistoryResponse>(`/business/history?page=${page}&limit=${PAGE_SIZE}`);
+      const ownerName = viewerName();
+      return {
+        items: history.map((row) => toChange(row, ownerName)),
+        page: pagination.page,
+        totalPages: Math.max(1, pagination.totalPages),
+        total: pagination.total,
+      };
+    }),
 };
