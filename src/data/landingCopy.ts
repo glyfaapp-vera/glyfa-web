@@ -382,6 +382,9 @@ export const contactCopy = {
         { id: 'call', label: 'Phone call', card: 'Phone call' },
         { id: 'email', label: 'Email', card: 'Email' },
       ],
+      // email only for now. the others stay on show as they are, but can't be picked yet
+      soon: ['whatsapp', 'call'] as readonly string[],
+      soonTag: 'Coming soon',
     },
     when: {
       question: 'When suits you?',
@@ -410,11 +413,20 @@ export const contactCopy = {
     name: 'Name',
     stamp: 'Booked',
   },
+  // email requests go to the team as a draft in the person's own mail app
+  teamEmail: 'admin@glyfaapp.com',
+  draft: {
+    subject: (about: string) => `Chat request: ${about}`,
+    body: ({ name, about, when, replyTo }: { name: string; about: string; when: string; replyTo: string }) =>
+      `Hi glyfa team,\n\nI’d like to book a chat.\n\nName: ${name}\nAbout: ${about}\nWhen: ${when}\nReply to: ${replyTo}\n\nSent from the glyfa contact page`,
+  },
   done: {
     title: 'You’re booked in.',
     body: (channel: string, when: string, time: string | null) =>
       `We’ll ${channel === 'Phone call' ? 'call you' : channel === 'Email' ? 'email you' : 'message you on WhatsApp'} ${when.toLowerCase()}${time ? ` around ${time} Lagos time` : ''}.`,
     again: 'Book another chat',
+    /** shown under an email booking, for when no mail app opened */
+    noMailApp: 'Your email app should have opened with your message ready to send. If it didn’t, write to us at',
   },
   stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
   change: 'Change',

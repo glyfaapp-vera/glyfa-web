@@ -15,14 +15,16 @@ import { Button } from '@/components/ui/Button';
 import { FloatingInput } from '@/components/ui/FloatingInput';
 import { contactCopy as copy } from '@/data/landingCopy';
 import { cn } from '@/lib/cn';
+import { contactDraftLink } from '@/lib/contactDraft';
 import { landingZoomFor } from '@/lib/landingZoom';
 import skyLarge from '@/assets/contact/contact-sky.jpg';
 import skySmall from '@/assets/contact/contact-sky-small.jpg';
 import './contactPage.css';
 
 // contacting glyfa works like booking in glyfa. each answer fills
-// in a booking card, and confirming stamps it. where the request goes (WhatsApp, email,
-// backend) is waiting on approval, so confirming only shows the booked state for now
+// in a booking card, and confirming stamps it. email is the only way for now: WhatsApp and
+// phone call show "Coming soon" and can't be picked. confirming an email booking opens a
+// draft to the team in the person's own mail app
 
 type ChoiceStep = 'reason' | 'channel' | 'when';
 const CHOICE_STEPS: ChoiceStep[] = ['reason', 'channel', 'when'];
@@ -126,22 +128,42 @@ function Choices({
   hidden?: string[];
   onPick: (id: string) => void;
 }) {
+  const soon = step === 'channel' ? copy.steps.channel.soon : [];
   return (
     <div className="flex flex-wrap gap-3">
       {copy.steps[step].options
         .filter((option) => !hidden.includes(option.id))
-        .map((option, index) => (
-          <Button
-            key={option.id}
-            variant={selected === option.id ? 'primary' : 'outline'}
-            aria-pressed={selected === option.id}
-            onClick={() => onPick(option.id)}
-            style={{ animationDelay: `${120 + index * 70}ms` }}
-            className="contact-chip font-montserrat h-auto rounded-full px-5 py-3 text-[16px] font-medium sm:text-[17px] lg:h-auto lg:text-[17px]"
-          >
-            {option.label}
-          </Button>
-        ))}
+        .map((option, index) => {
+          const chip = (
+            <Button
+              key={option.id}
+              variant={selected === option.id ? 'primary' : 'outline'}
+              aria-pressed={selected === option.id}
+              // looks the same as the others, it just doesn't react
+              aria-disabled={soon.includes(option.id) || undefined}
+              onClick={soon.includes(option.id) ? undefined : () => onPick(option.id)}
+              style={{ animationDelay: `${120 + index * 70}ms` }}
+              className={cn(
+                'contact-chip font-montserrat h-auto rounded-full px-5 py-3 text-[16px] font-medium sm:text-[17px] lg:h-auto lg:text-[17px]',
+                soon.includes(option.id) && 'pointer-events-none',
+              )}
+            >
+              {option.label}
+            </Button>
+          );
+          if (!soon.includes(option.id)) return chip;
+          return (
+            <span key={option.id} className="relative inline-flex cursor-not-allowed">
+              {chip}
+              <span
+                style={{ animationDelay: `${300 + index * 70}ms` }}
+                className="contact-soon pointer-events-none absolute -top-2.5 right-3 rounded-full bg-[#007782] px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-white shadow-[0_2px_8px_rgba(7,11,25,0.15)]"
+              >
+                {copy.steps.channel.soonTag}
+              </span>
+            </span>
+          );
+        })}
     </div>
   );
 }
@@ -203,7 +225,18 @@ export function ContactPage() {
 
   const book = (event: FormEvent) => {
     event.preventDefault();
-    if (canBook) setBooked(true);
+    if (!canBook) return;
+    const reason = pick('reason', answers.reason);
+    const day = pick('when', answers.when);
+    if (byEmail && reason && day) {
+      // the mail app opens over the page; the page stays put and shows the booking
+      window.location.href = contactDraftLink(
+        copy.teamEmail,
+        { name: name.trim(), about: reason.card, when: day.card, replyTo: reach.trim() },
+        copy.draft,
+      );
+    }
+    setBooked(true);
   };
 
   const restart = () => {
@@ -258,6 +291,18 @@ export function ContactPage() {
                 <p className="mt-3 text-[18px] leading-[28px] text-[#4c5b73]">
                   {channel && when && copy.done.body(channel.card, when.card, time === null ? null : clock(time))}
                 </p>
+                {byEmail && (
+                  <p className="mt-3 text-[15px] leading-6 text-[#4c5b73]">
+                    {copy.done.noMailApp}{' '}
+                    <a
+                      href={`mailto:${copy.teamEmail}`}
+                      className="font-medium text-[#007782] underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+                    >
+                      {copy.teamEmail}
+                    </a>
+                    .
+                  </p>
+                )}
                 <Button variant="outline" className="mt-8 h-14 px-8" onClick={restart}>
                   {copy.done.again}
                 </Button>
