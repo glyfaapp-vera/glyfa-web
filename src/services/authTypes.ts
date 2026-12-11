@@ -20,6 +20,8 @@ export type AuthErrorCode =
   | 'forbidden'
   /** 409 on linking Google: that Google account is already on another glyfa account */
   | 'google-taken'
+  /** 429: asked again too soon, or too many tries. retryAt says when, if the backend did */
+  | 'too-many'
   | 'timeout'
   /** no response: offline, DNS, CORS */
   | 'network'
@@ -29,11 +31,14 @@ export type AuthErrorCode =
 /** screens only handle this, HTTP errors are mapped to `code` */
 export class AuthApiError extends Error {
   readonly code: AuthErrorCode;
+  /** epoch ms when it can be tried again; only set for 'too-many' */
+  readonly retryAt: number | undefined;
 
-  constructor(code: AuthErrorCode, message: string) {
+  constructor(code: AuthErrorCode, message: string, retryAt?: number) {
     super(message);
     this.name = 'AuthApiError';
     this.code = code;
+    this.retryAt = retryAt;
   }
 }
 

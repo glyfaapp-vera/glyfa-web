@@ -52,6 +52,20 @@ describe('real auth: sending codes', () => {
     expect(await errorCode(realAuthApi.sendSignInOtp('+2348000000000'))).toBe('send-failed');
   });
 
+  it('asking again too soon → too-many, with when it can be tried again', async () => {
+    fetchMock.mockResolvedValueOnce(
+      fail(429, 'TOO_MANY_REQUESTS', 'Wait before requesting another sign-in code', { resendAvailableAt: '2026-12-11T16:06:07.501Z' }),
+    );
+    const error = await realAuthApi.sendSignInOtp('+2348012345678').catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ code: 'too-many', retryAt: Date.parse('2026-12-11T16:06:07.501Z') });
+
+    fetchMock
+      .mockResolvedValueOnce(ok({ exists: false, phoneNumber: '+2348033334444' }))
+      .mockResolvedValueOnce(fail(429, 'TOO_MANY_REQUESTS', 'Too many codes this hour'));
+    const noTime = await realAuthApi.sendSignUpOtp('+2348033334444').catch((caught: unknown) => caught);
+    expect(noTime).toMatchObject({ code: 'too-many', retryAt: undefined });
+  });
+
   it('sign up checks the number first and stops if it already has an account', async () => {
     fetchMock.mockResolvedValueOnce(ok({ exists: true, phoneNumber: '+2348012345678' }));
     expect(await errorCode(realAuthApi.sendSignUpOtp('+2348012345678'))).toBe('already-registered');
