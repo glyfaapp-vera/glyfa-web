@@ -4,9 +4,11 @@
 
 import { createPasskey, getPasskey, type CreationOptionsJson, type RequestOptionsJson } from '@/lib/passkey';
 import { apiRequest } from '../http';
+import type { GoogleChallenge } from '../authTypes';
 import {
   PasskeyNoMatchError,
   type EndedSession,
+  type GoogleLink,
   type Passkey,
   type SecurityApi,
   type SecurityCheck,
@@ -38,7 +40,7 @@ export const realSecurityApi: SecurityApi = {
         await apiRequest<void>('/auth/passkeys/register', { method: 'POST', body: credential });
         return apiRequest<SecurityState>('/auth/security');
       }
-      // TODO(backend): Google/Apple need their own sign-in flow, not done for web yet
+      // Google links through linkGoogle below. TODO(backend): Apple has no endpoints yet
       return apiRequest<SecurityState>(`/auth/security/shortcuts/${kind}`, { method: 'PUT', body: { enabled } });
     }),
 
@@ -106,4 +108,29 @@ export const realSecurityApi: SecurityApi = {
     call(async () => {
       await apiRequest<unknown>('/auth/security/passkeys', { method: 'DELETE', body: { passkeyId, securityChallengeId: grant } });
     }),
+
+  getGoogleLink: () => call(async () => toGoogleLink((await apiRequest<SignInMethods>('/auth/security/methods')).google)),
+
+  startGoogleLink: (grant) =>
+    call(() => apiRequest<GoogleChallenge>('/auth/security/google/challenge', { method: 'POST', body: { securityChallengeId: grant } })),
+
+  // the Google account's email and ID must not be on another glyfa account
+  linkGoogle: (grant, challengeId, idToken) =>
+    call(
+      async () =>
+        toGoogleLink(
+          await apiRequest<SignInMethods['google']>('/auth/security/google/link', {
+            method: 'POST',
+            body: { challengeId, idToken, securityChallengeId: grant },
+          }),
+        ),
+      { 409: 'google-taken' },
+    ),
+
+  unlinkGoogle: (grant) =>
+    call(async () => {
+      await apiRequest<unknown>('/auth/security/google/unlink', { method: 'POST', body: { securityChallengeId: grant } });
+    }),
 };
+
+const toGoogleLink = (google: SignInMethods['google']): GoogleLink => ({ linked: google.enabled, email: google.email ?? null });

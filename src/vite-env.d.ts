@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   /** "false" = real backend, anything else = mock */
   readonly VITE_USE_MOCK_API?: string;
+  /** Google web client ID for Google sign-in. public, never a client secret */
+  readonly VITE_GOOGLE_CLIENT_ID?: string;
 }
 
 interface ImportMeta {
