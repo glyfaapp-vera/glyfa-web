@@ -40,13 +40,14 @@ const availability: Record<string, Availability> = {
   m2: {
     memberId: 'm2',
     weekly: week('10:00', '19:00', ['tue', 'wed', 'thu', 'fri', 'sat']),
-    breaks: [{ id: 'k2', label: 'Lunch', start: '14:00', end: '14:30', days: ['tue', 'wed', 'thu', 'fri', 'sat'] }],
+    // everyone shares the 13:00 lunch, so the Everyone view shows it like the design
+    breaks: [{ id: 'k2', label: 'Lunch', start: '13:00', end: '13:30', days: ['tue', 'wed', 'thu', 'fri', 'sat'] }],
     daysOff: [{ id: 'd1', from: keyIn(12), to: keyIn(12), reason: 'leave' }],
   },
   m3: {
     memberId: 'm3',
     weekly: week('09:00', '17:00', ['mon', 'tue', 'wed', 'thu', 'fri', 'sat']),
-    breaks: [{ id: 'k3', label: 'Lunch', start: '12:00', end: '12:30', days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'] }],
+    breaks: [{ id: 'k3', label: 'Lunch', start: '13:00', end: '13:30', days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'] }],
     daysOff: [],
   },
 };
