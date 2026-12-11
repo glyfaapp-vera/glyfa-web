@@ -92,7 +92,8 @@ export const securityCopy = {
   },
   toasts: {
     passkeyFailed: { title: 'Face ID or fingerprint was not turned on' },
-    sessionEnded: (device: string) => ({ title: `${device} signed out` }),
+    shortcutChanged: (title: string, enabled: boolean) => ({ title: `${title} turned ${enabled ? 'on' : 'off'}` }),
+    shortcutFailed: { title: 'The setting was not changed' },
   },
   devOnly: 'Dev only',
   devPretendPasskey: 'Pretend this device has Face ID',

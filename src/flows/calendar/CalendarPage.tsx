@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
-import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
+import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { calendarCopy } from '@/data/calendarCopy';
 import { blockTimeCopy } from '@/data/slotCopy';
 import { addDays, bookingSpan, breaksOn, dateKey, dayOffOn, fromMinutes, weekFrom, workingWindow } from '@/lib/availability';
@@ -37,7 +37,7 @@ export function CalendarPage() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [bookings, setBookings] = useState<CalendarBooking[] | null>(null);
   const [blocks, setBlocks] = useState<TimeBlock[]>([]);
-  const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
+  const { showSkeleton, showContent } = useSkeletonTiming(load.status === 'loading');
 
   const fetchPeople = useCallback(async () => {
     setLoad({ status: 'loading' });
@@ -131,10 +131,10 @@ export function CalendarPage() {
         </div>
       </div>
 
-      {load.status === 'loading' ? (
+      {load.status === 'loading' || !showContent ? (
         showSkeleton && <ListRowsSkeleton rows={4} />
       ) : (
-        <>
+        <SkeletonReveal>
           <div className="mb-4 flex items-center justify-between gap-6 lg:mb-6">
           {!staff && people.length > 1 && (
             <div className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
@@ -203,7 +203,7 @@ export function CalendarPage() {
               </aside>
             )}
           </div>
-        </>
+        </SkeletonReveal>
       )}
     </div>
   );
@@ -275,9 +275,15 @@ interface DayTimelineProps {
   onOpen: (bookingId: string) => void;
 }
 
+// changing day is usually instant; the skeleton only shows when the day is slow to load
+function DaySkeleton() {
+  const { showSkeleton } = useSkeletonTiming(true);
+  return showSkeleton ? <div className="mt-4"><ListRowsSkeleton rows={3} /></div> : null;
+}
+
 // one row per hour: a line when it's free, otherwise its bookings, breaks and blocks
 function DayTimeline({ dateKey: key, bookings, blocks, people, availability, showStaff, onOpen }: DayTimelineProps) {
-  if (bookings === null) return <div className="mt-4"><ListRowsSkeleton rows={3} /></div>;
+  if (bookings === null) return <DaySkeleton />;
 
   const windows = people.map((person) => availability[person.id] && workingWindow(availability[person.id]!, key)).filter(Boolean) as { start: number; end: number }[];
   const spans = bookings.map(bookingSpan);

@@ -38,7 +38,7 @@ export function ProgressiveImage({ src, alt, className, imageClassName, priority
           alt=""
           aria-hidden="true"
           className={cn(
-            'absolute inset-0 h-full w-full scale-110 object-cover blur-2xl transition-opacity duration-[1600ms] ease-out',
+            'absolute inset-0 h-full w-full scale-110 object-cover blur-2xl transition-opacity duration-[1600ms] ease-out motion-reduce:transition-none',
             imageClassName,
             loaded && 'opacity-0',
           )}

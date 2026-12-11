@@ -64,7 +64,7 @@ export function MorePage() {
         onClick={async () => {
           setSigningOut(true);
           await signOut();
-          toast({ tone: 'info', ...toastCopy.signedOut });
+          toast({ tone: 'success', ...toastCopy.signedOut });
           navigate('/signin', { replace: true });
         }}
       >

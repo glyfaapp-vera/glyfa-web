@@ -68,7 +68,8 @@ export function PillButton({
       type={type}
       className={cn(
         'font-head inline-flex shrink-0 items-center rounded-full bg-[#f2f4f7] px-2.5 py-1 text-[12.5px] font-semibold text-[#344054] transition',
-        'hover:bg-[#e4e7ec] disabled:cursor-wait disabled:opacity-60 lg:px-2 lg:py-0.5 lg:text-[11px]',
+        // yellow, never grey. the outline is a shadow so the pill doesn't change size
+        'hover:bg-[#fdffe3] hover:text-[#0b0f19] hover:shadow-[inset_0_0_0_1px_#0b0f19] disabled:cursor-wait disabled:opacity-60 lg:px-2 lg:py-0.5 lg:text-[11px]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-1',
         className,
       )}

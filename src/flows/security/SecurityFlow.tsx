@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/Switch';
 import { TextLink } from '@/components/ui/TextLink';
 import { useToast } from '@/components/ui/Toast';
 import { SECURITY_HERO_IMAGE_URL } from '@/data/assets';
-import { securityCopy, securityHeroCopy } from '@/data/securityCopy';
+import { securityCopy, securityHeroCopy, shortcutCopy } from '@/data/securityCopy';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { formatDayTime, formatRelative } from '@/lib/time';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -65,8 +65,12 @@ export function SecurityFlow() {
       const next = await securityApi.setShortcut(kind, enabled);
       setState(next);
       if (kind === 'passkey') setPasskeyOnHere(next.shortcuts.passkey);
+      toast(securityCopy.toasts.shortcutChanged(shortcutCopy[kind].title, enabled));
     } catch {
-      if (kind === 'passkey' && enabled) toast({ tone: 'error', ...securityCopy.toasts.passkeyFailed });
+      toast({
+        tone: 'error',
+        ...(kind === 'passkey' && enabled ? securityCopy.toasts.passkeyFailed : securityCopy.toasts.shortcutFailed),
+      });
     } finally {
       setBusy(null);
     }
@@ -152,8 +156,8 @@ export function SecurityFlow() {
       <PersonalStep
         onCancel={() => goTo('settings')}
         onEnded={(result) => {
+          // the ended screen is the confirmation, no toast on top of it
           setEnded(result);
-          toast({ tone: 'info', ...securityCopy.toasts.sessionEnded(result.deviceName) });
           goTo('ended', { replace: true });
         }}
       />
