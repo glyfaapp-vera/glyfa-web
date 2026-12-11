@@ -17,6 +17,8 @@ export const commonCopy = {
   network: 'Something went wrong. Check your connection and try again.',
   timeout: 'This is taking too long. Check your connection and try again.',
   server: 'Something went wrong on our side. Please try again in a moment.',
+  /** 429. `at` is a time like "4:06 pm" */
+  tooMany: (at?: string) => (at ? `Please wait a moment. You can try again at ${at}.` : 'Please wait a moment, then try again.'),
 } as const;
 
 // shared by sign up, sign in and recovery

@@ -66,6 +66,11 @@ interface ApiSession {
 }
 
 /** maps any failure to AuthApiError. used by the other real clients too */
+function retryAtOf(details: unknown): number | undefined {
+  const { resendAvailableAt, lockedUntil } = (details ?? {}) as { resendAvailableAt?: string; lockedUntil?: string };
+  return Date.parse(resendAvailableAt ?? lockedUntil ?? '') || undefined;
+}
+
 export async function call<T>(
   request: () => Promise<T>,
   /** per-endpoint overrides, like 503 -> 'send-failed' */
@@ -79,6 +84,8 @@ export async function call<T>(
       throw new AuthApiError(error.timedOut ? 'timeout' : 'network', error.message);
     }
     if (error instanceof HttpError) {
+      // resend cooldown, hourly limit or a lock. the backend says until when
+      if (error.status === 429 && !byStatus[429]) throw new AuthApiError('too-many', error.message, retryAtOf(error.details));
       const mapped =
         // backend sends error names, not codes, so go by status
         byStatus[error.status] ??
