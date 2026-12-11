@@ -59,7 +59,7 @@ export const mockHomeApi: HomeApi = {
       },
       today: [
         { id: 'b1', startsAt: at(0, 10), service: 'Braids', customerFirstName: 'Ada', status: 'confirmed' },
-        { id: 'b2', startsAt: at(0, 13), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' },
+        { id: 'b2', startsAt: at(0, 13, 30), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' },
       ],
       month: { jobsDone: 18, repeatCustomers: 9, trend: 'up' },
     };

@@ -1,5 +1,5 @@
 // starts empty, fillWithSamples adds four. kept in localStorage so Home sees them after reload.
-// Braids over 180 min overlaps the 1pm booking
+// Braids over 210 min overlaps the 1:30pm booking
 
 import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
@@ -80,7 +80,8 @@ function overlapsFor(service: Service, minutes: number): BookingOverlap[] {
 // who does what (M-11), by staff member. Chioma starts on Braids and Wash and style,
 // Blessing on Wig install and Relaxer and trim. the owner always does everything
 const ASSIGN_KEY = 'glyfa.mock.staffServices';
-const DEFAULT_ASSIGNMENTS: Record<string, string[]> = { m2: ['s1', 's4'], m3: ['s2', 's3'] };
+// Blessing does Braids too, so a taken slot can offer someone else (M-15.3a)
+const DEFAULT_ASSIGNMENTS: Record<string, string[]> = { m2: ['s1', 's4'], m3: ['s1', 's2', 's3'] };
 
 function readAssignments(): Record<string, string[]> {
   try {

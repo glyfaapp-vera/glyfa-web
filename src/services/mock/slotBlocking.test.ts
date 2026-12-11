@@ -50,10 +50,10 @@ describe('times that fit (M-15.1)', () => {
   });
 
   it('only offers people ticked for the service (M-11)', async () => {
-    // Chioma does Braids, Blessing doesn't. the owner does everything
-    await expect(settle(book.getBookingPage(SLUG, 's1', 'm2'))).resolves.toMatchObject({ staff: { name: 'Chioma' } });
-    await expect(settle(book.getBookingPage(SLUG, 's1', 'm1'))).resolves.toMatchObject({ staff: { name: 'Ngozi' } });
-    await expect(settle(book.getBookingPage(SLUG, 's1', 'm3'))).rejects.toMatchObject({ code: 'not-found' });
+    // Chioma does s4, Blessing doesn't. the owner does everything
+    await expect(settle(book.getBookingPage(SLUG, 's4', 'm2'))).resolves.toMatchObject({ staff: { name: 'Chioma' } });
+    await expect(settle(book.getBookingPage(SLUG, 's4', 'm1'))).resolves.toMatchObject({ staff: { name: 'Ngozi' } });
+    await expect(settle(book.getBookingPage(SLUG, 's4', 'm3'))).rejects.toMatchObject({ code: 'not-found' });
   });
 
   it('turns an unknown link into not-found', async () => {

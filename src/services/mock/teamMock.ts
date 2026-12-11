@@ -19,10 +19,10 @@ const daysAgo = (days: number, hour = 9, minute = 0) => {
   return date.toISOString();
 };
 
-const at = (daysFromToday: number, hour: number) => {
+const at = (daysFromToday: number, hour: number, minute = 0) => {
   const date = new Date();
   date.setDate(date.getDate() + daysFromToday);
-  date.setHours(hour, 0, 0, 0);
+  date.setHours(hour, minute, 0, 0);
   return date.toISOString();
 };
 
@@ -71,7 +71,7 @@ export const MOCK_STAFF_BOOKINGS: Record<string, HomeBooking[]> = {
     { id: 'b13', startsAt: at(12, 14), service: 'Relaxer and trim', customerFirstName: 'Yetunde', status: 'pending' },
     { id: 'b14', startsAt: at(13, 11), service: 'Wash and style', customerFirstName: 'Amaka', status: 'confirmed' },
   ],
-  m3: [{ id: 'b2', startsAt: at(0, 13), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' }],
+  m3: [{ id: 'b2', startsAt: at(0, 13, 30), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' }],
 };
 
 /** the invite /join/demo opens */

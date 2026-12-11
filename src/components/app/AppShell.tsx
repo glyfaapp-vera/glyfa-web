@@ -111,7 +111,8 @@ export function AppShell() {
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (
-    <div className="min-h-screen bg-white">
+    // the design's light grey page behind white cards on desktop
+    <div className="min-h-screen bg-white lg:bg-[#f7f9fc]">
       <AppHeader businessName={business?.profile.name ?? null} logoUrl={logoUrl} />
 
       <div
