@@ -9,6 +9,11 @@
   animation: contact-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* the "Coming soon" tag drops onto its chip just after the chip rises in */
+.contact-soon {
+  animation: contact-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 .contact-pop {
   animation: contact-pop 420ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
@@ -89,6 +94,7 @@
 @media (prefers-reduced-motion: reduce) {
   .contact-step,
   .contact-chip,
+  .contact-soon,
   .contact-pop,
   .contact-row,
   .contact-stamp {
