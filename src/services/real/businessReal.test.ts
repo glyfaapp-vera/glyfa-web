@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HOURS } from '@/flows/profile/profileRules';
+import { writeStoredSession } from '@/session/sessionStore';
 import { fromApiTime, realBusinessApi, toApiHours, toApiTime } from './businessReal';
 import { resetTradesCache } from './trades';
 
@@ -103,5 +104,42 @@ describe('real business profile', () => {
       ['PATCH', '/business/location', { city: 'Ikeja', landmark: 'By the library' }],
       ['PUT', '/business/opening-hours', toApiHours(DEFAULT_HOURS)],
     ]);
+  });
+});
+
+describe('real business profile history', () => {
+  it('reads changes newest first, as the owner’s, with set or changed', async () => {
+    writeStoredSession({ token: 'access', refreshToken: 'refresh', user: { displayName: 'Amina' } });
+    // rows as staging returned them for a new account, plus a later change
+    fetchMock.mockResolvedValue(
+      ok({
+        history: [
+          { id: 'h4', actorId: 'u1', field: 'openingHours', action: 'opening_hours_changed', beforeValue: {}, afterValue: {}, createdAt: '2026-12-08T10:00:00.000Z' },
+          { id: 'h3', actorId: 'u1', field: 'location', action: 'location_set', beforeValue: null, afterValue: { state: 'Lagos' }, createdAt: '2026-12-05T15:26:00.000Z' },
+          { id: 'h2', actorId: 'u1', field: 'trade', action: 'trade_selected', beforeValue: null, afterValue: 't1', createdAt: '2026-12-05T15:26:00.000Z' },
+          { id: 'h1', actorId: 'u1', field: 'businessName', action: 'business_name_set', beforeValue: null, afterValue: 'Acetekh', createdAt: '2026-12-05T15:26:00.000Z' },
+          { id: 'h0', actorId: 'u1', field: 'bookingSlug', action: 'booking_slug_changed', beforeValue: 'a', afterValue: 'b', createdAt: '2026-12-04T15:26:00.000Z' },
+        ],
+        pagination: { page: 2, limit: 10, total: 15, totalPages: 2 },
+      }),
+    );
+
+    const page = await realBusinessApi.getProfileHistory({ page: 2 });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/business/history?page=2&limit=10');
+    expect(page).toMatchObject({ page: 2, totalPages: 2, total: 15 });
+    expect(page.items.map((item) => item.summary)).toEqual([
+      'Opening hours changed',
+      'Location set',
+      'Trade set',
+      'Business name set',
+      'Booking slug changed',
+    ]);
+    expect(page.items[0]).toEqual({ id: 'h4', summary: 'Opening hours changed', actorName: 'Amina', actorRole: 'owner', at: '2026-12-08T10:00:00.000Z' });
+  });
+
+  it('an empty history still has one page', async () => {
+    fetchMock.mockResolvedValue(ok({ history: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } }));
+    expect(await realBusinessApi.getProfileHistory({ page: 1 })).toEqual({ items: [], page: 1, totalPages: 1, total: 0 });
   });
 });
