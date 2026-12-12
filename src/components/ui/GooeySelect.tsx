@@ -17,6 +17,8 @@ export interface GooeySelectProps {
   autoFocus?: boolean;
   /** below lg, open the menu upwards, for fields near the bottom of a sheet */
   openUpOnPhones?: boolean;
+  /** false = pick from the list only. the field is a button, so phones don't raise the keyboard */
+  searchable?: boolean;
   className?: string;
 }
 
@@ -52,10 +54,12 @@ export function GooeySelect({
   viscosity = 9,
   autoFocus,
   openUpOnPhones = false,
+  searchable = true,
   className,
 }: GooeySelectProps) {
   const id = useId();
   const inputId = `${id}-input`;
+  const labelId = `${id}-label`;
   const listId = `${id}-list`;
   const helperId = `${id}-helper`;
   const filterId = `${id.replace(/:/g, '')}-goo`;
@@ -66,7 +70,9 @@ export function GooeySelect({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [menuHeight, setMenuHeight] = useState(0);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const typeahead = useRef({ text: '', at: 0 });
   const textLayerRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<(HTMLLIElement | null)[]>([]);
   const closeTimer = useRef<number | undefined>(undefined);
@@ -97,6 +103,27 @@ export function GooeySelect({
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
+  // a tapped button doesn't always take focus (Safari), so blur can't be trusted to close the list
+  useEffect(() => {
+    if (searchable || !isOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) close();
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  });
+
+  /** list-only mode: typing letters jumps to the first option that starts with them */
+  function jumpTo(key: string) {
+    const now = Date.now();
+    const text = (now - typeahead.current.at > 700 ? '' : typeahead.current.text) + key.toLowerCase();
+    typeahead.current = { text, at: now };
+    const index = filtered.findIndex((option) => option.toLowerCase().startsWith(text));
+    if (index < 0) return;
+    if (!isOpen) open();
+    setActiveIndex(index);
+  }
+
   // droplets need the real menu height
   useLayoutEffect(() => {
     const layer = textLayerRef.current;
@@ -110,7 +137,12 @@ export function GooeySelect({
     if (isOpen && activeIndex >= 0) optionRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
   }, [activeIndex, isOpen]);
 
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (!searchable && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      jumpTo(event.key);
+      return;
+    }
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -122,9 +154,15 @@ export function GooeySelect({
         if (!isOpen) open();
         else setActiveIndex((index) => (filtered.length ? (index - 1 + filtered.length) % filtered.length : -1));
         break;
+      case ' ':
       case 'Enter': {
+        if (event.key === ' ' && searchable) break;
         const option = filtered[activeIndex];
-        if (isOpen && option) {
+        if (!searchable && !isOpen) {
+          // the button's own click would toggle it straight back
+          event.preventDefault();
+          open();
+        } else if (isOpen && option) {
           // don't submit the form
           event.preventDefault();
           pick(option);
@@ -149,8 +187,9 @@ export function GooeySelect({
   const activeOptionId = isOpen && activeIndex >= 0 && filtered[activeIndex] ? `${id}-opt-${activeIndex}` : undefined;
 
   return (
-    <div className={cn('relative w-full', className)}>
+    <div ref={rootRef} className={cn('relative w-full', className)}>
       <label
+        id={labelId}
         htmlFor={inputId}
         className="font-head mb-2 block text-[15px] font-semibold text-[#0b0f19] lg:mb-1.5 lg:text-[13px]"
       >
@@ -158,55 +197,92 @@ export function GooeySelect({
       </label>
 
       <div className="relative">
-        <input
-          ref={inputRef}
-          id={inputId}
-          role="combobox"
-          aria-expanded={isOpen}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={activeOptionId}
-          aria-invalid={hasError || undefined}
-          aria-describedby={describedBy}
-          autoComplete="off"
-          autoFocus={autoFocus}
-          placeholder={placeholder}
-          value={value}
-          onChange={(event) => {
-            onChange(event.target.value);
-            setQuery(event.target.value);
-            setActiveIndex(0);
-            if (!isOpen) open();
-          }}
-          onFocus={open}
-          onClick={open}
-          onBlur={close}
-          onKeyDown={handleKeyDown}
-          className={cn(
-            'font-body h-[52px] w-full rounded-[10px] border bg-white pr-11 pl-3.5 text-[17px] text-[#101828] outline-none transition duration-150 lg:text-[15px]',
-            'placeholder:text-[#98a2b3] focus:border-2 focus:border-[#0e7c86] focus:pl-[13px]',
-            hasError ? 'border-2 border-[#d92d20] pl-[13px] focus:border-[#d92d20] animate-shake' : 'border-[#1d2939]/60',
-          )}
-        />
-        {/* mouse only, keyboard uses the arrows */}
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-hidden="true"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            if (isOpen) close();
-            else {
-              inputRef.current?.focus();
-              open();
-            }
-          }}
-          className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#344054] transition hover:bg-[#fdffe3] hover:text-[#0b0f19]"
-        >
-          <svg viewBox="0 0 12 12" className={cn('h-3.5 w-3.5 transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]', isOpen && 'rotate-180')}>
-            <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        {searchable ? (
+          <>
+            <input
+              ref={inputRef}
+              id={inputId}
+              role="combobox"
+              aria-expanded={isOpen}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={activeOptionId}
+              aria-invalid={hasError || undefined}
+              aria-describedby={describedBy}
+              autoComplete="off"
+              autoFocus={autoFocus}
+              placeholder={placeholder}
+              value={value}
+              onChange={(event) => {
+                onChange(event.target.value);
+                setQuery(event.target.value);
+                setActiveIndex(0);
+                if (!isOpen) open();
+              }}
+              onFocus={open}
+              onClick={open}
+              onBlur={close}
+              onKeyDown={handleKeyDown}
+              className={cn(
+                'font-body h-[52px] w-full rounded-[10px] border bg-white pr-11 pl-3.5 text-[17px] text-[#101828] outline-none transition duration-150 lg:text-[15px]',
+                'placeholder:text-[#98a2b3] focus:border-2 focus:border-[#0e7c86] focus:pl-[13px]',
+                hasError ? 'border-2 border-[#d92d20] pl-[13px] focus:border-[#d92d20] animate-shake' : 'border-[#1d2939]/60',
+              )}
+            />
+            {/* mouse only, keyboard uses the arrows */}
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (isOpen) close();
+                else {
+                  inputRef.current?.focus();
+                  open();
+                }
+              }}
+              className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#344054] transition hover:bg-[#fdffe3] hover:text-[#0b0f19]"
+            >
+              <svg viewBox="0 0 12 12" className={cn('h-3.5 w-3.5 transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]', isOpen && 'rotate-180')}>
+                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            id={inputId}
+            role="combobox"
+            aria-haspopup="listbox"
+            aria-expanded={isOpen}
+            aria-controls={listId}
+            aria-labelledby={labelId}
+            aria-activedescendant={activeOptionId}
+            aria-invalid={hasError || undefined}
+            aria-describedby={describedBy}
+            autoFocus={autoFocus}
+            onClick={() => (isOpen ? close() : open())}
+            onBlur={close}
+            onKeyDown={handleKeyDown}
+            className={cn(
+              'font-body flex h-[52px] w-full items-center rounded-[10px] border bg-white pr-11 pl-3.5 text-left text-[17px] text-[#101828] outline-none transition duration-150 lg:text-[15px]',
+              'focus:border-2 focus:border-[#0e7c86] focus:pl-[13px]',
+              hasError
+                ? 'border-2 border-[#d92d20] pl-[13px] focus:border-[#d92d20] animate-shake'
+                : isOpen
+                  ? 'border-2 border-[#0e7c86] pl-[13px]'
+                  : 'border-[#1d2939]/60',
+            )}
+          >
+            <span className={cn('truncate', !value && 'text-[#98a2b3]')}>{value || placeholder}</span>
+            <span aria-hidden="true" className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[#344054]">
+              <svg viewBox="0 0 12 12" className={cn('h-3.5 w-3.5 transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]', isOpen && 'rotate-180')}>
+                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          </button>
+        )}
 
         {isVisible && (
           <div
@@ -243,7 +319,7 @@ export function GooeySelect({
                         }}
                         role="option"
                         aria-selected={selected}
-                        // keep focus in the input, otherwise blur closes the menu before the click
+                        // keep focus on the field, otherwise blur closes the menu before the click
                         onMouseDown={(event) => event.preventDefault()}
                         // mousemove not mouseenter, a menu opening under a still cursor shouldn't steal the highlight
                         onMouseMove={() => {
