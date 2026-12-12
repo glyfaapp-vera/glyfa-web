@@ -105,6 +105,7 @@ export function BusinessStep({ initialValues, onSubmit }: BusinessStepProps) {
         <GooeySelect
           label={copy.trade.label}
           options={tradeOptions}
+          searchable={false}
           value={values.trade}
           onChange={(value) => update('trade', value)}
           hasError={Boolean(errors.trade)}
