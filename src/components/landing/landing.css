@@ -5,7 +5,9 @@
 .island {
   --island-ease: cubic-bezier(0.32, 1.25, 0.5, 1);
   --island-bar-h: 87px;
-  --island-menu-h: 208px;
+  /* the open menu: 48px a row plus 8px padding top and bottom. --island-menu-rows is set from
+     the header, so adding a link can't push Sign in out of the panel */
+  --island-menu-h: calc(var(--island-menu-rows, 4) * 48px + 16px);
   width: 100%;
   margin-top: 0;
   transition:
@@ -75,7 +77,9 @@
 }
 
 .island-links {
-  max-width: 460px;
+  /* room for all four links (How it works, Who it's for, For lenders, Pricing); the cap is
+     what the fold animates down from */
+  max-width: 540px;
   margin: 0 auto;
 }
 
@@ -303,7 +307,8 @@
   opacity: 1;
   translate: 0 0;
   scale: 1;
-  transition-delay: 120ms;
+  /* --reveal-delay staggers a row of cards (pricing) */
+  transition-delay: calc(120ms + var(--reveal-delay, 0ms));
 }
 
 /* no pinning with reduced motion, and the tags just sit there */
@@ -478,4 +483,68 @@ html[data-preloading] .hero-ring-stroke {
   .expand-panel {
     clip-path: none;
   }
+}
+
+/* ---- pricing: the design's glass cards. the soft drop shadow everywhere; the frosted blur
+ * only where there's something behind to blur (desktop owner cards over the photo). over the
+ * plain dark it looks the same without it, and a blur is costly to scroll, in Safari above all.
+ * the lit edge is the ShineBorder travelling round each card ---- */
+.price-card {
+  box-shadow: 0 4px 72px rgb(0 0 0 / 0.25);
+}
+
+/* only the standard property: the build adds -webkit- for Safari. writing both lets the
+   minifier merge them into the -webkit- one alone, which Chrome ignores */
+.price-card-frost {
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+
+/* ---- rise over: pricing slides up over lenders like a card laid on top. --rise goes 0 -> 1
+ * with the scroll (RiseOver.tsx); without data-rising the two just sit in a row ---- */
+.rise-over[data-rising] .rise-under {
+  position: sticky;
+  z-index: 0;
+}
+
+/* lenders dims a little as it's covered. opacity on its own layer, so the graphics card
+   fades it without repainting the section */
+.rise-over[data-rising] .rise-under::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #000;
+  opacity: calc(var(--rise, 0) * 0.45);
+  will-change: opacity;
+}
+
+.rise-over[data-rising] .rise-top {
+  position: relative;
+  z-index: 1;
+  /* rounded top corners while it's rising, square once it has settled */
+  border-radius: calc((1 - var(--rise, 0)) * 48px) calc((1 - var(--rise, 0)) * 48px) 0 0;
+  overflow: hidden;
+  /* the clip needs its own layer so the rounded corners stay smooth while scrolling */
+  transform: translateZ(0);
+}
+
+/* the shadow on its top edge: a soft band just above it that fades out (opacity only) as it
+   settles, instead of a box-shadow recalculated every frame */
+.rise-over[data-rising] .rise-shadow {
+  position: relative;
+  z-index: 1;
+  height: 0;
+}
+
+.rise-over[data-rising] .rise-shadow::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0));
+  opacity: calc(1 - var(--rise, 0));
+  will-change: opacity;
 }

@@ -21,6 +21,8 @@ export const BACKEND_LIVE = {
   availability: false,
   /** the landing page's business and user counts (GET /stats) */
   stats: true,
+  /** the landing page's plans (GET /plans, proposed; not in the API yet) */
+  pricing: false,
 } as const;
 
 export type BackendPart = keyof typeof BACKEND_LIVE;

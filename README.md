@@ -202,6 +202,18 @@ A change is `{ kind: "weekly", weekly, breaks }`, `{ kind: "breaks", breaks }` o
 
 The server must never offer a time outside working hours, inside a break or on a day off, whatever the app sends (GB0-132). A booking already kept outside hours shouldn't be reported as a clash again.
 
+**Plans and prices (landing page, proposed)**
+
+The landing page's pricing section loads its plans instead of having them written into the page. Until this exists it runs on [pricingMock.ts](src/services/mock/pricingMock.ts), behind the `pricing` switch in [backendLive.ts](src/services/backendLive.ts). Client code is in [pricingReal.ts](src/services/real/pricingReal.ts) and shapes are in [pricingTypes.ts](src/services/pricingTypes.ts).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/plans` | | `{ plans: [plan], extraMessages: { price, bundle } }`. Public, no sign-in |
+
+A plan is `{ id, audience, name, tagline, monthlyPrice, priceLabel?, quarterlyDiscountPercent, perProfileFee?, trialDays?, note?, highlighted, features, action }`. `audience` is `owner` or `partner`. Prices are whole naira. `monthlyPrice` is null for free and custom plans, which send `priceLabel` (`Free`, `Custom`) instead. `quarterlyDiscountPercent` is null for monthly-only plans. `action` is `trial`, `apply`, `subscribe` or `contact`; the page words the button.
+
+The app works out the quarterly price (three months less the discount, rounded to whole naira), the saving, the "Save 10% quarterly" pill and the switch label from these numbers, so a price change needs no app release.
+
 **Every request sends**
 
 - `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)
@@ -210,6 +222,7 @@ The server must never offer a time outside working hours, inside a break or on a
 
 ### Still to agree
 
+- [ ] Plans and prices: a public `GET /plans` for the landing page (see above). Should the same list drive billing in the app, so the two can't disagree?
 - [ ] Opening hours: are the `1970-01-01T09:00Z` times UTC or Lagos time? Read and written as-is for now.
 - [ ] Sign out this session: is `DELETE /auth/sessions/:ownId` right, or will there be a sign-out endpoint?
 - [ ] The 200 response of `/auth/signup/phone/initiate` isn't documented. We check the number first, then read `resendAvailableAt`.

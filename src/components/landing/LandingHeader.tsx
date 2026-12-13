@@ -17,6 +17,7 @@ const LINKS = [
   { label: landingNavCopy.links.howItWorks, href: '#how-it-works' },
   { label: landingNavCopy.links.whoItsFor, href: '#who-its-for' },
   { label: landingNavCopy.links.forLenders, href: '#for-lenders' },
+  { label: landingNavCopy.links.pricing, href: '#pricing' },
 ] as const;
 
 // scrolled past this many px, the bar folds into the island
@@ -108,6 +109,8 @@ export function LandingHeader() {
         data-folded={folded || undefined}
         data-open={open || undefined}
         className="island pointer-events-auto relative"
+        // the menu's rows: every section link, plus Sign in
+        style={{ ['--island-menu-rows' as string]: LINKS.length + 1 }}
       >
         {/* shapes only, under a goo filter so the menu panel melts out of the pill */}
         <svg aria-hidden="true" className="absolute h-0 w-0">
