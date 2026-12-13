@@ -11,9 +11,11 @@ import { calendarCopy } from '@/data/calendarCopy';
 import { blockTimeCopy } from '@/data/slotCopy';
 import { addDays, bookingSpan, breaksOn, dateKey, dayOffOn, fromMinutes, weekFrom, workingWindow } from '@/lib/availability';
 import { cn } from '@/lib/cn';
+import { useIsDesktop } from '@/lib/useMediaQuery';
 import { availabilityApi, type Availability, type CalendarBooking, type TeamPerson, type TimeBlock } from '@/services/availabilityApi';
 import { ChipGroup } from '../services/ChipGroup';
 import { formatDay, formatDaySpan, formatRange, formatShortTime, summarizeBreaks, summarizeWeekly } from './calendarRules';
+import { MobileCalendar } from './mobile/MobileCalendar';
 import { WeekNav, WeekStrip } from './WeekStrip';
 
 const copy = calendarCopy.calendar;
@@ -25,7 +27,12 @@ type Load =
   | { status: 'failed' }
   | { status: 'ready'; people: TeamPerson[]; availability: Record<string, Availability> };
 
+// phones get M-14; desktop keeps the M-16 layout until M-14 desktop is designed
 export function CalendarPage() {
+  return useIsDesktop() ? <DesktopCalendar /> : <MobileCalendar />;
+}
+
+function DesktopCalendar() {
   const navigate = useNavigate();
   const { business } = useAppData();
   const staff = business.viewer.role === 'staff';

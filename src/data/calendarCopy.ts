@@ -42,6 +42,62 @@ export const calendarCopy = {
     neverOfferedShort: 'Customers only see times inside hours, outside breaks and days off.',
   },
 
+  /** M-14 on phones */
+  mobile: {
+    staffTitle: 'My calendar',
+    staffDescription: (owner: string) => `Only your visits. ${owner} sees everyone’s.`,
+    day: 'Day',
+    week: 'Week',
+    dayOrWeek: 'Day or week',
+    earlierLabel: 'Show the week before',
+    laterLabel: 'Show the next week',
+    visits: (count: number) => (count === 0 ? 'No visits' : count === 1 ? '1 visit' : `${count} visits`),
+    offToday: 'Off today',
+    off: 'Off',
+    timeOff: 'Time off',
+    allDay: 'All day',
+    confirmed: 'Confirmed',
+    waitingForCustomer: 'Waiting for customer',
+    waitingDot: 'Has a visit waiting for the customer',
+    now: 'Now',
+    /** "Chioma · 2 visits on Tue 17 Nov" */
+    personDay: (name: string, visits: string, day: string) => `${name} · ${visits.charAt(0).toLowerCase()}${visits.slice(1)} on ${day}`,
+    /** "6 free times left, 9am to 5pm." */
+    freeTimes: (count: number, range: string) => (count === 0 ? `No free times left, ${range}.` : `${count} free ${count === 1 ? 'time' : 'times'} left, ${range}.`),
+    bookWith: (name: string) => `Book a visit with ${name}`,
+    bookVisit: 'Book a visit',
+    shareLink: 'Share booking link',
+    emptyTitle: (day: string) => `No visits on ${day}`,
+    /** "Ngozi, Chioma and Blessing are free 9am to 5pm." */
+    emptyFree: (names: string, many: boolean, range: string) => `${names} ${many ? 'are' : 'is'} free ${range}. Share your link so customers can pick a time.`,
+    emptyClosed: 'Closed · business day off.',
+    free: 'Free',
+    closed: 'Closed',
+    noVisitsYet: 'No visits yet',
+    timeOffAllDay: 'Time off · all day',
+    closedDayOff: 'Closed · business day off',
+    /** "10am · Ada, Braids" */
+    listVisit: (time: string, customer: string, service: string) => `${time} · ${customer}, ${service}`,
+    openDay: (name: string, day: string) => `Open ${name}’s day, ${day}`,
+    openVisit: (time: string, customer: string) => `${time}, ${customer}. Open the visit`,
+    sheet: {
+      title: (time: string, customer: string) => `${time} · ${customer}`,
+      what: (service: string, staff: string) => `${service} with ${staff}`,
+      confirmedBy: (customer: string) => `Confirmed by ${customer} on WhatsApp`,
+      waitingFor: (customer: string) => `Waiting for ${customer} to confirm`,
+      when: 'When',
+      with: 'With',
+      phone: 'Phone',
+      booked: 'Booked',
+      /** "Tue 17 Nov, 10am to 12pm" */
+      whenValue: (day: string, range: string) => `${day}, ${range}`,
+      bookedVia: { link: 'Through your booking link', team: 'Added by your team' },
+      move: 'Move to another time',
+      message: (customer: string) => `Message ${customer} on WhatsApp`,
+      close: 'Close',
+    },
+  },
+
   hub: {
     title: 'Hours and days off',
     description: 'Customers can only book inside these times.',

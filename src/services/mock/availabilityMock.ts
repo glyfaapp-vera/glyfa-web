@@ -58,7 +58,8 @@ function booking(id: string, staffId: string, daysFromToday: number, hour: numbe
   start.setHours(hour, 0, 0, 0);
   const end = new Date(start.getTime() + (SERVICE_MINUTES[service] ?? 60) * 60_000);
   const staffName = PEOPLE.find((person) => person.id === staffId)?.name ?? '';
-  return { id, startsAt: start.toISOString(), endsAt: end.toISOString(), service, customerFirstName: customer, status, staffId, staffName };
+  const customerPhone = `+234803555${String(1000 + ((customer.length * 37 + hour * 11) % 9000)).padStart(4, '0')}`;
+  return { id, startsAt: start.toISOString(), endsAt: end.toISOString(), service, customerFirstName: customer, status, staffId, staffName, customerPhone, bookedVia: 'link' };
 }
 
 /** keeps the clash bookings a few working days ahead of today */
