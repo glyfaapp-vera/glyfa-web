@@ -1,0 +1,56 @@
+/* the border ring: everything inside the padding is masked away. the light is a layer three
+ * times the card's size sliding corner to corner behind that ring. moving it with transform
+ * lets the graphics card slide it without repainting, so seven cards cost next to nothing */
+.shine-border {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.shine-border-light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300%;
+  height: 300%;
+  animation-name: shine-border;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-play-state: paused;
+  will-change: transform;
+}
+
+.shine-border[data-running] .shine-border-light {
+  animation-play-state: running;
+}
+
+/* the same path as sliding a 300% background from 0% to 100% and back */
+@keyframes shine-border {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-66.667%, -66.667%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* reduced motion: no moving light, just a faint still edge */
+@media (prefers-reduced-motion: reduce) {
+  .shine-border-light {
+    animation: none;
+    transform: translate3d(-33.333%, -33.333%, 0);
+  }
+}

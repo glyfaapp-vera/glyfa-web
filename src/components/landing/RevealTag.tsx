@@ -1,10 +1,10 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { cn } from '@/lib/cn';
 import './landing.css';
 
 // fades in, rises and settles once it's well on screen, and fades out when scrolled
 // away. same motion as the tags in "what glyfa brings"
-export function Reveal({ children, className }: { children: ReactNode; className?: string }) {
+export function Reveal({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export function Reveal({ children, className }: { children: ReactNode; className
   }, []);
 
   return (
-    <div ref={ref} className={cn('tag-reveal', className)}>
+    <div ref={ref} className={cn('tag-reveal', className)} style={style}>
       {children}
     </div>
   );

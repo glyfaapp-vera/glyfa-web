@@ -7,6 +7,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   loading?: boolean;
   fullWidth?: boolean;
+  /** hover fill, for buttons styled off the two variants (the landing's dark pricing buttons) */
+  spotColor?: string;
   children: ReactNode;
 }
 
@@ -42,6 +44,7 @@ export function Button({
   variant = 'primary',
   loading = false,
   fullWidth = false,
+  spotColor,
   disabled = false,
   children,
   className,
@@ -94,7 +97,7 @@ export function Button({
             top: spot.y,
             width: spot.radius * 2,
             height: spot.radius * 2,
-            background: spotColors[variant],
+            background: spotColor ?? spotColors[variant],
             transform: `translate(-50%, -50%) scale(${spot.visible ? 1 : 0})`,
           }}
         />

@@ -17,8 +17,10 @@ import { HeroSection } from '@/components/landing/HeroSection';
 import { LendersSection } from '@/components/landing/LendersSection';
 import { GooeyRise } from '@/components/effects/GooeyRise';
 import { PictureSection } from '@/components/landing/PictureSection';
+import { PricingSection } from '@/components/landing/PricingSection';
 import { Preloader } from '@/components/landing/Preloader';
 import { RecordSection } from '@/components/landing/RecordSection';
+import { RiseOver } from '@/components/landing/RiseOver';
 import { landingZoomFor } from '@/lib/landingZoom';
 import { starNavigate } from '@/components/effects/StarTransition';
 import { scrollToHash, setScrollEngine } from '@/lib/smoothScroll';
@@ -156,9 +158,16 @@ export function LandingPage() {
         {/* the lenders' navy rises into the section above with a gooey edge as it scrolls up */}
         <div className="relative">
           <GooeyRise color="#070b19" />
-          <LendersSection />
+          {/* pricing slides up over the lenders like a card laid on top. no 10px gap between
+              them: it would show as a white line between two dark sections */}
+          <RiseOver under={<LendersSection />} over={<PricingSection />} />
         </div>
-        <FaqSection onTalkToUs={() => starNavigate('/contact')} />
+        {/* the FAQ's white rises into the dark pricing section the same way, kept short so it
+            stays in the empty strip under the partner footnote */}
+        <div className="relative">
+          <GooeyRise color="#ffffff" reach="80px" />
+          <FaqSection onTalkToUs={() => starNavigate('/contact')} />
+        </div>
         <FinalCtaSection />
       </main>
       <div className="mt-2.5">

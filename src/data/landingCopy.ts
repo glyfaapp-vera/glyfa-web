@@ -4,6 +4,7 @@ export const landingNavCopy = {
     howItWorks: 'How it works',
     whoItsFor: 'Who it’s for',
     forLenders: 'For lenders',
+    pricing: 'Pricing',
   },
   signIn: 'Sign in',
   getStarted: 'Get started',
@@ -206,6 +207,49 @@ export const lendersCopy = {
   partnersButton: 'Learn about glyfa for partners →',
 } as const;
 
+/** whole naira, e.g. 20250 -> "₦20,250" */
+export const naira = (amount: number) => `₦${Math.round(amount).toLocaleString('en-NG')}`;
+
+// "Pricing" in the landing .fig (node 1476:10992), added 2026-12-13. the plans themselves
+// (prices, discounts, features) come from pricingApi; this is only the wording around them
+export const pricingCopy = {
+  title: 'Pricing',
+  // TODO(Tobi): same line as "One clearer picture", probably a placeholder
+  subtitle: 'Everything happening in your business, brought together in one place',
+  perMonth: '/month',
+  perQuarter: '/quarter',
+  savePill: (percent: number) => `Save ${percent}% quarterly`,
+  /** names: the plans the discount applies to, e.g. ["Team", "Studio"] */
+  switchLabel: (percent: number, names: readonly string[]) => `Pay quarterly and save ${percent}% on ${joinAnd(names)}`,
+  footnote: (extra: { price: number; bundle: number }) =>
+    `Prices in naira. Extra messages are ${naira(extra.price)} for ${extra.bundle}. Glyfa takes no cut of deposits.`,
+  // the line under a price. the quarterly ones aren't designed yet (Tobi)
+  perProfile: (fee: number) => `Plus ${naira(fee)} per profile accessed.`,
+  orQuarterly: (quarter: number, saving: number) => `Or ${naira(quarter)} a quarter, saving ${naira(saving)}.`,
+  billedQuarterly: (saving: number) => `Billed quarterly, saving ${naira(saving)}.`,
+  billedMonthly: 'Billed monthly.',
+  freeDays: (days: number) => `Free for the first ${days} days.`,
+  actions: {
+    trial: (days: number) => `Start ${days}-day free trial`,
+    apply: (planName: string) => `Apply for the ${planName.toLowerCase()}`,
+    subscribe: 'Get started',
+    contact: 'Talk to us',
+  },
+  loading: 'Loading plans',
+  loadFailed: 'We couldn’t load our plans just now.',
+  retry: 'Try again',
+  partners: {
+    pill: 'For partners',
+    title: 'Partner plans',
+    subtitle: 'For lenders, insurers, suppliers and programmes. Free until the month-six review.',
+    footnote: 'Every partner plan includes anonymous and what-if counts and the programme overview.',
+  },
+} as const;
+
+function joinAnd(names: readonly string[]) {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
 // the team's full FAQ (2026-12-09); the design only drew the first few
 export const faqCopy = {
   tag: '#GoodQuestions',
@@ -314,6 +358,7 @@ export const footerCopy = {
       links: [
         { label: 'How it works', to: '#how-it-works' },
         { label: 'Who it’s for', to: '#who-its-for' },
+        { label: 'Pricing', to: '#pricing' },
         { label: 'Get started', to: '/signup' },
       ],
     },
