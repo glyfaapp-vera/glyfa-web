@@ -1,6 +1,7 @@
 import { useSyncExternalStore, type ComponentType } from 'react';
-import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
 import { StarTransition } from '@/components/effects/StarTransition';
+import { wantsLanding } from '@/lib/landingLink';
 import { isLocked, onLockChange } from '@/session/lockStore';
 import { readSignedOutElsewhere } from '@/session/sessionStore';
 import { navCopy } from '@/data/homeCopy';
@@ -62,10 +63,11 @@ function RequireSession() {
   return <Outlet />;
 }
 
-// "/" -> /app if signed in, otherwise the landing page
+// "/" -> /app if signed in, otherwise the landing page. the glyfa logo always opens the landing page
 function StartPage() {
   const { session } = useSession();
-  return session ? <Navigate to="/app" replace /> : <LandingPage />;
+  const { state } = useLocation();
+  return session && !wantsLanding(state) ? <Navigate to="/app" replace /> : <LandingPage />;
 }
 
 // DESIGN-PENDING: unbuilt tabs show a placeholder inside the shell

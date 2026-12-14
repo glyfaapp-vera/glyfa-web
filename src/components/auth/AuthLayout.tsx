@@ -1,7 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { Link } from 'react-router';
 import { AUTH_HERO_IMAGE_URL, AUTH_HERO_MOBILE_IMAGE_URL, GLYFA_WORDMARK_URL } from '@/data/assets';
 import { ProgressiveImage } from '@/components/effects/ProgressiveImage';
 import { cn } from '@/lib/cn';
+import { LANDING_STATE } from '@/lib/landingLink';
 import { AuthHero, type AuthHeroProps } from './AuthHero';
 import { AuthProgress, type AuthProgressProps } from './AuthProgress';
 import { LanguagePicker } from './LanguagePicker';
@@ -52,7 +54,13 @@ export function AuthLayout({ hero, onBack, backLabel = 'Back', progress, spacing
 
       {/* phone header bar: logo and language picker share one line. no picker on desktop yet */}
       <div className="absolute inset-x-0 top-0 z-30 flex h-[60px] items-center justify-between pr-5 pl-[27px] lg:hidden">
-        <img src={GLYFA_WORDMARK_URL} alt="glyfa" className="h-[25px] w-auto" />
+        <Link
+          to="/"
+          state={LANDING_STATE}
+          className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
+        >
+          <img src={GLYFA_WORDMARK_URL} alt="glyfa" className="h-[25px] w-auto" />
+        </Link>
         <LanguagePicker />
       </div>
 

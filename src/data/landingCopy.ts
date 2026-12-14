@@ -5,6 +5,7 @@ export const landingNavCopy = {
     whoItsFor: 'Who it’s for',
     forLenders: 'For lenders',
     pricing: 'Pricing',
+    contact: 'Contact us',
   },
   signIn: 'Sign in',
   getStarted: 'Get started',
