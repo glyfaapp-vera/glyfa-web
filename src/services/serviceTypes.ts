@@ -79,6 +79,6 @@ export interface ServiceApi {
 
   // services per staff member (M-11). owner only. the owner always does every service
   getStaffServices(memberId: string): Promise<StaffServices>;
-  /** the complete set they do; anything left out is turned off. only new bookings follow it */
+  /** the complete set they do; anything left out is turned off. turning off a service they still have upcoming bookings for is refused for now (no screen yet to choose reassign or ask to rebook) */
   setStaffServices(memberId: string, serviceIds: string[]): Promise<StaffServices>;
 }

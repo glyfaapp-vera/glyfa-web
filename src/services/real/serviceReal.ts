@@ -133,9 +133,16 @@ export const realServiceApi: ServiceApi = {
 
   getStaffServices: (memberId) => call(async () => toStaffServices(await apiRequest<ApiStaffServices>(staffServicesPath(memberId)))),
 
-  // 409 if it's the owner: they always do everything
+  // the backend wants every active service with on or off, so it reads the current list first.
+  // commission is left out so each one keeps its saved value. turning a service off that still
+  // has upcoming bookings needs a reassign or ask-to-rebook choice per booking; there's no screen
+  // for that yet, so none is sent and the backend refuses (409) rather than us picking for them.
+  // 409 too if it's the owner: they always do everything
   setStaffServices: (memberId, serviceIds) =>
-    call(async () =>
-      toStaffServices(await apiRequest<ApiStaffServices>(staffServicesPath(memberId), { method: 'PUT', body: { serviceIds } })),
-    ),
+    call(async () => {
+      const chosen = new Set(serviceIds);
+      const { services } = await apiRequest<ApiStaffServices>(staffServicesPath(memberId));
+      const body = { services: services.map(({ serviceId }) => ({ serviceId, enabled: chosen.has(serviceId) })) };
+      return toStaffServices(await apiRequest<ApiStaffServices>(staffServicesPath(memberId), { method: 'PUT', body }));
+    }),
 };
