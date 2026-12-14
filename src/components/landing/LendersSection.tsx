@@ -125,7 +125,7 @@ export function LendersSection() {
           </OutlineCards>
         </div>
 
-        <p className="font-montserrat absolute top-[1107.4px] left-[60px] flex h-[86px] w-[858px] items-center gap-4 rounded-[20px] border border-white/[0.18] pr-[25px] pl-[25px] text-[18px] leading-[22px] text-[#c2cbd9]">
+        <p className="font-montserrat absolute top-[1107.4px] left-1/2 -translate-x-1/2 flex h-[86px] w-[858px] items-center gap-4 rounded-[20px] border border-white/[0.18] pr-[25px] pl-[25px] text-[18px] leading-[22px] text-[#c2cbd9]">
           <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-[#00f0ff] text-[16px] font-bold text-[#070b19]">
             i
           </span>
