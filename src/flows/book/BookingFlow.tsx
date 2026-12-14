@@ -8,6 +8,7 @@ import { Callout } from '@/components/ui/Callout';
 import { ListRow, Pill } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { GLYFA_WORDMARK_URL } from '@/data/assets';
+import { LANDING_STATE } from '@/lib/landingLink';
 import { bookingPageCopy } from '@/data/slotCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { dateKey, weekFrom } from '@/lib/availability';
@@ -205,7 +206,7 @@ function BookingLayout({ children }: { children: ReactNode }) {
     // the design's light grey page behind white cards on desktop
     <div className="min-h-screen bg-white lg:bg-[#f7f9fc]">
       <header className="flex h-16 items-center border-b border-[#eef1f5] bg-white px-4 lg:h-[72px] lg:px-8">
-        <Link to="/" className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2">
+        <Link to="/" state={LANDING_STATE} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2">
           <img src={GLYFA_WORDMARK_URL} alt="glyfa" className="h-6 w-auto lg:h-7" />
         </Link>
       </header>

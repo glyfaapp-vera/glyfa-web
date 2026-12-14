@@ -2,16 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
+import { useToast } from '@/components/ui/Toast';
 import { Skeleton, SkeletonBox, ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
+import { toastCopy } from '@/data/authCopy';
 import { homeCopy, navCopy } from '@/data/homeCopy';
 import { businessApi, type BusinessProfileState } from '@/services/businessApi';
 import { homeApi, type HomeSummary } from '@/services/homeApi';
 import { securityApi } from '@/services/securityApi';
+import { useSession } from '@/session/SessionProvider';
 import { AppHeader } from './AppHeader';
 import { cn } from '@/lib/cn';
 import { InAppShellContext } from './inAppShell';
 import { GooeyNav, NavLabel, type GooeyNavItem } from './GooeyNav';
-import { BoxIcon, CalendarIcon, HomeIcon, MoreIcon, RecordIcon, SidebarIcon, WalletIcon } from './NavIcons';
+import { BoxIcon, CalendarIcon, HomeIcon, MoreIcon, RecordIcon, SidebarIcon, SignOutIcon, WalletIcon } from './NavIcons';
 
 export interface AppData {
   business: BusinessProfileState;
@@ -48,6 +51,14 @@ function activeKeyFor(pathname: string): string {
   return segment;
 }
 
+// the sidebar's own buttons (sign out, collapse): the nav's colours, the active item's look on hover.
+// the border is always there so nothing shifts
+const SIDEBAR_BUTTON = cn(
+  'font-head flex h-9 items-center rounded-[12px] border-[1.5px] border-r-[5px] border-transparent pr-[7px] pl-[10.5px] text-[13px]',
+  'transition-[background-color,border-color,color,transform] duration-200 hover:border-[#eeff00] hover:bg-[#fdffe3] hover:text-[#0b0f19] active:scale-95',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60',
+);
+
 // remembered per browser, it's only a layout preference
 const COLLAPSED_KEY = 'glyfa.sidebar-collapsed';
 
@@ -67,6 +78,16 @@ export function AppShell() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const { signOut } = useSession();
+  const toast = useToast();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const leave = async () => {
+    setSigningOut(true);
+    await signOut();
+    toast({ tone: 'success', ...toastCopy.signedOut });
+    navigate('/signin', { replace: true });
+  };
 
   useEffect(() => {
     try {
@@ -129,18 +150,29 @@ export function AppShell() {
             {business && (
               <GooeyNav items={nav} activeKey={activeKey} orientation="vertical" label={navCopy.label} collapsed={collapsed} />
             )}
+            {/* TODO(design): also goes in the profile screen once it's designed */}
+            <button
+              type="button"
+              onClick={() => void leave()}
+              disabled={signingOut}
+              aria-label={collapsed ? navCopy.signOut : undefined}
+              title={collapsed ? navCopy.signOut : undefined}
+              className={cn(SIDEBAR_BUTTON, 'mt-auto mb-1 text-[#344054]')}
+            >
+              <span className="inline-flex shrink-0">
+                <SignOutIcon />
+              </span>
+              <NavLabel collapsed={collapsed} index={nav.length}>
+                {navCopy.signOut}
+              </NavLabel>
+            </button>
             <button
               type="button"
               onClick={() => setCollapsed((value) => !value)}
               aria-expanded={!collapsed}
               aria-label={collapsed ? navCopy.expand : undefined}
               title={collapsed ? navCopy.expand : undefined}
-              className={cn(
-                // hover takes the active item's look, the border is always there so nothing shifts
-                'font-head mt-auto flex h-9 items-center rounded-[12px] border-[1.5px] border-r-[5px] border-transparent pr-[7px] pl-[10.5px] text-[13px] text-[#667085]',
-                'transition-[background-color,border-color,color,transform] duration-200 hover:border-[#eeff00] hover:bg-[#fdffe3] hover:text-[#0b0f19] active:scale-95',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
-              )}
+              className={cn(SIDEBAR_BUTTON, 'text-[#667085]')}
             >
               <span
                 className={cn(
@@ -150,7 +182,7 @@ export function AppShell() {
               >
                 <SidebarIcon />
               </span>
-              <NavLabel collapsed={collapsed} index={nav.length}>
+              <NavLabel collapsed={collapsed} index={nav.length + 1}>
                 {navCopy.collapse}
               </NavLabel>
             </button>

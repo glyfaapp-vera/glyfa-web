@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { starNavigate } from '@/components/effects/StarTransition';
 import { Button } from '@/components/ui/Button';
 import navLogo from '@/assets/landing/nav-logo.svg';
 import navLogoWordmark from '@/assets/landing/nav-logo-wordmark.svg';
 import { landingNavCopy } from '@/data/landingCopy';
 import { GOO_SUPPORTED } from '@/lib/goo';
+import { LANDING_STATE } from '@/lib/landingLink';
 import { scrollToHash } from '@/lib/smoothScroll';
-import { useIsDesktop } from '@/lib/useMediaQuery';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { GooeyLinks } from './GooeyLinks';
 import './landing.css';
 
@@ -18,7 +19,11 @@ const LINKS = [
   { label: landingNavCopy.links.whoItsFor, href: '#who-its-for' },
   { label: landingNavCopy.links.forLenders, href: '#for-lenders' },
   { label: landingNavCopy.links.pricing, href: '#pricing' },
+  // a page of its own, not a section
+  { label: landingNavCopy.links.contact, href: '/contact' },
 ] as const;
+
+const CONTACT = LINKS.length - 1;
 
 // scrolled past this many px, the bar folds into the island
 const FOLD_AT = 80;
@@ -29,15 +34,17 @@ const READING_LINE = 0.45;
 // (logo, Get started, menu). the menu pours out of the pill through a goo filter
 export function LandingHeader() {
   const [scrolledDown, setScrolledDown] = useState(false);
-  // phones and tablets get the island from the start, the full bar doesn't fit
-  const desktop = useIsDesktop();
-  const folded = scrolledDown || !desktop;
+  // below this the five links and two buttons don't fit in one bar, so phones, tablets and
+  // small laptops get the island from the start
+  const wide = useMediaQuery('(min-width: 1200px)');
+  const folded = scrolledDown || !wide;
   const [open, setOpen] = useState(false);
   const filterId = `island-goo-${useId().replace(/:/g, '')}`;
   const menuId = useId();
   const islandRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(-1);
   const navigate = useNavigate();
+  const onContact = useLocation().pathname === '/contact';
 
   // while a click is gliding to a section, the sections it passes don't count
   const gliding = useRef(false);
@@ -48,9 +55,14 @@ export function LandingHeader() {
       frame = 0;
       setScrolledDown(window.scrollY > FOLD_AT);
       if (gliding.current) return;
+      if (onContact) {
+        setActive(CONTACT);
+        return;
+      }
       const line = window.innerHeight * READING_LINE;
       let reading = -1;
       LINKS.forEach((link, index) => {
+        if (!link.href.startsWith('#')) return;
         const section = document.getElementById(link.href.slice(1));
         if (section && section.getBoundingClientRect().top <= line) reading = index;
       });
@@ -65,7 +77,7 @@ export function LandingHeader() {
       window.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [onContact]);
 
   // back at the top the menu has nothing to hang off
   useEffect(() => {
@@ -93,9 +105,13 @@ export function LandingHeader() {
     const href = LINKS[index]?.href;
     if (!href) return;
     event.preventDefault();
+    setOpen(false);
+    if (!href.startsWith('#')) {
+      if (!onContact) starNavigate(href);
+      return;
+    }
     setActive(index);
     gliding.current = true;
-    setOpen(false);
     if (scrollToHash(href, () => (gliding.current = false))) return;
     // on another page (contact): go to the landing page, which scrolls to the section
     gliding.current = false;
@@ -133,7 +149,7 @@ export function LandingHeader() {
         <span aria-hidden="true" className="island-rule pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[#edf1f6]" />
 
         <div className="island-row relative flex items-center">
-          <Link to="/" aria-label={landingNavCopy.home} className="island-logo shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]">
+          <Link to="/" state={LANDING_STATE} aria-label={landingNavCopy.home} className="island-logo shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]">
             {/* Figma's two layers: yellow-star logo, wordmark laid over it at x=56 */}
             <span className="relative block aspect-[150.211/58] h-full">
               <img src={navLogo} alt="" className="absolute inset-0 size-full" />
