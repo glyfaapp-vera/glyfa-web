@@ -4,6 +4,7 @@ import { OutlineCards } from '@/components/effects/OutlineCards';
 import { Button } from '@/components/ui/Button';
 import { lendersCopy } from '@/data/landingCopy';
 import { cn } from '@/lib/cn';
+import { scrollToHash } from '@/lib/smoothScroll';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { RevealTag } from './RevealTag';
 import consentIllustration from '@/assets/landing/lenders-consent.svg';
@@ -36,7 +37,10 @@ function LenderCard({ index, className }: { index: number; className?: string })
       </div>
       <h3 className="font-montserrat mt-7 text-[28px] leading-[34px] font-medium text-[#070b19]">{card.title}</h3>
       <p className="font-montserrat mt-3 text-[17px] leading-[21px] font-light text-[#282828]">{card.body}</p>
-      <Button className="font-montserrat mt-auto h-[41px] w-fit self-start rounded-[12px] border-0 px-6 text-[14px] shadow-none lg:h-[41px] lg:text-[14px]">
+      <Button
+        className="font-montserrat mt-auto h-[41px] w-fit self-start rounded-[12px] border-0 px-6 text-[14px] shadow-none lg:h-[41px] lg:text-[14px]"
+        onClick={() => scrollToHash('#faq')}
+      >
         {card.action}
       </Button>
     </article>
@@ -78,16 +82,11 @@ function MobileLenders() {
           </span>
           {lendersCopy.note}
         </p>
-        <Button fullWidth className="mt-6 h-14 rounded-[11.2px] text-[15.68px] lg:h-14">
-          {lendersCopy.partnersButton}
-        </Button>
       </div>
     </section>
   );
 }
 
-// TODO(partners): the card buttons and "Learn about glyfa for partners" need the partner
-// pages, which aren't built yet
 export function LendersSection() {
   const desktop = useIsDesktop();
   const cardsRef = useRef<HTMLDivElement>(null);
@@ -132,9 +131,6 @@ export function LendersSection() {
           </span>
           {lendersCopy.note}
         </p>
-        <Button className="absolute top-[1122.4px] left-[1027.9px] h-14 w-[352.1px] rounded-[11.2px] text-[15.68px] lg:h-14 lg:text-[15.68px]">
-          {lendersCopy.partnersButton}
-        </Button>
       </div>
     </section>
   );
