@@ -15,7 +15,7 @@ export const BACKEND_LIVE = {
   security: false,
   team: false,
   payout: false,
-  services: false,
+  services: true,
   bookings: false,
   /** hours, breaks, days off */
   availability: false,
