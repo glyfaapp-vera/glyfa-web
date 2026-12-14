@@ -1,56 +1,217 @@
-// TODO(backend): proposed paths, see README
+// hours, breaks and days off: /business/calendar on staging Swagger (business-calendar).
+// the calendar's bookings, open times and block time have no endpoints yet, so those keep the
+// proposed paths in the README and 'availability' stays off until they exist.
+// the web only signs owners in for now (see businessReal's viewer), so everything goes through the
+// owner's members/{memberId} routes, which also take the owner's own id. staff will need the /me routes
 
-import type { AppliedChange, Availability, AvailabilityApi, AvailabilityChange, BlockResult, CalendarBooking, TeamPerson, TimeBlock } from '../availabilityTypes';
+import type {
+  Availability,
+  AvailabilityApi,
+  AvailabilityChange,
+  BlockResult,
+  Break,
+  CalendarBooking,
+  DayOffReason,
+  TeamPerson,
+  TimeBlock,
+  WeeklyHours,
+} from '../availabilityTypes';
+import { WEEKDAYS, type Weekday } from '../businessTypes';
 import { apiRequest } from '../http';
 import { call } from './authReal';
+import { API_DAYS, fromApiTime, toApiTime } from './businessReal';
 
-const member = (memberId: string) => `/availability/${encodeURIComponent(memberId)}`;
+interface ApiBreak {
+  id: string;
+  name: string;
+  /** time of day as a 1970-01-01 ISO date, like opening hours */
+  startTime: string;
+  endTime: string;
+}
 
-/** separate endpoints so the server can limit staff to breaks and days off */
-function changeRequest(memberId: string, change: AvailabilityChange) {
-  switch (change.kind) {
-    case 'weekly':
-      return { path: `${member(memberId)}/weekly`, method: 'PUT' as const, body: { weekly: change.weekly, breaks: change.breaks } };
-    case 'breaks':
-      return { path: `${member(memberId)}/breaks`, method: 'PUT' as const, body: { breaks: change.breaks } };
-    case 'days-off':
-      return { path: `${member(memberId)}/days-off`, method: 'POST' as const, body: { from: change.from, to: change.to, reason: change.reason } };
+interface ApiDay<B = ApiBreak> {
+  enabled: boolean;
+  openingTime?: string | null;
+  closingTime?: string | null;
+  breaks?: B[];
+}
+
+interface ApiCalendar {
+  businessId: string;
+  member: { id: string; name: string; role: 'OWNER' | 'STAFF' };
+  timeZone: string;
+  permissions: { canSetDaysOff: boolean; canSetHours: boolean };
+  weeklyHours: Record<string, ApiDay>;
+  daysOff: { id: string; startDate: string; endDate: string; reason: DayOffReason }[];
+}
+
+/** customer names are never sent here, the field is read in case the backend adds it */
+interface ApiConflict {
+  bookingId: string;
+  serviceName: string;
+  startsAt: string;
+  endsAt: string;
+  customerFirstName?: string;
+}
+
+interface ApiStaffMember {
+  id: string;
+  name: string;
+  role: 'OWNER' | 'STAFF';
+  status: 'ACTIVE' | 'PENDING' | 'EXPIRED';
+}
+
+// what a closed day shows if it's opened again, as with opening hours
+const CLOSED_DAY = { start: '09:00', end: '18:00' };
+
+const member = (memberId: string) => `/business/calendar/members/${encodeURIComponent(memberId)}`;
+
+export function toAvailability(api: ApiCalendar): Availability {
+  const weekly = Object.fromEntries(
+    WEEKDAYS.map((day) => {
+      const entry = api.weeklyHours[API_DAYS[day]];
+      return [
+        day,
+        {
+          open: Boolean(entry?.enabled),
+          start: fromApiTime(entry?.openingTime) ?? CLOSED_DAY.start,
+          end: fromApiTime(entry?.closingTime) ?? CLOSED_DAY.end,
+        },
+      ];
+    }),
+  ) as WeeklyHours;
+
+  // the backend keeps breaks per day; the screens show one break on several days, so the same
+  // name and times on different days become one break
+  const breaks = new Map<string, Break>();
+  for (const day of WEEKDAYS) {
+    for (const entry of api.weeklyHours[API_DAYS[day]]?.breaks ?? []) {
+      const start = fromApiTime(entry.startTime) ?? '';
+      const end = fromApiTime(entry.endTime) ?? '';
+      const key = `${entry.name}|${start}|${end}`;
+      const existing = breaks.get(key);
+      if (existing) existing.days.push(day);
+      else breaks.set(key, { id: entry.id, label: entry.name, start, end, days: [day] });
+    }
   }
+
+  return {
+    memberId: api.member.id,
+    weekly,
+    breaks: [...breaks.values()],
+    daysOff: api.daysOff.map((dayOff) => ({ id: dayOff.id, from: dayOff.startDate, to: dayOff.endDate, reason: dayOff.reason })),
+  };
+}
+
+/** all seven days, each with its full set of breaks, so the week is replaced as a whole */
+export function toApiWeek(weekly: WeeklyHours, breaks: Break[]): Record<string, ApiDay<Omit<ApiBreak, 'id'>>> {
+  const dayBreaks = (day: Weekday) =>
+    breaks.filter((entry) => entry.days.includes(day)).map((entry) => ({ name: entry.label, startTime: toApiTime(entry.start), endTime: toApiTime(entry.end) }));
+  return Object.fromEntries(
+    WEEKDAYS.map((day) => {
+      const { open, start, end } = weekly[day];
+      return [
+        API_DAYS[day],
+        open ? { enabled: true, openingTime: toApiTime(start), closingTime: toApiTime(end), breaks: dayBreaks(day) } : { enabled: false, breaks: [] },
+      ];
+    }),
+  );
+}
+
+const getCalendar = (memberId: string) => apiRequest<ApiCalendar>(member(memberId));
+
+async function getConflicts(memberId: string, from: string, to: string): Promise<CalendarBooking[]> {
+  const query = new URLSearchParams({ startDate: from, endDate: to });
+  const [{ bookings }, calendar] = await Promise.all([
+    apiRequest<{ bookings: ApiConflict[] }>(`${member(memberId)}/days-off/conflicts?${query}`),
+    getCalendar(memberId),
+  ]);
+  return bookings.map((booking) => ({
+    id: booking.bookingId,
+    startsAt: booking.startsAt,
+    endsAt: booking.endsAt,
+    service: booking.serviceName,
+    customerFirstName: booking.customerFirstName ?? '',
+    // only scheduled bookings come back
+    status: 'confirmed',
+    staffId: memberId,
+    staffName: calendar.member.name,
+  }));
+}
+
+async function saveWeek(memberId: string, change: Exclude<AvailabilityChange, { kind: 'days-off' }>) {
+  // a breaks-only change keeps the hours as they are
+  const weekly = change.kind === 'weekly' ? change.weekly : toAvailability(await getCalendar(memberId)).weekly;
+  await apiRequest<unknown>(`${member(memberId)}/weekly-hours`, { method: 'PUT', body: toApiWeek(weekly, change.breaks) });
 }
 
 export const realAvailabilityApi: AvailabilityApi = {
-  listPeople: () => call(() => apiRequest<TeamPerson[]>('/availability/people')),
+  // the owner first, from their own calendar, then active staff
+  listPeople: () =>
+    call(async () => {
+      const { business } = await apiRequest<{ business: { id: string } }>('/business/profile');
+      const [me, { staffMembers }] = await Promise.all([
+        apiRequest<ApiCalendar>(`/business/calendar/me?${new URLSearchParams({ businessId: business.id })}`),
+        apiRequest<{ staffMembers: ApiStaffMember[] }>('/business/staff'),
+      ]);
+      const owner: TeamPerson = { id: me.member.id, name: me.member.name, role: me.member.role === 'OWNER' ? 'owner' : 'staff' };
+      const staff = staffMembers
+        .filter((person) => person.status === 'ACTIVE' && person.role !== 'OWNER' && person.id !== owner.id)
+        .map((person): TeamPerson => ({ id: person.id, name: person.name, role: 'staff' }));
+      return [owner, ...staff];
+    }),
 
-  getAvailability: (memberId) => call(() => apiRequest<Availability>(member(memberId))),
+  getAvailability: (memberId) => call(async () => toAvailability(await getCalendar(memberId))),
 
+  // TODO(backend): no endpoint yet
   getBookings: (from, to, memberId) => {
     const query = new URLSearchParams({ from, to });
     if (memberId) query.set('memberId', memberId);
     return call(() => apiRequest<CalendarBooking[]>(`/calendar/bookings?${query}`));
   },
 
-  checkChange: (memberId, change) =>
+  // only days off have a preview. hours and breaks don't touch bookings on the backend
+  checkChange: (memberId, change) => call(async () => (change.kind === 'days-off' ? getConflicts(memberId, change.from, change.to) : [])),
+
+  applyChange: (memberId, change, onClash) =>
     call(async () => {
-      const { clashes } = await apiRequest<{ clashes: CalendarBooking[] }>(`${member(memberId)}/check`, { method: 'POST', body: change });
-      return clashes;
+      if (change.kind !== 'days-off') {
+        await saveWeek(memberId, change);
+        return { availability: toAvailability(await getCalendar(memberId)), rebookAsked: [] };
+      }
+      // every booking in the way needs the owner's choice; it's the one they made on the clash step
+      const clashes = await getConflicts(memberId, change.from, change.to);
+      const decision = onClash === 'ask-to-rebook' ? 'ask_to_rebook' : 'keep';
+      await apiRequest<unknown>(`${member(memberId)}/days-off`, {
+        method: 'POST',
+        body: {
+          startDate: change.from,
+          endDate: change.to,
+          reason: change.reason,
+          bookingDecisions: clashes.map((booking) => ({ bookingId: booking.id, decision })),
+        },
+      });
+      return {
+        availability: toAvailability(await getCalendar(memberId)),
+        rebookAsked: onClash === 'ask-to-rebook' ? clashes.map((booking) => booking.customerFirstName) : [],
+      };
     }),
 
-  applyChange: (memberId, change, onClash) => {
-    const request = changeRequest(memberId, change);
-    return call(() => apiRequest<AppliedChange>(request.path, { method: request.method, body: { ...request.body, onClash } }));
-  },
-
+  // TODO(backend): no endpoint yet
   getOpenTimes: (memberId, date) =>
     call(async () => {
-      const { times } = await apiRequest<{ times: string[] }>(`${member(memberId)}/open-times?date=${encodeURIComponent(date)}`);
+      const { times } = await apiRequest<{ times: string[] }>(`/availability/${encodeURIComponent(memberId)}/open-times?date=${encodeURIComponent(date)}`);
       return times;
     }),
 
+  // TODO(backend): no endpoint yet
   getBlocks: (from, to, memberId) => {
     const query = new URLSearchParams({ from, to });
     if (memberId) query.set('memberId', memberId);
     return call(() => apiRequest<TimeBlock[]>(`/calendar/blocks?${query}`));
   },
 
-  blockTime: (memberId, block) => call(() => apiRequest<BlockResult>(`${member(memberId)}/blocks`, { method: 'POST', body: block })),
+  // TODO(backend): no endpoint yet
+  blockTime: (memberId, block) =>
+    call(() => apiRequest<BlockResult>(`/availability/${encodeURIComponent(memberId)}/blocks`, { method: 'POST', body: block })),
 };

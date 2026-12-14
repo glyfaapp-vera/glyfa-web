@@ -185,22 +185,26 @@ A service can't be saved without a name, a time and a price. Editing never chang
 
 **Working hours and days off (M-16)**
 
-The owner sets weekly hours for everyone. Staff change only their own breaks and days off, so weekly hours from staff and anything for someone else get 403. Times are `"HH:MM"` in the business's time zone and dates are `"YYYY-MM-DD"`. Client code is in [src/services/real/availabilityReal.ts](src/services/real/availabilityReal.ts) and shapes are in [availabilityTypes.ts](src/services/availabilityTypes.ts).
+Hours, breaks and days off use the backend's `business-calendar` endpoints. The calendar's bookings and the booking page's open times don't exist yet, so `availability` stays off in [backendLive.ts](src/services/backendLive.ts) and those two keep the proposed paths below. Client code is in [src/services/real/availabilityReal.ts](src/services/real/availabilityReal.ts) and shapes are in [availabilityTypes.ts](src/services/availabilityTypes.ts).
+
+The web only signs owners in, so it uses the owner's `members/:memberId` routes, which also take the owner's own id. Staff will use the matching `/business/calendar/me` routes (with `?businessId=`), where owners can always edit their own calendar and staff need `canSetHours` or `canSetDaysOff`.
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/availability/people` | | `[{ id, name, role }]`: everyone for the owner, only themselves for staff |
-| GET | `/availability/:memberId` | | `{ memberId, weekly, breaks, daysOff }` |
-| GET | `/calendar/bookings?from&to&memberId` | | `[{ id, startsAt, endsAt, service, customerFirstName, status, staffId, staffName }]`; no `memberId` means everyone (owner only) |
-| POST | `/availability/:memberId/check` | the change (below) | `{ clashes: [booking] }`: upcoming bookings the change would leave outside working time. Saves nothing |
-| PUT | `/availability/:memberId/weekly` | `{ weekly, breaks, onClash }` | `{ availability, rebookAsked: [firstName] }` (owner only) |
-| PUT | `/availability/:memberId/breaks` | `{ breaks, onClash }` | same |
-| POST | `/availability/:memberId/days-off` | `{ from, to, reason, onClash }` | same |
-| GET | `/availability/:memberId/open-times?date` | | `{ times: ["09:00", …] }`, exactly what the booking page offers |
+| GET | `/business/calendar/me?businessId` | | the signed-in member's calendar; used for the owner's own id and name |
+| GET | `/business/staff` | | staff memberships; active ones join the owner in the people list |
+| GET | `/business/calendar/members/:memberId` | | `{ member, timeZone, permissions, weeklyHours, daysOff }` |
+| PUT | `/business/calendar/members/:memberId/weekly-hours` | all seven days: `{ monday: { enabled, openingTime, closingTime, breaks: [{ name, startTime, endTime }] }, … }` | the calendar |
+| GET | `/business/calendar/members/:memberId/days-off/conflicts?startDate&endDate` | | `{ bookings: [{ bookingId, serviceName, startsAt, endsAt }] }`, upcoming bookings in the range. Saves nothing |
+| POST | `/business/calendar/members/:memberId/days-off` | `{ startDate, endDate, reason, bookingDecisions: [{ bookingId, decision }] }` | `{ dayOff, notifications }` |
+| GET | `/calendar/bookings?from&to&memberId` (proposed) | | `[{ id, startsAt, endsAt, service, customerFirstName, status, staffId, staffName }]`; no `memberId` means everyone (owner only) |
+| GET | `/availability/:memberId/open-times?date` (proposed) | | `{ times: ["09:00", …] }`, exactly what the booking page offers |
 
-A change is `{ kind: "weekly", weekly, breaks }`, `{ kind: "breaks", breaks }` or `{ kind: "days-off", from, to, reason }`. `reason` is `leave`, `sick`, `training` or `other` and is never sent to customers. `onClash` is `ask-to-rebook` (message those customers with new times) or `keep` (leave the bookings as they are).
+Times of day are sent as `1970-01-01THH:MM:00.000Z`, the same as the business opening hours, and read back unchanged. They are wall-clock times in the business's `timeZone` (e.g. `Africa/Lagos`); the `Z` is only the format, so nothing is converted. Dates are `YYYY-MM-DD`, inclusive. The backend keeps breaks per day; the app shows a break that repeats with the same name and times as one break on several days, and sends it back on each of those days. An hours or breaks change replaces the whole week, and closed days are sent with no breaks.
 
-The server must never offer a time outside working hours, inside a break or on a day off, whatever the app sends (GB0-132). A booking already kept outside hours shouldn't be reported as a clash again.
+`reason` is `leave`, `sick`, `training` or `other` and is never sent to customers. Every booking in a day off's range needs a decision: `ask_to_rebook` (message the customer with new times) or `keep` (leave the booking as it is). The app sends the one choice the owner made on the clash step for all of them. Hours and breaks changes have no booking preview on the backend, so they never show the clash step.
+
+The server must never offer a time outside working hours, inside a break or on a day off, whatever the app sends (GB0-132).
 
 **Plans and prices (landing page, proposed)**
 

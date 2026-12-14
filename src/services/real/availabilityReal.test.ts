@@ -1,0 +1,192 @@
+// shapes from staging Swagger at /api/v1/docs (business-calendar)
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { writeStoredSession } from '@/session/sessionStore';
+import { AuthApiError } from '../authTypes';
+import type { WeeklyHours } from '../availabilityTypes';
+import { realAvailabilityApi } from './availabilityReal';
+
+function jsonResponse(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+const ok = (data: unknown) => jsonResponse(200, { success: true, message: 'ok', data });
+const fail = (statusCode: number, message: string) => jsonResponse(statusCode, { success: false, statusCode, error: 'Error', message });
+
+const time = (hhmm: string) => `1970-01-01T${hhmm}:00.000Z`;
+const open = (from: string, to: string, breaks: unknown[] = []) => ({ enabled: true, openingTime: time(from), closingTime: time(to), breaks });
+const closed = { enabled: false, openingTime: null, closingTime: null, breaks: [] };
+const lunch = (id: string) => ({ id, name: 'Lunch', startTime: time('13:00'), endTime: time('13:30') });
+
+const chioma = {
+  businessId: 'biz-1',
+  member: { id: 'sm-2', name: 'Chioma', role: 'STAFF' },
+  timeZone: 'Africa/Lagos',
+  permissions: { canSetDaysOff: false, canSetHours: false },
+  weeklyHours: {
+    monday: open('09:00', '18:00', [lunch('br-1')]),
+    tuesday: open('09:00', '18:00', [lunch('br-2')]),
+    wednesday: open('09:00', '18:00'),
+    thursday: open('09:00', '18:00'),
+    friday: open('09:00', '18:00'),
+    saturday: open('10:00', '16:00'),
+    sunday: closed,
+  },
+  daysOff: [{ id: 'off-1', startDate: '2026-12-20', endDate: '2026-12-22', reason: 'leave', createdAt: '2026-12-10T10:00:00.000Z' }],
+};
+
+const conflicts = { bookings: [{ bookingId: 'bk-1', serviceName: 'Braids', startsAt: '2026-12-24T09:00:00.000Z', endsAt: '2026-12-24T12:00:00.000Z' }], meta: { count: 1 } };
+
+let fetchMock: ReturnType<typeof vi.fn>;
+let routes: Record<string, () => Response>;
+
+beforeEach(() => {
+  routes = {};
+  fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+    const handler = routes[`${init.method ?? 'GET'} ${url}`];
+    if (!handler) throw new Error(`unexpected ${init.method} ${url}`);
+    return handler();
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  window.localStorage.clear();
+  writeStoredSession({ token: 'access', refreshToken: 'refresh', user: { displayName: 'Amina' } });
+  routes['GET /business/calendar/members/sm-2'] = () => ok(chioma);
+});
+
+const bodyOf = (method: string, url: string) => {
+  const call = fetchMock.mock.calls.find(([u, init]) => u === url && (init as RequestInit).method === method);
+  return call ? (JSON.parse(String((call[1] as RequestInit).body)) as Record<string, unknown>) : undefined;
+};
+
+describe('people', () => {
+  it('puts the owner first, then active staff only', async () => {
+    routes['GET /business/profile'] = () => ok({ business: { id: 'biz-1' } });
+    routes['GET /business/calendar/me?businessId=biz-1'] = () => ok({ ...chioma, member: { id: 'own-1', name: 'Amina', role: 'OWNER' } });
+    routes['GET /business/staff'] = () =>
+      ok({
+        staffMembers: [
+          { id: 'sm-2', name: 'Chioma', role: 'STAFF', status: 'ACTIVE' },
+          { id: 'sm-3', name: 'Tunde', role: 'STAFF', status: 'PENDING' },
+          { id: 'sm-4', name: 'Bisi', role: 'STAFF', status: 'EXPIRED' },
+        ],
+      });
+    await expect(realAvailabilityApi.listPeople()).resolves.toEqual([
+      { id: 'own-1', name: 'Amina', role: 'owner' },
+      { id: 'sm-2', name: 'Chioma', role: 'staff' },
+    ]);
+  });
+});
+
+describe('reading a calendar', () => {
+  it('turns the backend week into the screen shape, one break across the days it repeats on', async () => {
+    await expect(realAvailabilityApi.getAvailability('sm-2')).resolves.toEqual({
+      memberId: 'sm-2',
+      weekly: {
+        mon: { open: true, start: '09:00', end: '18:00' },
+        tue: { open: true, start: '09:00', end: '18:00' },
+        wed: { open: true, start: '09:00', end: '18:00' },
+        thu: { open: true, start: '09:00', end: '18:00' },
+        fri: { open: true, start: '09:00', end: '18:00' },
+        sat: { open: true, start: '10:00', end: '16:00' },
+        sun: { open: false, start: '09:00', end: '18:00' },
+      },
+      breaks: [{ id: 'br-1', label: 'Lunch', start: '13:00', end: '13:30', days: ['mon', 'tue'] }],
+      daysOff: [{ id: 'off-1', from: '2026-12-20', to: '2026-12-22', reason: 'leave' }],
+    });
+  });
+
+  it('passes on the refusal for someone not in the business', async () => {
+    routes['GET /business/calendar/members/sm-9'] = () => fail(404, 'The business member was not found.');
+    await expect(realAvailabilityApi.getAvailability('sm-9')).rejects.toBeInstanceOf(AuthApiError);
+  });
+});
+
+const week: WeeklyHours = {
+  mon: { open: true, start: '08:00', end: '17:00' },
+  tue: { open: true, start: '08:00', end: '17:00' },
+  wed: { open: false, start: '09:00', end: '18:00' },
+  thu: { open: true, start: '08:00', end: '17:00' },
+  fri: { open: true, start: '08:00', end: '17:00' },
+  sat: { open: false, start: '09:00', end: '18:00' },
+  sun: { open: false, start: '09:00', end: '18:00' },
+};
+
+describe('hours and breaks', () => {
+  beforeEach(() => {
+    routes['PUT /business/calendar/members/sm-2/weekly-hours'] = () => ok(chioma);
+  });
+
+  it('replaces all seven days, each with its own breaks', async () => {
+    const breaks = [{ id: 'br-1', label: 'Lunch', start: '12:00', end: '12:45', days: ['mon' as const, 'wed' as const] }];
+    await realAvailabilityApi.applyChange('sm-2', { kind: 'weekly', weekly: week, breaks }, 'keep');
+    const body = bodyOf('PUT', '/business/calendar/members/sm-2/weekly-hours');
+    expect(body).toMatchObject({
+      monday: { enabled: true, openingTime: time('08:00'), closingTime: time('17:00'), breaks: [{ name: 'Lunch', startTime: time('12:00'), endTime: time('12:45') }] },
+      tuesday: { enabled: true, breaks: [] },
+      // closed, so the break isn't sent for it
+      wednesday: { enabled: false, breaks: [] },
+      sunday: { enabled: false, breaks: [] },
+    });
+    expect(Object.keys(body ?? {})).toHaveLength(7);
+  });
+
+  it('keeps the hours as they are when only the breaks change', async () => {
+    const breaks = [{ id: 'new', label: 'Prayer', start: '15:00', end: '15:15', days: ['fri' as const] }];
+    await realAvailabilityApi.applyChange('sm-2', { kind: 'breaks', breaks }, 'keep');
+    expect(bodyOf('PUT', '/business/calendar/members/sm-2/weekly-hours')).toMatchObject({
+      monday: { enabled: true, openingTime: time('09:00'), closingTime: time('18:00'), breaks: [] },
+      friday: { enabled: true, breaks: [{ name: 'Prayer', startTime: time('15:00'), endTime: time('15:15') }] },
+      sunday: { enabled: false, breaks: [] },
+    });
+  });
+
+  it('has no booking clashes to preview', async () => {
+    await expect(realAvailabilityApi.checkChange('sm-2', { kind: 'weekly', weekly: week, breaks: [] })).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('days off', () => {
+  const dayOff = { kind: 'days-off' as const, from: '2026-12-24', to: '2026-12-26', reason: 'sick' as const };
+  const conflictsUrl = 'GET /business/calendar/members/sm-2/days-off/conflicts?startDate=2026-12-24&endDate=2026-12-26';
+
+  beforeEach(() => {
+    routes[conflictsUrl] = () => ok(conflicts);
+    routes['POST /business/calendar/members/sm-2/days-off'] = () => ok({ dayOff: {}, notifications: { sentCount: 1, failedCount: 0, failures: [] } });
+  });
+
+  it('previews the bookings in the way', async () => {
+    await expect(realAvailabilityApi.checkChange('sm-2', dayOff)).resolves.toEqual([
+      {
+        id: 'bk-1',
+        startsAt: '2026-12-24T09:00:00.000Z',
+        endsAt: '2026-12-24T12:00:00.000Z',
+        service: 'Braids',
+        customerFirstName: '',
+        status: 'confirmed',
+        staffId: 'sm-2',
+        staffName: 'Chioma',
+      },
+    ]);
+  });
+
+  it('sends the choice made for every booking in the way', async () => {
+    await realAvailabilityApi.applyChange('sm-2', dayOff, 'ask-to-rebook');
+    expect(bodyOf('POST', '/business/calendar/members/sm-2/days-off')).toEqual({
+      startDate: '2026-12-24',
+      endDate: '2026-12-26',
+      reason: 'sick',
+      bookingDecisions: [{ bookingId: 'bk-1', decision: 'ask_to_rebook' }],
+    });
+  });
+
+  it('keeps the bookings when asked to', async () => {
+    const applied = await realAvailabilityApi.applyChange('sm-2', dayOff, 'keep');
+    expect(bodyOf('POST', '/business/calendar/members/sm-2/days-off')).toMatchObject({ bookingDecisions: [{ bookingId: 'bk-1', decision: 'keep' }] });
+    expect(applied.rebookAsked).toEqual([]);
+  });
+
+  it('passes on the refusal when the bookings changed since the preview', async () => {
+    routes['POST /business/calendar/members/sm-2/days-off'] = () => fail(409, 'Bookings or calendar settings changed since preview');
+    await expect(realAvailabilityApi.applyChange('sm-2', dayOff, 'keep')).rejects.toBeInstanceOf(AuthApiError);
+  });
+});
