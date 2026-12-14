@@ -204,7 +204,6 @@ export const lendersCopy = {
     { title: 'Consent-led access', body: 'Receive only the information an owner has chosen to share.', action: 'How consent works' },
   ],
   note: 'glyfa is not a lender and does not generate credit scores. It provides the records that help partners make more informed decisions.',
-  partnersButton: 'Learn about glyfa for partners →',
 } as const;
 
 /** whole naira, e.g. 20250 -> "₦20,250" */

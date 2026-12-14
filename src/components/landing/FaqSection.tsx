@@ -94,7 +94,7 @@ function FaqList({ compact = false }: { compact?: boolean }) {
 
 function MobileFaq({ onTalkToUs }: FaqSectionProps) {
   return (
-    <section aria-labelledby="faq-title" className="bg-white px-5 pt-14 pb-14 sm:px-8">
+    <section id="faq" aria-labelledby="faq-title" className="bg-white px-5 pt-14 pb-14 sm:px-8">
       <div className="mx-auto max-w-[650px]">
         <RevealTag className="font-montserrat w-fit rotate-[-6deg] bg-[#eeff00] px-4 py-1 text-[17px] font-medium text-[#070b19]">{faqCopy.tag}</RevealTag>
         <GlassHeading id="faq-title" className="font-serif mt-7 text-[44px] leading-[46px] tracking-[-1px] text-[#070b19] sm:text-[60px] sm:leading-[62px]">
@@ -122,7 +122,7 @@ export function FaqSection({ onTalkToUs }: FaqSectionProps = {}) {
   // 18 questions run well past the design's 1085px frame, so the section grows with the list and
   // the heading side stays in view (sticky) while you read down it. positions inside are the design's
   return (
-    <section aria-labelledby="faq-title" className="relative left-1/2 flex min-h-[1085px] w-[1440px] -translate-x-1/2 gap-20 bg-white px-[60px] pt-[140px] pb-[140px]">
+    <section id="faq" aria-labelledby="faq-title" className="relative left-1/2 flex min-h-[1085px] w-[1440px] -translate-x-1/2 gap-20 bg-white px-[60px] pt-[140px] pb-[140px]">
       <div className="sticky top-[110px] h-[434.3px] w-[440px] shrink-0 self-start">
         <div className="absolute top-[34.8px] left-0 origin-top-left rotate-[-9.43deg]">
           <RevealTag className="font-montserrat flex h-[34px] w-[212px] items-center justify-center bg-[#eeff00] text-[20px] font-medium text-[#070b19]">
