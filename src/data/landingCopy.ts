@@ -213,8 +213,7 @@ export const naira = (amount: number) => `₦${Math.round(amount).toLocaleString
 // (prices, discounts, features) come from pricingApi; this is only the wording around them
 export const pricingCopy = {
   title: 'Pricing',
-  // TODO(Tobi): same line as "One clearer picture", probably a placeholder
-  subtitle: 'Everything happening in your business, brought together in one place',
+  subtitle: 'Pick the plan that fits your business. Change or cancel any time.',
   perMonth: '/month',
   perQuarter: '/quarter',
   savePill: (percent: number) => `Save ${percent}% quarterly`,
