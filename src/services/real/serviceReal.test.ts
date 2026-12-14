@@ -172,10 +172,25 @@ describe('services per staff member (M-11)', () => {
     expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services', method: 'GET' });
   });
 
-  it('replaces the whole set on save', async () => {
-    fetchMock.mockResolvedValue(ok(chioma));
-    await realServiceApi.setStaffServices('sm-2', ['svc-1']);
-    expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services', method: 'PUT', body: { serviceIds: ['svc-1'] } });
+  it('sends every active service with on or off on save', async () => {
+    fetchMock.mockResolvedValueOnce(ok(chioma)).mockResolvedValueOnce(ok(chioma));
+    await realServiceApi.setStaffServices('sm-2', ['svc-2']);
+    expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services', method: 'GET' });
+    expect(request(1)).toMatchObject({
+      url: '/business/services/staff/sm-2/services',
+      method: 'PUT',
+      body: {
+        services: [
+          { serviceId: 'svc-1', enabled: false },
+          { serviceId: 'svc-2', enabled: true },
+        ],
+      },
+    });
+  });
+
+  it('passes on the refusal when a service being turned off still has bookings', async () => {
+    fetchMock.mockResolvedValueOnce(ok(chioma)).mockResolvedValueOnce(fail(409, 'The booking list changed or is missing a decision'));
+    await expect(realServiceApi.setStaffServices('sm-2', [])).rejects.toBeInstanceOf(AuthApiError);
   });
 
   it('passes on the not-found for someone who left', async () => {
