@@ -157,7 +157,8 @@ export function AppShell() {
               disabled={signingOut}
               aria-label={collapsed ? navCopy.signOut : undefined}
               title={collapsed ? navCopy.signOut : undefined}
-              className={cn(SIDEBAR_BUTTON, 'mt-auto mb-1 text-[#344054]')}
+              // the More page's Sign out colour
+              className={cn(SIDEBAR_BUTTON, 'mt-auto mb-1 font-semibold text-[#0e7c86] hover:text-[#0e7c86]')}
             >
               <span className="inline-flex shrink-0">
                 <SignOutIcon />
