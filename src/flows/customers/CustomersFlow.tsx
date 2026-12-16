@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { BackLink } from '@/components/app/BackLink';
@@ -9,32 +9,32 @@ import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { Callout } from '@/components/ui/Callout';
 import { LinkButton } from '@/components/ui/LinkButton';
 import { ListRow, Pill } from '@/components/ui/ListRow';
-import { ServerPagedList } from '@/components/ui/PagedList';
-import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
+import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
 import { StatTile } from '@/components/ui/StatTile';
-import { Switch } from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
 import { customerCopy as copy } from '@/data/customerCopy';
-import { useServerList } from '@/hooks/usePagedList';
-import { downloadCsv, parseCsv } from '@/lib/csv';
-import { formatPhoneForDisplay } from '@/lib/phone';
+import { parseCsv } from '@/lib/csv';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { usePageTitle } from '@/pages/app/usePageTitle';
-import { customerApi, type ConsentEntry, type CustomerStats, type ImportPreview, type ImportResult, type MarketingExport } from '@/services/customerApi';
+import { customerApi, type CustomerStats, type ImportPreview, type ImportResult } from '@/services/customerApi';
 import { ChipGroup } from '../services/ChipGroup';
 import { TickIllustration } from '../security/SecurityIcons';
 import { useFlowStep } from '../useFlowStep';
+import { CustomerList } from './CustomerList';
 import { CONTACT_FIELDS, IMPORTED_FIELDS, matchColumns, toContacts, type ColumnMatch } from './importRules';
+import { LoadFailed } from './LoadFailed';
+import { MarketingList } from './MarketingList';
+import { useLoad } from './useLoad';
 
-type Step = 'hub' | 'columns' | 'review' | 'done' | 'consent' | 'export';
+type Step = 'list' | 'import' | 'columns' | 'review' | 'done' | 'export';
 
 const SLUGS: Record<Step, string> = {
-  hub: '',
+  list: '',
+  import: 'import',
   columns: 'columns',
   review: 'review',
   done: 'imported',
-  consent: 'consent',
   export: 'export',
 };
 
@@ -56,7 +56,7 @@ const actionsClass = 'mt-6 flex flex-col gap-2.5 max-lg:mt-auto max-lg:pt-6 lg:f
 const besidePrimary = 'lg:mx-0 lg:w-[220px]';
 const sectionTitleClass = 'font-head mt-4 mb-4 text-[15px] font-semibold text-[#070b19]';
 
-// M-37 (with M-38 consent and M-06's customer count). owner only; staff get the locked page
+// M-38's customer list and marketing list, with M-37's import. owner only; staff get the locked page
 export function CustomersFlow() {
   const { business } = useAppData();
   const { step, goTo } = useFlowStep<Step>('/app/customers', SLUGS);
@@ -64,7 +64,8 @@ export function CustomersFlow() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<ImportFile | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
-  usePageTitle(copy.hub.title);
+  const navigate = useNavigate();
+  usePageTitle(copy.list.title);
 
   if (business.viewer.role === 'staff') return <Navigate to="/app/locked" replace />;
   if (step === null) return <NotFoundPage />;
@@ -92,7 +93,7 @@ export function CustomersFlow() {
     const trimmed = headers.map((header) => header.trim());
     setFile({ fileName: picked.name, headers: trimmed, rows, columns: matchColumns(trimmed) });
     setResult(null);
-    goTo('columns', { replace: step !== 'hub' });
+    goTo('columns', { replace: step !== 'import' });
   }
 
   const chooseFile = () => fileInput.current?.click();
@@ -103,12 +104,13 @@ export function CustomersFlow() {
   if (step === 'done' && (!file || !result)) return <Navigate to="/app/customers" replace />;
 
   let content: ReactNode;
-  if (step === 'hub') content = <HubStep onImport={chooseFile} onExport={() => goTo('export')} />;
+  if (step === 'list') content = <CustomerList onAdd={() => goTo('import')} onMarketingList={() => goTo('export')} />;
+  else if (step === 'import') content = <ImportStep onBack={() => goTo('list')} onImport={chooseFile} onExport={() => goTo('export')} />;
   else if (step === 'columns') {
     content = (
       <ColumnsStep
         file={file!}
-        onBack={() => goTo('hub')}
+        onBack={() => goTo('import')}
         onChooseAnother={chooseFile}
         onReview={(columns) => {
           setFile({ ...file!, columns });
@@ -127,9 +129,11 @@ export function CustomersFlow() {
         }}
       />
     );
-  } else if (step === 'done') content = <DoneStep file={file!} result={result!} onMarkWhoAgreed={() => goTo('consent')} />;
-  else if (step === 'consent') content = <ConsentStep onBack={() => goTo('hub')} onSaved={() => goTo('hub')} />;
-  else content = <ExportStep onBack={() => goTo('hub')} />;
+  } else if (step === 'done') {
+    // M-38.6: a yes is recorded per person, with how they said it
+    content = <DoneStep file={file!} result={result!} onMarkWhoAgreed={() => navigate('/app/customers?show=imported')} />;
+  }
+  else content = <MarketingList onBack={() => goTo('list')} />;
 
   return (
     <>
@@ -141,52 +145,8 @@ export function CustomersFlow() {
   );
 }
 
-/** loads one thing with the usual skeleton timing, error and retry */
-function useLoad<T>(fetch: () => Promise<T>) {
-  const [state, setState] = useState<{ status: 'loading' } | { status: 'failed' } | { status: 'ready'; data: T }>({ status: 'loading' });
-  const fetchRef = useRef(fetch);
-  useEffect(() => {
-    fetchRef.current = fetch;
-  });
-
-  const load = useCallback(async (isCancelled: () => boolean = () => false) => {
-    setState({ status: 'loading' });
-    try {
-      const data = await fetchRef.current();
-      if (!isCancelled()) setState({ status: 'ready', data });
-    } catch {
-      if (!isCancelled()) setState({ status: 'failed' });
-    }
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void load(() => cancelled);
-    return () => {
-      cancelled = true;
-    };
-  }, [load]);
-
-  const timing = useSkeletonTiming(state.status === 'loading');
-  return { state, retry: () => void load(), ...timing };
-}
-
-function LoadFailed({ message, retryLabel, onRetry }: { message: string; retryLabel: string; onRetry: () => void }) {
-  return (
-    <>
-      <Callout tone="error" live>
-        {message}
-      </Callout>
-      <Button variant="outline" fullWidth className="mt-4 lg:w-auto lg:self-start" onClick={onRetry}>
-        {retryLabel}
-      </Button>
-    </>
-  );
-}
-
-// M-37.1
-function HubStep({ onImport, onExport }: { onImport: () => void; onExport: () => void }) {
-  const navigate = useNavigate();
+// M-37.1. TODO(design): "Add customer" opens this until adding one by hand is designed
+function ImportStep({ onBack, onImport, onExport }: { onBack: () => void; onImport: () => void; onExport: () => void }) {
   const toast = useToast();
   const [source, setSource] = useState<Source>('file');
   const { state, retry, showSkeleton, showContent } = useLoad<CustomerStats>(() => customerApi.getStats());
@@ -217,7 +177,7 @@ function HubStep({ onImport, onExport }: { onImport: () => void; onExport: () =>
 
   return (
     <div className={columnClass}>
-      <BackLink label={hub.back} onClick={() => navigate('/app/more')} />
+      <BackLink label={hub.back} onClick={onBack} />
       <AuthHeading title={hub.title} description={hub.subtitle} />
       <PageCard className="max-lg:flex-1">
         {body}
@@ -445,130 +405,6 @@ function DoneStep({ file, result, onMarkWhoAgreed }: { file: ImportFile; result:
           </Button>
         </div>
       </PageCard>
-    </div>
-  );
-}
-
-const dayMonth = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-
-// M-37.5 (M-38)
-function ConsentStep({ onBack, onSaved }: { onBack: () => void; onSaved: () => void }) {
-  const toast = useToast();
-  const list = useServerList<ConsentEntry>((input) => customerApi.listConsent(input));
-  // only what the owner changed, by customer
-  const [changes, setChanges] = useState<Record<string, boolean>>({});
-  const [saving, setSaving] = useState(false);
-  const consent = copy.consent;
-  const changed = Object.keys(changes).length > 0;
-
-  function flip(entry: ConsentEntry, agreed: boolean) {
-    setChanges((previous) => {
-      const next = { ...previous };
-      if (agreed === (entry.consent !== null)) delete next[entry.id];
-      else next[entry.id] = agreed;
-      return next;
-    });
-  }
-
-  async function save() {
-    setSaving(true);
-    try {
-      await customerApi.saveConsent(Object.entries(changes).map(([id, agreed]) => ({ id, agreed })));
-      toast(consent.saved);
-      onSaved();
-    } catch (error) {
-      toast({ tone: 'error', title: consent.failed, description: requestErrorMessage(error) });
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className={columnClass}>
-      <BackLink label={consent.back} onClick={onBack} />
-      <AuthHeading title={consent.title} description={consent.subtitle} />
-      <PageCard className="max-lg:flex-1">
-        <ServerPagedList
-          list={list}
-          empty={consent.empty}
-          getKey={(entry) => entry.id}
-          renderItem={(entry) => {
-            const on = changes[entry.id] ?? entry.consent !== null;
-            return (
-              <ListRow
-                title={entry.name}
-                description={entry.consent ? consent.agreed(dayMonth(entry.consent.agreedAt), entry.consent.method) : consent.notAsked[entry.source]}
-                trailing={<Switch size="lg" checked={on} disabled={saving} label={consent.toggle(entry.name)} onChange={(next) => flip(entry, next)} />}
-              />
-            );
-          }}
-        />
-        <Callout tone="info" title={consent.noticeTitle} className="mt-4">
-          {consent.noticeBody}
-        </Callout>
-        <div className={actionsClass}>
-          <Button fullWidth className="lg:w-[280px]" loading={saving} disabled={!changed} onClick={() => void save()}>
-            <ButtonIcon name="check" />
-            {consent.save}
-          </Button>
-        </div>
-      </PageCard>
-    </div>
-  );
-}
-
-const PREVIEW_ROWS = 3;
-
-// M-37.6. the file keeps +234 numbers so other tools can read them; the screen shows them the local way
-function ExportStep({ onBack }: { onBack: () => void }) {
-  const toast = useToast();
-  const { state, retry, showSkeleton, showContent } = useLoad<MarketingExport>(() => customerApi.getMarketingExport());
-  const exp = copy.export;
-
-  function download(data: MarketingExport) {
-    downloadCsv([[...exp.header], ...data.included.map((contact) => [contact.name, contact.phone, contact.email])], exp.fileName);
-    toast(exp.done(data.included.length));
-  }
-
-  let body: ReactNode;
-  if (state.status === 'failed') body = <LoadFailed message={exp.loadFailed} retryLabel={exp.retry} onRetry={retry} />;
-  else if (state.status === 'loading' || !showContent) body = showSkeleton ? <ListRowsSkeleton rows={3} /> : null;
-  else {
-    const data = state.data;
-    body = (
-      <SkeletonReveal className="flex flex-1 flex-col">
-        <div className="grid grid-cols-2 gap-2.5">
-          <StatTile value={data.included.length} label={exp.included} />
-          <StatTile value={data.leftOut} label={exp.leftOut} />
-        </div>
-        {data.included.length > 0 && (
-          <ul className="mt-4 flex flex-col gap-2">
-            {data.included.slice(0, PREVIEW_ROWS).map((contact) => (
-              <li key={contact.id}>
-                <ListRow title={contact.name} description={formatPhoneForDisplay(contact.phone)} trailing={<Pill tone="success">{exp.agreed}</Pill>} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {data.leftOut > 0 && (
-          <Callout tone="notice" title={exp.leftOutTitle(data.leftOut)} className="mt-4">
-            {exp.leftOutBody}
-          </Callout>
-        )}
-        <div className={actionsClass}>
-          <Button fullWidth className="lg:w-[280px]" disabled={data.included.length === 0} onClick={() => download(data)}>
-            <ButtonIcon name="download" />
-            {exp.button(data.included.length)}
-          </Button>
-        </div>
-      </SkeletonReveal>
-    );
-  }
-
-  return (
-    <div className={columnClass}>
-      <BackLink label={exp.back} onClick={onBack} />
-      <AuthHeading title={exp.title} description={exp.subtitle} />
-      <PageCard className="max-lg:flex-1">{body}</PageCard>
     </div>
   );
 }

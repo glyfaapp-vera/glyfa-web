@@ -15,6 +15,7 @@ export const heroCopy = {
 
 export const commonCopy = {
   network: 'Something went wrong. Check your connection and try again.',
+  conflict: 'Something newer was saved. Reload the page to see it.',
   timeout: 'This is taking too long. Check your connection and try again.',
   server: 'Something went wrong on our side. Please try again in a moment.',
   /** 429. `at` is a time like "4:06 pm" */

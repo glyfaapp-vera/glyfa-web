@@ -1,13 +1,112 @@
-// M-37 Customers and contacts: import, marketing consent and export. text as in the design
+// M-38 Customers, marketing consent and the marketing list, and M-37's import. text as in the
+// design, with "they" where it says "she": we don't know who the customer is
 
-import type { ConsentMethod, ImportMergeReason, ImportSkipReason } from '@/services/customerTypes';
+import type { ConsentMethod, CustomerFilter, ImportMergeReason, ImportSkipReason } from '@/services/customerTypes';
 import type { ContactField } from '@/flows/customers/importRules';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
+const consentWay: Record<ConsentMethod, string> = {
+  'in-person': 'in person',
+  whatsapp: 'on WhatsApp',
+  'in-writing': 'in writing',
+};
+
 export const customerCopy = {
+  list: {
+    title: 'Customers',
+    /** "62 people · 19 happy to hear from you" */
+    subtitle: (people: number, agreed: number) => `${plural(people, 'person', 'people')} · ${agreed} happy to hear from you`,
+    marketingList: 'Marketing list',
+    add: 'Add customer',
+    search: 'Search by name or number',
+    filterLabel: 'Show',
+    filters: {
+      all: (count: number) => `All ${count}`,
+      agreed: (count: number) => `Agreed ${count}`,
+      'not-agreed': (count: number) => `Not agreed ${count}`,
+      imported: (count: number) => `Imported ${count}`,
+    } satisfies Record<CustomerFilter, (count: number) => string>,
+    columns: { customer: 'Customer', phone: 'Phone', lastVisit: 'Last visit', added: 'Added how', marketing: 'Marketing' },
+    lastVisit: (day: string) => `Last visit ${day}`,
+    noVisits: 'No visits yet',
+    source: { booking: 'Added', import: 'Imported' },
+    importedOn: (day: string) => `Imported ${day}`,
+    agreed: 'Agreed',
+    notAgreed: 'Not agreed',
+    importedTitle: 'Imported contacts start as not agreed',
+    importedBody: 'They stay out of marketing exports until you record a yes for each person.',
+    ask: 'Ask',
+    askOnWhatsApp: 'Ask on WhatsApp',
+    askLabel: (name: string) => `Ask ${name} on WhatsApp`,
+    /** filled in for the owner, who can change it before sending */
+    askMessage: (name: string, business: string) => `Hi ${name}, it’s ${business}. Would you like to get our offers and news on WhatsApp? Reply YES if you’re happy to.`,
+    empty: { all: 'No customers yet.', agreed: 'Nobody has agreed yet.', 'not-agreed': 'Everyone has agreed.', imported: 'No imported contacts.' } satisfies Record<CustomerFilter, string>,
+    loadFailed: 'We could not load your customers.',
+  },
+  person: {
+    back: 'Customers',
+    /** "0803 555 0142 · customer since Aug" */
+    since: (phone: string, month: string) => `${phone} · customer since ${month}`,
+    message: 'Message',
+    book: 'Book',
+    edit: 'Edit',
+    marketing: 'Marketing',
+    visits: 'Visits',
+    noVisits: 'No visits yet.',
+    visitWith: (service: string, staff: string) => `${service} with ${staff}`,
+    switchTitle: 'Happy to hear from you',
+    switchOff: (name: string) => `Not agreed · off until ${name} says yes`,
+    switchOn: (method: ConsentMethod, day: string) => `Agreed ${consentWay[method]} · ${day}`,
+    switchWithdrew: (day: string) => `Withdrew · ${day}`,
+    hint: (name: string) => `Switch on only when ${name} has told you they’re happy to get offers and news.`,
+    changedMind: (name: string) => `${name} changed their mind? Withdraw`,
+    leftOut: (name: string) => `${name} is left out of marketing exports.`,
+    history: 'Consent history',
+    agreed: (method: ConsentMethod) => `Agreed ${consentWay[method]}`,
+    withdrew: 'Withdrew',
+    recorded: (when: string, by: string) => `${when} · recorded by ${by}`,
+    saved: (name: string) => `${name} is on your marketing list now.`,
+    withdrawn: (name: string) => `Consent withdrawn for ${name}.`,
+    undo: 'Undo',
+    failed: 'Nothing was changed',
+    loadFailed: 'We could not load this customer.',
+    notFound: 'This customer is no longer in your list.',
+  },
+  how: {
+    /** desktop heading, phones get the short one over the question */
+    title: (name: string) => `How did ${name} say yes?`,
+    shortTitle: (name: string) => `${name} said yes`,
+    question: 'How did they tell you?',
+    subtitle: 'This is saved with the date and who recorded it.',
+    options: {
+      'in-person': { title: 'In person', short: 'At the salon', long: 'At the salon' },
+      whatsapp: { title: 'On WhatsApp', short: 'In a chat', long: 'In a chat with you' },
+      'in-writing': { title: 'In writing', short: 'Form or paper', long: 'On a form or paper' },
+    } satisfies Record<ConsentMethod, { title: string; short: string; long: string }>,
+    recorded: (day: string, by: string) => `Today, ${day} · recorded by ${by}`,
+    you: 'you',
+    cancel: 'Cancel',
+    save: 'Save',
+    saveConsent: 'Save consent',
+  },
+  withdraw: {
+    title: (name: string) => `Withdraw ${name}’s consent?`,
+    body: 'They’ll be left out of every marketing list from now on. You can record a yes again if they change their mind.',
+    keep: 'Keep',
+    confirm: 'Withdraw',
+  },
+  visit: {
+    title: 'Marketing',
+    switchTitle: (name: string) => `${name} is happy to hear from us`,
+    ask: 'Ask during the visit',
+    hint: (name: string, owner: string) => `Switch on only if ${name} says yes. ${owner} sees who recorded it.`,
+    saved: (name: string) => `${name} said yes. Saved.`,
+    lockedTitle: 'Marketing list',
+    lockedBody: (owner: string) => `Only ${owner} can see and download it.`,
+  },
   hub: {
-    back: 'More',
+    back: 'Customers',
     title: 'Customers and contacts',
     subtitle: 'Your customers belong to you. Bring them from another app and keep your own list.',
     customers: 'Customers',
@@ -84,40 +183,34 @@ export const customerCopy = {
     noticeBody: 'Imported contacts stay out of exports until you record that they agreed.',
     markWhoAgreed: 'Mark who agreed',
   },
-  consent: {
-    back: 'Customers',
-    title: 'Marketing consent',
-    subtitle: 'Turn on only for people who told you they’re happy to hear from you.',
-    agreed: (date: string, method: ConsentMethod) => `Agreed ${date} · ${consentMethod[method]}`,
-    notAsked: { import: 'Imported · not asked yet', booking: 'Booked you · not asked yet' },
-    toggle: (name: string) => `${name} agreed to marketing`,
-    empty: 'No customers yet.',
-    noticeTitle: 'Consent is saved with the date',
-    noticeBody: 'You can change it any time. Customers can also opt out.',
-    save: 'Save consent',
-    saved: { title: 'Consent saved' },
-    failed: 'Consent was not saved',
-  },
   export: {
     back: 'Customers',
-    title: 'Export marketing list',
-    subtitle: 'Only customers who agreed are included.',
-    included: 'In this export',
-    leftOut: 'Left out',
+    title: 'Marketing list',
+    subtitle: 'Only customers who said yes.',
+    included: (count: number) => (count === 1 ? 'customer included' : 'customers included'),
+    recorded: 'Each has a recorded yes',
+    /** "Tola, Funke, Bisi and 16 more" */
+    names: (names: string[], more: number) => (more > 0 ? `${names.join(', ')} and ${more} more` : names.join(', ')),
+    leftOut: (count: number) => `${count} left out`,
+    why: {
+      imported: (count: number) => `${count} imported, no yes recorded`,
+      neverAsked: (count: number) => `${count} never asked`,
+      withdrew: (count: number) => `${count} withdrew`,
+    },
+    format: 'Format',
+    formats: { csv: 'CSV for Excel', vcf: 'Phone contacts' },
+    preview: (shown: number, total: number) => (shown < total ? `Preview · first ${shown} of ${total}` : 'Preview'),
     agreed: 'Agreed',
-    leftOutTitle: (count: number) => `${plural(count, 'contact', 'contacts')} left out`,
-    leftOutBody: 'Imported contacts who haven’t agreed to marketing are never exported.',
-    button: (count: number) => `Export ${plural(count, 'contact', 'contacts')} (CSV)`,
-    fileName: 'glyfa-marketing-list.csv',
+    download: 'Download',
+    downloadCount: (count: number) => `Download ${plural(count, 'contact', 'contacts')}`,
+    contacts: (count: number) => plural(count, 'contact', 'contacts'),
+    ownerOnly: { csv: 'CSV · owner only', vcf: 'Phone contacts · owner only' },
+    share: 'Share the list',
+    nobody: 'Nobody has said yes yet. Record a yes on a customer’s page and they’ll show here.',
+    fileName: 'glyfa-marketing-list',
     header: ['Name', 'Phone', 'Email'],
-    done: (count: number) => ({ title: `Exported ${plural(count, 'contact', 'contacts')}` }),
+    done: (count: number) => ({ title: `Downloaded ${plural(count, 'contact', 'contacts')}` }),
     loadFailed: 'We could not load your marketing list.',
     retry: 'Try again',
   },
 } as const;
-
-const consentMethod: Record<ConsentMethod, string> = {
-  'in-person': 'told you in person',
-  whatsapp: 'by WhatsApp',
-  'in-app': 'recorded by you',
-};

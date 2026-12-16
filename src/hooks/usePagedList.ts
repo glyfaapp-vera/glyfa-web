@@ -60,6 +60,8 @@ type ServerState<T> = { status: 'loading'; previous: Page<T> | null } | { status
  */
 export function useServerList<T, E extends HTMLElement = HTMLUListElement>(
   fetchPage: (input: { page: number; search: string }) => Promise<Page<T>>,
+  /** what else the list is narrowed by; a new one fetches again. go to page 1 when it changes */
+  filter = '',
 ) {
   const [query, setQueryState] = useState('');
   const [search, setSearch] = useState('');
@@ -95,7 +97,7 @@ export function useServerList<T, E extends HTMLElement = HTMLUListElement>(
     return () => {
       current = false;
     };
-  }, [requested, search, attempt]);
+  }, [requested, search, filter, attempt]);
 
   const page = state.status === 'ready' ? state.page : state.status === 'loading' ? state.previous : null;
 

@@ -1,7 +1,9 @@
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
+import { darkButtonClass } from '@/components/ui/buttonStyles';
 import { calendarCopy } from '@/data/calendarCopy';
 import { bookingSpan, toMinutes, workingWindow } from '@/lib/availability';
+import { cn } from '@/lib/cn';
 import type { Availability, CalendarBooking, TeamPerson } from '@/services/availabilityTypes';
 import { formatDay } from '../calendarRules';
 import { formatHour, formatHourRange, joinNames, nextVisit } from '../visitRules';
@@ -117,7 +119,7 @@ export function EmptyDayCard({ dateKey: key, people, availability, closed, onSha
         </p>
         {open && (
           <div className="flex flex-wrap justify-center gap-2.5">
-            <Button variant="outline" className="h-10 border-[#070b19] bg-[#070b19] text-white hover:text-[#070b19] lg:h-10 [&_img]:invert [&_img]:transition hover:[&_img]:invert-0" onClick={onShare}>
+            <Button variant="outline" className={cn(darkButtonClass, 'h-10 lg:h-10')} onClick={onShare}>
               <ButtonIcon name="share" />
               {copy.shareLink}
             </Button>

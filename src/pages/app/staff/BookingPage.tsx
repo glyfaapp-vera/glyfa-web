@@ -8,6 +8,7 @@ import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/component
 import { TextLink } from '@/components/ui/TextLink';
 import { useToast } from '@/components/ui/Toast';
 import { staffCopy } from '@/data/teamCopy';
+import { VisitConsentSection } from '@/flows/customers/VisitConsentSection';
 import { formatBookingDay } from '@/flows/home/homeRules';
 import { OwnerOnlyNotice } from '@/flows/shared/OwnerOnlyNotice';
 import { StepActions, stepRootClass } from '@/flows/shared/StepActions';
@@ -37,6 +38,8 @@ export function BookingPage() {
   const [markFailed, setMarkFailed] = useState<string | null>(null);
   const { showSkeleton, showContent } = useSkeletonTiming(load.status === 'loading');
   const [owner, setOwner] = useState(false);
+  /** set for staff only, the owner records consent on the customer's page */
+  const [ownerName, setOwnerName] = useState<string | null>(null);
 
   // owners can open every booking and get the owner panel, staff only their own
   useEffect(() => {
@@ -44,7 +47,9 @@ export function BookingPage() {
     businessApi
       .getProfile()
       .then((state) => {
-        if (!cancelled) setOwner(state.viewer.role === 'owner');
+        if (cancelled) return;
+        setOwner(state.viewer.role === 'owner');
+        if (state.viewer.role === 'staff') setOwnerName(state.ownerName);
       })
       .catch(() => undefined);
     return () => {
@@ -116,7 +121,7 @@ export function BookingPage() {
     <StaffLayout onBack={toBookings} backLabel={owner ? undefined : copy.back} owner={owner}>
       {load.status === 'ready' && showContent ? (
         <SkeletonReveal>
-          <BookingDetailView booking={load.booking} marking={marking} markFailed={markFailed} onMark={(next) => void mark(next)} />
+          <BookingDetailView booking={load.booking} ownerName={ownerName} marking={marking} markFailed={markFailed} onMark={(next) => void mark(next)} />
         </SkeletonReveal>
       ) : load.status === 'failed' ? (
         <Callout tone="error" live>
@@ -131,11 +136,13 @@ export function BookingPage() {
 
 function BookingDetailView({
   booking,
+  ownerName,
   marking,
   markFailed,
   onMark,
 }: {
   booking: BookingDetail;
+  ownerName: string | null;
   marking: BookingMark | null;
   markFailed: string | null;
   onMark: (mark: BookingMark) => void;
@@ -167,6 +174,7 @@ function BookingDetailView({
           />
         </li>
       </ul>
+      {ownerName && <VisitConsentSection bookingId={booking.id} name={booking.customerFirstName} ownerName={ownerName} />}
       {markFailed && (
         <Callout tone="error" live className="mt-4">
           {markFailed}

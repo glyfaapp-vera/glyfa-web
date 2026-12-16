@@ -64,15 +64,7 @@ function escapeCell(value: string): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-/** saves the rows as a file. the BOM makes Excel read names with accents correctly */
-export function downloadCsv(rows: readonly (readonly string[])[], fileName: string) {
-  const url = URL.createObjectURL(new Blob(['﻿', toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // Safari needs the URL a moment longer than the click
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+/** the rows as a file. the BOM makes Excel read names with accents correctly */
+export function csvFile(rows: readonly (readonly string[])[], fileName: string): File {
+  return new File(['\ufeff', toCsv(rows)], fileName, { type: 'text/csv;charset=utf-8' });
 }

@@ -20,6 +20,8 @@ export type AuthErrorCode =
   | 'forbidden'
   /** 409 on linking Google: that Google account is already on another glyfa account */
   | 'google-taken'
+  /** something newer was saved since */
+  | 'conflict'
   /** 429: asked again too soon, or too many tries. retryAt says when, if the backend did */
   | 'too-many'
   | 'timeout'
