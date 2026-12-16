@@ -6,44 +6,24 @@ export const calendarCopy = {
   calendar: {
     title: 'Calendar',
     description: 'The customer confirms each booking, never you.',
-    descriptionDesktop: 'Your visits. The customer confirms each booking, never you.',
     everyone: 'Everyone',
     whose: 'Whose bookings',
     earlier: 'Earlier',
     later: 'Later',
     earlierLabel: 'Show the week before',
     laterLabel: 'Show the next week',
-    hours: 'Hours',
-    hoursAndDaysOff: 'Hours and days off',
-    /** "Tue 17 Nov · 9:00 – 18:00" */
-    dayLine: (day: string, hours: string) => `${day} · ${hours}`,
-    dayLineOpen: (day: string, hours: string) => `${day} · open ${hours}`,
-    closed: 'Closed',
-    dayOff: (who: string | null) => (who ? `${who} is off` : 'Day off'),
-    noBookings: 'No bookings on this day.',
-    breakRow: (label: string, range: string) => `${label} break · ${range}`,
-    breakNotOffered: 'not offered to customers',
     /** "10am · Ada" */
     bookingTitle: (time: string, customer: string) => `${time} · ${customer}`,
     bookingWith: (service: string, staff: string) => `${service} with ${staff}`,
-    /** booked time blocks itself (M-15.4): "Braids with Chioma · blocked till 5pm" */
-    bookingLine: (what: string, ends: string) => `${what} · blocked till ${ends}`,
     status: { confirmed: 'Confirmed', pending: 'Waiting', cancelled: 'Cancelled' },
     hasBookings: 'Has bookings',
     notWorking: 'Not working',
     loadFailed: 'We could not load the calendar.',
     retry: 'Try again',
-    thisWeek: 'This week',
-    weekHours: 'Hours',
-    weekBreak: 'Break',
-    weekDaysOff: 'Days off',
-    noDaysOffThisWeek: 'None this week',
-    neverOfferedTitle: 'Never offered',
-    neverOfferedShort: 'Customers only see times inside hours, outside breaks and days off.',
   },
 
-  /** M-14 on phones */
-  mobile: {
+  /** M-14, phones and desktop */
+  visitCalendar: {
     staffTitle: 'My calendar',
     staffDescription: (owner: string) => `Only your visits. ${owner} sees everyone’s.`,
     day: 'Day',
@@ -59,11 +39,24 @@ export const calendarCopy = {
     confirmed: 'Confirmed',
     waitingForCustomer: 'Waiting for customer',
     waitingDot: 'Has a visit waiting for the customer',
+    waitingDotWide: 'Has a visit waiting for the customer · tap a cell to open that day',
     now: 'Now',
     /** "Chioma · 2 visits on Tue 17 Nov" */
     personDay: (name: string, visits: string, day: string) => `${name} · ${visits.charAt(0).toLowerCase()}${visits.slice(1)} on ${day}`,
     /** "6 free times left, 9am to 5pm." */
     freeTimes: (count: number, range: string) => (count === 0 ? `No free times left, ${range}.` : `${count} free ${count === 1 ? 'time' : 'times'} left, ${range}.`),
+    /** "2 visits · 6 free times left, 9am to 5pm" */
+    dayCount: (visits: string, free: number, range: string) => `${visits} · ${free === 0 ? 'no free times left' : `${free} free ${free === 1 ? 'time' : 'times'} left`}, ${range}`,
+    /** "Chioma · Tue 17 Nov" */
+    personAndDay: (name: string, day: string) => `${name} · ${day}`,
+    personAndTitle: (name: string, title: string) => `${name} · ${title}`,
+    todayIs: (day: string) => `Today, ${day}`,
+    visitsWord: (count: number) => (count === 1 ? 'visit' : 'visits'),
+    freeTimesWord: (count: number) => (count === 1 ? 'free time left' : 'free times left'),
+    next: (customer: string, time: string) => `Next: ${customer} at ${time}`,
+    first: (customer: string, time: string) => `First: ${customer} at ${time}`,
+    nextLine: (service: string, waiting: boolean) => `${service} · ${waiting ? 'waiting for customer' : 'confirmed'}`,
+    openTimesLabel: 'Free times',
     bookWith: (name: string) => `Book a visit with ${name}`,
     bookVisit: 'Book a visit',
     shareLink: 'Share booking link',
@@ -81,6 +74,12 @@ export const calendarCopy = {
     openDay: (name: string, day: string) => `Open ${name}’s day, ${day}`,
     openVisit: (time: string, customer: string) => `${time}, ${customer}. Open the visit`,
     sheet: {
+      heading: 'Visit',
+      /** "Braids for Ada" */
+      serviceFor: (service: string, customer: string) => `${service} for ${customer}`,
+      deposit: 'Deposit',
+      depositPaid: (amount: string) => `${amount} paid`,
+      share: 'Share this visit',
       title: (time: string, customer: string) => `${time} · ${customer}`,
       what: (service: string, staff: string) => `${service} with ${staff}`,
       confirmedBy: (customer: string) => `Confirmed by ${customer} on WhatsApp`,

@@ -23,13 +23,19 @@ const OWNER_ROWS = [
   { key: 'team', to: '/app/team' },
   { key: 'bookingLink', to: '/app/booking-link' },
   { key: 'customers', to: '/app/customers' },
+  { key: 'hours', to: '/app/calendar/hours' },
+  { key: 'blockTime', to: '/app/calendar/block' },
   { key: 'activity', to: '/app/activity' },
   { key: 'payout', to: '/app/payout' },
   { key: 'security', to: '/security' },
 ] as const;
 
-// TODO(design): no staff More yet, staff only get sign-in and security
-const STAFF_ROWS = [{ key: 'security', to: '/security' }] as const;
+// TODO(design): no staff More yet
+const STAFF_ROWS = [
+  { key: 'hours', to: '/app/calendar/hours' },
+  { key: 'blockTime', to: '/app/calendar/block' },
+  { key: 'security', to: '/security' },
+] as const;
 
 export function MorePage() {
   const navigate = useNavigate();

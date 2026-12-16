@@ -1,11 +1,19 @@
-// M-14 mobile calendar: grid maths and the short time formats the design uses
+// M-14 calendar: grid maths and the short time formats the design uses
 
 import { bookingSpan, dayOffOn, weekdayOfKey, workingWindow } from '@/lib/availability';
 import type { Availability, CalendarBooking } from '@/services/availabilityTypes';
 import type { OpeningHours } from '@/services/businessTypes';
 
-/** px per hour in the day grid (M-14.1) */
-export const HOUR_PX = 38;
+export interface GridScale {
+  /** px per hour */
+  hour: number;
+  /** what a visit leaves free of its slot, so back-to-back visits don't touch */
+  trim: number;
+}
+
+/** the day grid on phones and on desktop (M-14.1) */
+export const PHONE_SCALE: GridScale = { hour: 38, trim: 3 };
+export const DESKTOP_SCALE: GridScale = { hour: 64, trim: 4 };
 
 /** "9am", "12pm", "10:30am" from minutes after midnight */
 export function formatHour(minutes: number): string {
@@ -42,12 +50,12 @@ export function gridRange(windows: readonly { start: number; end: number }[], sp
 }
 
 /** y of a time inside the grid, from the first hour line */
-export const minutesToY = (minutes: number, range: GridRange) => ((minutes - range.start) / 60) * HOUR_PX;
+export const minutesToY = (minutes: number, range: GridRange, scale: GridScale) => ((minutes - range.start) / 60) * scale.hour;
 
-/** a visit sits 2px under its start line and stops 1px short of its end line, like the design */
-export function blockBox(start: number, end: number, range: GridRange, minHeight = 0) {
-  const top = minutesToY(start, range) + 2;
-  const height = Math.max(((end - start) / 60) * HOUR_PX - 3, minHeight);
+/** a visit sits 2px under its start line and stops just short of its end line, like the design */
+export function blockBox(start: number, end: number, range: GridRange, scale: GridScale, minHeight = 0) {
+  const top = minutesToY(start, range, scale) + 2;
+  const height = Math.max(((end - start) / 60) * scale.hour - scale.trim, minHeight);
   return { top, height };
 }
 
@@ -88,6 +96,11 @@ export type ListDay =
   | { kind: 'empty' }
   | { kind: 'off' }
   | { kind: 'closed' };
+
+/** the next visit that hasn't started yet, from a day's visits */
+export function nextVisit(bookings: readonly CalendarBooking[], now: Date): CalendarBooking | null {
+  return [...bookings].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).find((booking) => new Date(booking.startsAt) >= now) ?? null;
+}
 
 /** one row of the one-column week list (M-14.7) */
 export function listDay(availability: Availability | undefined, bookings: readonly CalendarBooking[], key: string, closed: boolean): ListDay {

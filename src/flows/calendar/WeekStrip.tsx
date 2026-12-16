@@ -25,15 +25,13 @@ interface WeekStripProps {
   label: string;
   /** Earlier / week / Later above the days. off where the page puts them elsewhere */
   showNav?: boolean;
-  /** 64px days on desktop, for the calendar's wide day panel */
-  wide?: boolean;
   className?: string;
 }
 
 const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 
 // the design's Cal/Day: default, selected, range and off (struck through)
-export function WeekStrip({ start, canGoEarlier, onShift, dayState, onPick, label, showNav = true, wide = false, className }: WeekStripProps) {
+export function WeekStrip({ start, canGoEarlier, onShift, dayState, onPick, label, showNav = true, className }: WeekStripProps) {
   const days = weekFrom(start);
 
   return (
@@ -56,7 +54,6 @@ export function WeekStrip({ start, canGoEarlier, onShift, dayState, onPick, labe
               onClick={() => onPick(key)}
               className={cn(
                 'flex h-[62px] w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] py-1.5 transition duration-200 active:scale-95 motion-reduce:active:scale-100',
-                wide && 'lg:w-16',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
                 state.selected
                   ? 'border-2 border-[#0b0f19] bg-[#eeff00]'

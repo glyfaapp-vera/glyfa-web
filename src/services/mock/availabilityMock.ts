@@ -14,11 +14,13 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 const PEOPLE: TeamPerson[] = [
   { id: 'm1', name: 'Ngozi', role: 'owner' },
-  { id: 'm2', name: 'Chioma', role: 'staff' },
-  { id: 'm3', name: 'Blessing', role: 'staff' },
+  { id: 'm2', name: 'Chioma', role: 'staff', title: 'Stylist' },
+  { id: 'm3', name: 'Blessing', role: 'staff', title: 'Stylist' },
 ];
 
 const SERVICE_MINUTES: Record<string, number> = { Braids: 180, 'Wig install': 120, 'Relaxer and trim': 90 };
+
+const SERVICE_DEPOSIT: Record<string, number> = { Braids: 2000, 'Wig install': 3600 };
 
 function week(start: string, end: string, days: readonly Weekday[]): WeeklyHours {
   return Object.fromEntries(WEEKDAYS.map((day) => [day, { open: days.includes(day), start, end }])) as WeeklyHours;
@@ -59,7 +61,7 @@ function booking(id: string, staffId: string, daysFromToday: number, hour: numbe
   const end = new Date(start.getTime() + (SERVICE_MINUTES[service] ?? 60) * 60_000);
   const staffName = PEOPLE.find((person) => person.id === staffId)?.name ?? '';
   const customerPhone = `+234803555${String(1000 + ((customer.length * 37 + hour * 11) % 9000)).padStart(4, '0')}`;
-  return { id, startsAt: start.toISOString(), endsAt: end.toISOString(), service, customerFirstName: customer, status, staffId, staffName, customerPhone, bookedVia: 'link' };
+  return { id, startsAt: start.toISOString(), endsAt: end.toISOString(), service, customerFirstName: customer, status, staffId, staffName, customerPhone, bookedVia: 'link', depositPaid: status === 'confirmed' ? (SERVICE_DEPOSIT[service] ?? 0) : 0 };
 }
 
 /** keeps the clash bookings a few working days ahead of today */

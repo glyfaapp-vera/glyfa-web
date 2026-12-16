@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Availability, CalendarBooking, WeeklyHours } from '@/services/availabilityTypes';
 import { WEEKDAYS } from '@/services/businessTypes';
-import { blockBox, businessClosed, formatHour, formatHourRange, gridRange, joinNames, listDay, visitSize, weekCell, whatsAppLink } from './mobileCalendarRules';
+import { blockBox, businessClosed, DESKTOP_SCALE, formatHour, formatHourRange, gridRange, joinNames, listDay, nextVisit, PHONE_SCALE, visitSize, weekCell, whatsAppLink } from './visitRules';
 
 const weekly = Object.fromEntries(WEEKDAYS.map((day) => [day, { open: day !== 'sun', start: '09:00', end: '17:00' }])) as WeeklyHours;
 const person: Availability = { memberId: 'm2', weekly, breaks: [], daysOff: [{ id: 'd', from: '2026-11-20', to: '2026-11-20', reason: 'leave' }] };
@@ -43,10 +43,22 @@ describe('day grid', () => {
   it('places visits like Cal/Visit', () => {
     const range = { start: 540, end: 1020 };
     // Ada 10am–12pm sits 2px under the 10am line, 73px tall
-    expect(blockBox(600, 720, range)).toEqual({ top: 40, height: 73 });
+    expect(blockBox(600, 720, range, PHONE_SCALE)).toEqual({ top: 40, height: 73 });
+    // desktop: 64px an hour, 124px tall
+    expect(blockBox(600, 720, range, DESKTOP_SCALE)).toEqual({ top: 66, height: 124 });
+    expect(blockBox(540, 630, range, DESKTOP_SCALE)).toEqual({ top: 2, height: 92 });
     expect(visitSize(54)).toEqual({ compact: false, showTime: false });
     expect(visitSize(73)).toEqual({ compact: false, showTime: true });
     expect(visitSize(30).compact).toBe(true);
+  });
+});
+
+describe('next visit', () => {
+  it('skips visits that already started', () => {
+    const day = [visit('b', 17, 14), visit('a', 17, 10)];
+    expect(nextVisit(day, new Date(2026, 10, 17, 8))?.id).toBe('a');
+    expect(nextVisit(day, new Date(2026, 10, 17, 11))?.id).toBe('b');
+    expect(nextVisit(day, new Date(2026, 10, 17, 15))).toBeNull();
   });
 });
 

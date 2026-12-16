@@ -4,10 +4,10 @@ import { bookingSpan, parseDateKey } from '@/lib/availability';
 import { cn } from '@/lib/cn';
 import type { Availability, CalendarBooking, TeamPerson } from '@/services/availabilityTypes';
 import { formatDay, formatShortTime } from '../calendarRules';
-import { StatusDot } from './DayGrid';
-import { initialOf, listDay, weekCell, type WeekCell } from './mobileCalendarRules';
+import { StatusDot } from '../DayGrid';
+import { initialOf, listDay, weekCell, type WeekCell } from '../visitRules';
 
-const copy = calendarCopy.mobile;
+const copy = calendarCopy.visitCalendar;
 const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 
 interface WeekProps {
@@ -44,7 +44,7 @@ export function WeekGrid({ days, today, people, availability, bookings, closed, 
               <p className="font-body flex h-[42px] flex-1 items-center justify-center rounded-[8px] bg-white text-[10px] font-semibold text-[#4c5b73]">{copy.closed}</p>
             ) : (
               people.map((person) => (
-                <Cell
+                <WeekCellButton
                   key={person.id}
                   cell={weekCell(availability[person.id], dayBookings.filter((booking) => booking.staffId === person.id), key, formatShortTime)}
                   label={copy.openDay(person.name, formatDay(key))}
@@ -64,7 +64,8 @@ export function WeekGrid({ days, today, people, availability, bookings, closed, 
   );
 }
 
-function Cell({ cell, label, onClick }: { cell: WeekCell; label: string; onClick: () => void }) {
+/** Cal/Week cell, also used by the desktop week */
+export function WeekCellButton({ cell, label, onClick, className }: { cell: WeekCell; label: string; onClick: () => void; className?: string }) {
   return (
     <button
       type="button"
@@ -75,6 +76,7 @@ function Cell({ cell, label, onClick }: { cell: WeekCell; label: string; onClick
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-1',
         cell.kind === 'off' ? 'border-dashed border-[#dce2eb] bg-white' : 'border-[#dce2eb]',
         cell.kind === 'visits' && 'gap-[3px] bg-white',
+        className,
       )}
     >
       {cell.kind === 'visits' ? (
