@@ -726,7 +726,12 @@ export function FluidGlass({
         gl.deleteFramebuffer(shadowTarget);
         gl.deleteVertexArray(vao);
       }
-      // no loseContext() here: StrictMode remounts with the same canvas and would get a dead context
+      // give the context back once the canvas has really left the page, browsers only allow about
+      // 16 at a time. checked a moment later because StrictMode remounts with the same canvas,
+      // which would get a dead context
+      setTimeout(() => {
+        if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      }, 0);
     };
   }, [generation]);
 
