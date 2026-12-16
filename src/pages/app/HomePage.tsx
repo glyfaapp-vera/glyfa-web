@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
+import { CountUp } from '@/components/effects/CountUp';
 import { GreetingBanner } from '@/components/app/GreetingBanner';
 import { Button } from '@/components/ui/Button';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
@@ -145,8 +146,8 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
     { key: 'shareLink', label: copy.quickActions.shareLink, icon: QUICK_ACTION_ICON_URLS.shareLink, to: '/app/booking-link' },
   ] as const;
   const stats = [
-    { value: String(home.month.jobsDone), label: copy.jobsDone },
-    { value: String(home.month.repeatCustomers), label: copy.repeatCustomers },
+    { value: <CountUp value={home.month.jobsDone} format={String} duration={900} />, label: copy.jobsDone },
+    { value: <CountUp value={home.month.repeatCustomers} format={String} duration={900} />, label: copy.repeatCustomers },
     { value: copy.trend[home.month.trend], label: copy.onLastMonth },
   ];
 

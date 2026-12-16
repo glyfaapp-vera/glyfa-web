@@ -6,6 +6,7 @@ import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { darkButtonClass } from '@/components/ui/buttonStyles';
+import { GooeySelect } from '@/components/ui/GooeySelect';
 import { useToast } from '@/components/ui/Toast';
 import { staffBookingCopy } from '@/data/staffBookingCopy';
 import { cn } from '@/lib/cn';
@@ -19,7 +20,6 @@ import { fullStepClass, HoursDialog } from '../hours/HoursParts';
 import { StepActions } from '../shared/StepActions';
 import { StaffHome } from './StaffHome';
 import { visitState } from './visitMarks';
-import arrowRight from '@/assets/icons/arrow-right.svg';
 
 const copy = staffBookingCopy.ask;
 const KINDS: readonly ChangeKind[] = ['move', 'give', 'cancel'];
@@ -72,26 +72,19 @@ function AskForm({ bookings, ownerName, desktop }: { bookings: HomeBooking[]; ow
 
   const label = 'font-body text-[13px] font-semibold leading-4 text-[#4c5b73]';
   const what = (booking: HomeBooking) => staffBookingCopy.visit.title(booking.service, booking.customerFirstName);
+  const optionText = (booking: HomeBooking) => copy.option(formatBookingDay(booking.startsAt), what(booking));
   const fields = chosen ? (
     <div className="flex flex-col gap-3.5 lg:gap-4">
-      <label htmlFor={`${id}-booking`} className={label}>
-        {copy.which}
-      </label>
-      {/* the phone's own picker opens from the whole row */}
-      <div className="font-body relative flex min-h-[66px] items-center gap-3 rounded-[14px] border border-[#dce2eb] bg-white px-4 py-3.5 transition-colors focus-within:ring-2 focus-within:ring-[#070b19] hover:bg-[#fdffe3]">
-        <div aria-hidden="true" className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold leading-[18px] text-[#070b19]">{formatBookingDay(chosen.startsAt)}</p>
-          <p className="mt-0.5 text-[13px] leading-4 text-[#4c5b73]">{what(chosen)}</p>
-        </div>
-        <img src={arrowRight} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
-        <select id={`${id}-booking`} value={bookingId} disabled={sending} onChange={(event) => setBookingId(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-[16px] opacity-0">
-          {open.map((booking) => (
-            <option key={booking.id} value={booking.id}>
-              {copy.option(formatBookingDay(booking.startsAt), what(booking))}
-            </option>
-          ))}
-        </select>
-      </div>
+      <GooeySelect
+        label={copy.which}
+        searchable={false}
+        options={open.map(optionText)}
+        value={optionText(chosen)}
+        onChange={(text) => {
+          const next = open.find((booking) => optionText(booking) === text);
+          if (next && !sending) setBookingId(next.id);
+        }}
+      />
       <p className={label}>{copy.what}</p>
       <RateChips label={copy.what} options={KINDS} value={change} format={(kind) => copy.kinds[kind]} onChange={(kind) => !sending && setChange(kind)} />
       <label htmlFor={`${id}-note`} className={label}>

@@ -18,11 +18,17 @@ interface AdaptiveStepperProps {
   /** tap the number to type an exact value */
   editable?: boolean;
   hasError?: boolean;
+  /** e.g. while saving */
+  disabled?: boolean;
+  /** lg is for a page's one main figure */
+  size?: 'md' | 'lg';
   className?: string;
 }
 
-const SIZE = 36;
-const GAP = 6;
+const SIZES = {
+  md: { size: 36, gap: 6, text: 'text-[14px]', icon: 'h-3.5 w-3.5' },
+  lg: { size: 60, gap: 8, text: 'text-[34px]', icon: 'h-5 w-5' },
+};
 /** the liquid that joins the shapes while they melt */
 const SURFACE = '#eef0f3';
 
@@ -46,8 +52,11 @@ export function AdaptiveStepper({
   valueWidth = 96,
   editable = false,
   hasError = false,
+  disabled = false,
+  size = 'md',
   className,
 }: AdaptiveStepperProps) {
+  const { size: SIZE, gap: GAP, text, icon } = SIZES[size];
   const filterId = `stepper-goo-${useId().replace(/:/g, '')}`;
   const atMin = value <= min;
   const atMax = value >= max;
@@ -95,7 +104,7 @@ export function AdaptiveStepper({
   const at = (box: Box): CSSProperties => ({ left: box.x, top: box.y, width: box.w, height: box.h });
 
   return (
-    <div role="group" aria-label={label} className={cn('relative shrink-0', className)} style={{ width, height: SIZE }}>
+    <div role="group" aria-label={label} className={cn('relative shrink-0 transition-opacity', disabled && 'opacity-50', className)} style={{ width, height: SIZE }}>
       {GOO_SUPPORTED && (
         <svg aria-hidden="true" className="absolute h-0 w-0">
           <defs>
@@ -131,7 +140,7 @@ export function AdaptiveStepper({
         ref={minusRef}
         type="button"
         aria-label={`Decrease ${label.toLowerCase()}`}
-        disabled={atMin}
+        disabled={disabled || atMin}
         aria-hidden={atMin || undefined}
         tabIndex={atMin ? -1 : 0}
         onClick={() => onChange(clamp(value - step))}
@@ -143,7 +152,7 @@ export function AdaptiveStepper({
         )}
         style={at(atMin ? { ...minus, w: 0, h: 0 } : minus)}
       >
-        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5"><path d="M3.5 8h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className={icon}><path d="M3.5 8h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
       </button>
 
       <div className="stepper-shape absolute flex items-center justify-center overflow-hidden" style={at(pill)}>
@@ -159,20 +168,21 @@ export function AdaptiveStepper({
               if (event.key === 'Enter') commitTyped();
               if (event.key === 'Escape') setTyping(false);
             }}
-            className="font-head h-full w-full bg-transparent text-center text-[14px] font-semibold text-[#0b0f19] outline-none"
+            className={cn('font-head h-full w-full bg-transparent text-center font-semibold text-[#0b0f19] outline-none', text)}
           />
         ) : (
           <button
             type="button"
-            disabled={!editable}
+            disabled={disabled || !editable}
             onClick={() => {
               setDraft(String(value));
               setTyping(true);
             }}
             aria-label={editable ? `${label}: ${format(value)}. Tap to type` : undefined}
             className={cn(
-              'font-head relative h-full w-full overflow-hidden rounded-full text-[14px] font-semibold text-[#0b0f19] tabular-nums',
+              'font-head relative h-full w-full overflow-hidden rounded-full font-semibold text-[#0b0f19] tabular-nums',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-1',
+              text,
               editable ? 'cursor-text' : 'cursor-default',
             )}
           >
@@ -206,7 +216,7 @@ export function AdaptiveStepper({
         ref={plusRef}
         type="button"
         aria-label={`Increase ${label.toLowerCase()}`}
-        disabled={atMax}
+        disabled={disabled || atMax}
         aria-hidden={atMax || undefined}
         tabIndex={atMax ? -1 : 0}
         onClick={() => onChange(clamp(value + step))}
@@ -218,7 +228,7 @@ export function AdaptiveStepper({
         )}
         style={at(atMax ? { ...plus, w: 0, h: 0 } : plus)}
       >
-        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className={icon}><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
       </button>
     </div>
   );

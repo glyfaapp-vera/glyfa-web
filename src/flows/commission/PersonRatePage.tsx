@@ -3,8 +3,10 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { BackLink } from '@/components/app/BackLink';
 import { AuthHeading } from '@/components/auth/AuthHeading';
+import { TweenNumber } from '@/components/effects/TweenNumber';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
+import { gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
 import { darkButtonClass } from '@/components/ui/buttonStyles';
 import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -248,26 +250,28 @@ function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultP
       ) : (
         <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:gap-6">
           <div className="flex flex-col gap-3 lg:gap-4">
-            <div role="group" aria-label={copy.kindLabel} className="grid grid-cols-2 gap-1 rounded-full bg-[#edf1f6] p-1 lg:bg-[#f7f9fc]">
+            <div role="group" aria-label={copy.kindLabel} className="relative grid grid-cols-2 gap-1 rounded-full bg-[#edf1f6] p-1 lg:bg-[#f7f9fc]">
+              <GooeyPill activeKey={kind} fill="bg-white" className="drop-shadow-[0_2px_3px_rgba(5,13,31,0.12)]" />
               {(['percent', 'fixed'] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
                   aria-pressed={kind === option}
+                  data-goo-active={kind === option}
                   disabled={saving}
                   onClick={() => pickKind(option)}
                   className={cn(
-                    'font-body h-[37px] rounded-full text-[14px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]',
-                    kind === option ? 'bg-white font-semibold text-[#070b19] shadow-[0_2px_6px_rgba(5,13,31,0.08)]' : 'font-medium text-[#4c5b73] hover:text-[#070b19]',
+                    'group font-body h-[37px] rounded-full text-[14px] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]',
+                    kind === option ? 'font-semibold text-[#070b19]' : 'font-medium text-[#4c5b73] hover:text-[#070b19]',
                   )}
                 >
-                  {copy.kinds[option]}
+                  <span className={gooeyLabel}>{copy.kinds[option]}</span>
                 </button>
               ))}
             </div>
             <div className="py-1">
               {/* fixed amounts are longer, so they get a smaller figure */}
-              <div className={cn(kind === 'fixed' && '[&_.font-head]:text-[40px]')}>
+              <div className={cn('flex justify-center', kind === 'fixed' && '[&_.font-head]:text-[26px]')}>
                 <RateStepper size="lg" label={copy.rate} value={base} disabled={saving} onChange={(value) => setDraft((previous) => ({ ...previous, kind, value }))} format={(value) => formatRate(kind, value)} step={STEP[kind]} max={kind === 'percent' ? 100 : highest} />
               </div>
             </div>
@@ -326,7 +330,9 @@ function Example({ person, draft, defaultPercent, rateText, service }: { person:
         ))}
         <div className="mt-0.5 flex items-center justify-between gap-3 border-t border-[#dce2eb] py-2.5">
           <dt className="font-semibold text-[#070b19]">{copy.margin}</dt>
-          <dd className={cn('text-[16px] font-semibold lg:text-[18px]', marginColor(margin))}>{formatMargin(margin)}</dd>
+          <dd className={cn('text-[16px] font-semibold lg:text-[18px]', marginColor(margin))}>
+            <TweenNumber value={margin} format={formatMargin} duration={320} />
+          </dd>
         </div>
       </dl>
     </div>

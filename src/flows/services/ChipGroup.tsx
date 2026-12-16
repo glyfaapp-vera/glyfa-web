@@ -1,3 +1,4 @@
+import { CHIP_GOO, gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
 import { cn } from '@/lib/cn';
 
 interface ChipGroupProps<T extends string | number> {
@@ -25,7 +26,8 @@ export function ChipGroup<T extends string | number>({
       <legend className={cn('font-head mb-2 block text-[15px] font-semibold text-[#0b0f19] lg:text-[13px]', hideLabel && 'sr-only')}>
         {label}
       </legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="relative flex flex-wrap gap-2">
+        <GooeyPill activeKey={value} {...CHIP_GOO} />
         {options.map((option) => {
           const selected = option === value;
           return (
@@ -33,14 +35,15 @@ export function ChipGroup<T extends string | number>({
               key={String(option)}
               type="button"
               aria-pressed={selected}
+              data-goo-active={selected}
               onClick={() => onChange(option)}
               className={cn(
-                'font-head rounded-full border-[1.5px] px-3.5 py-1.5 text-[13px] font-semibold transition active:scale-95',
+                'group font-head rounded-full border-[1.5px] border-[#d0d5dd] bg-white px-3.5 py-1.5 text-[13px] font-semibold transition-colors hover:border-[#0b0f19]',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
-                selected ? 'border-[#0b0f19] bg-[#eeff00] text-[#0b0f19]' : 'border-[#d0d5dd] bg-white text-[#344054] hover:border-[#0b0f19]',
+                selected ? 'text-[#0b0f19]' : 'text-[#344054]',
               )}
             >
-              {format(option)}
+              <span className={gooeyLabel}>{format(option)}</span>
             </button>
           );
         })}

@@ -1,3 +1,4 @@
+import { CHIP_GOO, GooeyPill } from '@/components/ui/GooeyPill';
 import { calendarCopy } from '@/data/calendarCopy';
 import { parseDateKey, weekFrom } from '@/lib/availability';
 import { cn } from '@/lib/cn';
@@ -33,12 +34,16 @@ const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 // the design's Cal/Day: default, selected, range and off (struck through)
 export function WeekStrip({ start, canGoEarlier, onShift, dayState, onPick, label, showNav = true, className }: WeekStripProps) {
   const days = weekFrom(start);
+  const picked = days.filter((key) => dayState(key).selected);
+  // a range has two ends, so nothing slides between them
+  const sliding = picked.length === 1 ? picked[0]! : null;
 
   return (
     <div className={className}>
       {showNav && <WeekNav start={start} canGoEarlier={canGoEarlier} onShift={onShift} className="mb-2.5" />}
 
-      <div role="group" aria-label={label} className="flex justify-between gap-1">
+      <div role="group" aria-label={label} className="relative flex justify-between gap-1">
+        <GooeyPill activeKey={sliding} {...CHIP_GOO} radius={14} />
         {days.map((key) => {
           const state = dayState(key);
           const date = parseDateKey(key);
@@ -50,12 +55,13 @@ export function WeekStrip({ start, canGoEarlier, onShift, dayState, onPick, labe
               type="button"
               disabled={state.disabled}
               aria-pressed={Boolean(state.selected)}
+              data-goo-active={key === sliding}
               aria-label={extra ? `${formatDay(key)}, ${extra}` : formatDay(key)}
               onClick={() => onPick(key)}
               className={cn(
-                'flex h-[62px] w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] py-1.5 transition duration-200 active:scale-95 motion-reduce:active:scale-100',
+                'group h-[62px] w-10 shrink-0 rounded-[14px] transition-colors duration-200',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
-                state.selected
+                state.selected && key !== sliding
                   ? 'border-2 border-[#0b0f19] bg-[#eeff00]'
                   : state.inRange
                     ? 'border-[1.5px] border-transparent bg-[#f9ffb3]'
@@ -65,13 +71,15 @@ export function WeekStrip({ start, canGoEarlier, onShift, dayState, onPick, labe
                 state.disabled && 'cursor-not-allowed opacity-40 hover:border-[#dce2eb]',
               )}
             >
-              <span className={cn('font-body text-[11px] font-semibold leading-none', off ? 'text-[#4c5b73]' : 'text-[#0b0f19]')}>
-                {weekdayFormat.format(date)}
+              <span className="relative z-[2] flex flex-col items-center justify-center gap-0.5 transition-transform group-active:scale-95 motion-reduce:group-active:scale-100">
+                <span className={cn('font-body text-[11px] font-semibold leading-none', off ? 'text-[#4c5b73]' : 'text-[#0b0f19]')}>
+                  {weekdayFormat.format(date)}
+                </span>
+                <span className={cn('font-head text-[17px] font-semibold leading-tight', off ? 'text-[#4c5b73] line-through' : 'text-[#0b0f19]')}>
+                  {date.getDate()}
+                </span>
+                {state.dot && <span aria-hidden="true" className={cn('h-[5px] w-[5px] rounded-full', off ? 'bg-[#4c5b73]' : 'bg-[#0b0f19]')} />}
               </span>
-              <span className={cn('font-head text-[17px] font-semibold leading-tight', off ? 'text-[#4c5b73] line-through' : 'text-[#0b0f19]')}>
-                {date.getDate()}
-              </span>
-              {state.dot && <span aria-hidden="true" className={cn('h-[5px] w-[5px] rounded-full', off ? 'bg-[#4c5b73]' : 'bg-[#0b0f19]')} />}
             </button>
           );
         })}

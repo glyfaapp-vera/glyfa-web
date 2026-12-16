@@ -5,6 +5,7 @@ import { BackLink } from '@/components/app/BackLink';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon, type ButtonIconName } from '@/components/ui/ButtonIcon';
 import { darkButtonClass } from '@/components/ui/buttonStyles';
+import { gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
 import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
 import { shareCopy } from '@/data/shareCopy';
 import { cn } from '@/lib/cn';
@@ -145,6 +146,7 @@ function Hero({ profile }: { profile: PublicProfile }) {
 function Tabs({ isPublic }: { isPublic: boolean }) {
   return (
     <nav aria-label={copy.tabs} className="relative -mt-[22px] flex h-12 gap-1 rounded-full bg-white p-1.5 lg:mt-[18px] lg:h-[47px] lg:self-start lg:border lg:border-[#dce2eb] lg:p-1">
+      <GooeyPill activeKey={isPublic ? 'public' : 'manage'} fill="bg-black lg:bg-white" className="drop-shadow-[0_2px_3px_rgba(5,13,31,0.16)]" />
       <Tab to={PATH} active={!isPublic}>
         {copy.manage}
       </Tab>
@@ -161,14 +163,15 @@ function Tab({ to, active, children }: { to: string; active: boolean; children: 
       to={to}
       replace
       aria-current={active ? 'page' : undefined}
+      data-goo-active={active}
       className={cn(
-        'font-body flex flex-1 items-center justify-center rounded-full text-[15px] whitespace-nowrap lg:flex-none transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-2 lg:px-6 lg:text-[14px]',
+        'group font-body flex flex-1 items-center justify-center rounded-full text-[15px] whitespace-nowrap lg:flex-none transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-2 lg:px-6 lg:text-[14px]',
         active
-          ? 'bg-black font-semibold text-white shadow-[0_2px_6px_rgba(5,13,31,0.08)] lg:bg-white lg:text-[#070b19]'
+          ? 'border border-transparent font-semibold text-white lg:text-[#070b19]'
           : 'border border-[#a7a7a7]/40 font-medium text-[#4c5b73] hover:text-[#070b19] lg:border-transparent',
       )}
     >
-      {children}
+      <span className={gooeyLabel}>{children}</span>
     </Link>
   );
 }

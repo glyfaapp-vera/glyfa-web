@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { AuthLayout } from '@/components/auth/AuthLayout';
+import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { ActionRow, ListRow } from '@/components/ui/ListRow';
@@ -275,16 +276,20 @@ export function ServiceFlow() {
   };
 
   return (
-    <AuthLayout
-      hero={{ ...servicesHeroCopy, imageUrl: SERVICES_HERO_IMAGE_URL }}
-      onBack={BACK[step]}
-      spacing={step === 'added' || step === 'updated' ? 'centered' : 'compact'}
-      pinActions
-    >
-      <div key={step} className="animate-step max-lg:flex max-lg:flex-1 max-lg:flex-col">
-        {content}
-      </div>
-    </AuthLayout>
+    <>
+      {/* outside the layout, whose animated wrappers would trap it */}
+      {step === 'added' && <ConfettiCannon fireOnMount />}
+      <AuthLayout
+        hero={{ ...servicesHeroCopy, imageUrl: SERVICES_HERO_IMAGE_URL }}
+        onBack={BACK[step]}
+        spacing={step === 'added' || step === 'updated' ? 'centered' : 'compact'}
+        pinActions
+      >
+        <div key={step} className="animate-step max-lg:flex max-lg:flex-1 max-lg:flex-col">
+          {content}
+        </div>
+      </AuthLayout>
+    </>
   );
 }
 

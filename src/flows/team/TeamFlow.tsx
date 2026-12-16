@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router';
 import { BackLink } from '@/components/app/BackLink';
 import { AuthHeading, AuthFootnote } from '@/components/auth/AuthHeading';
 import { AuthLayout } from '@/components/auth/AuthLayout';
+import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
@@ -163,16 +164,20 @@ export function TeamFlow() {
   }
 
   return (
-    <AuthLayout
-      hero={hero}
-      onBack={step === 'preview' ? undefined : onBack}
-      spacing={step === 'invited' ? 'centered' : 'compact'}
-      pinActions
-    >
-      <div key={step} className="animate-step max-lg:flex max-lg:flex-1 max-lg:flex-col">
-        {content}
-      </div>
-    </AuthLayout>
+    <>
+      {/* outside the layout, whose animated wrappers would trap it */}
+      {step === 'invited' && <ConfettiCannon fireOnMount />}
+      <AuthLayout
+        hero={hero}
+        onBack={step === 'preview' ? undefined : onBack}
+        spacing={step === 'invited' ? 'centered' : 'compact'}
+        pinActions
+      >
+        <div key={step} className="animate-step max-lg:flex max-lg:flex-1 max-lg:flex-col">
+          {content}
+        </div>
+      </AuthLayout>
+    </>
   );
 }
 
