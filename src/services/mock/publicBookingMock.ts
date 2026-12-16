@@ -127,7 +127,8 @@ export const mockPublicBookingApi: PublicBookingApi = {
     const firstId = ledger.payments.get(requestId) ?? ledger.paidHolds.get(holdId);
     const first = firstId ? receipts.get(firstId) : undefined;
     if (first) {
-      logEvent(first.id, { kind: 'repeat-ignored', at: new Date().toISOString() });
+      // the owner's log calls it a repeated payment, so only when there was one
+      if (first.depositPaid > 0) logEvent(first.id, { kind: 'repeat-ignored', at: new Date().toISOString() });
       return { status: 'already-paid', booking: structuredClone(first) };
     }
 
@@ -178,7 +179,7 @@ export const mockPublicBookingApi: PublicBookingApi = {
     const paidAt = now.toISOString();
     const heldAt = addMinutesIso(hold.expiresAt, -HOLD_MINUTES);
     logEvent(booking.id, { kind: 'held', at: heldAt, minutes: HOLD_MINUTES });
-    logEvent(booking.id, { kind: 'paid', at: paidAt, amount: hold.service.deposit });
+    if (hold.service.deposit > 0) logEvent(booking.id, { kind: 'paid', at: paidAt, amount: hold.service.deposit });
     logEvent(booking.id, { kind: 'confirmed', at: paidAt, receipt });
     return { status: 'booked', booking: structuredClone(confirmed) };
   },

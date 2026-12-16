@@ -72,7 +72,8 @@ describe('hold, pay, pay again (M-15.2, 15.3, 15.3b)', () => {
   });
 
   it('books once, and a repeat of the same payment is matched, not charged', async () => {
-    const held = await settle(book.holdSlot(SLUG, { serviceId: 's4', staffId: 'm1', startsAt: isoAt(WED, '16:00') }));
+    // Wig install takes a deposit and is 2 hours
+    const held = await settle(book.holdSlot(SLUG, { serviceId: 's2', staffId: 'm1', startsAt: isoAt(WED, '16:00') }));
     if (held.status !== 'held') throw new Error('expected a hold');
 
     const first = await settle(book.payDeposit(SLUG, held.hold.id, 'req-1'));
@@ -135,5 +136,21 @@ describe('block time (M-15.5, 15.5a)', () => {
     expect(times).not.toContain(isoAt(WED, '09:30'));
     expect(times).toContain(isoAt(WED, '10:00'));
     expect(await settle(availability.getBlocks(WED, WED, 'm1'))).toHaveLength(1);
+  });
+});
+
+describe('a service with no deposit', () => {
+  it('is booked once and leaves no payment in the owner’s log', async () => {
+    const day = '2026-11-20';
+    const [first] = await settle(book.getTimes(SLUG, 's4', 'm1', day));
+    const held = await settle(book.holdSlot(SLUG, { serviceId: 's4', staffId: 'm1', startsAt: first! }));
+    if (held.status !== 'held') throw new Error('expected a hold');
+    expect(held.hold.service.deposit).toBe(0);
+    const booked = await settle(book.payDeposit(SLUG, held.hold.id, 'free-1'));
+    if (booked.status !== 'booked') throw new Error('expected a booking');
+    expect(booked.booking.depositPaid).toBe(0);
+    await expect(settle(book.payDeposit(SLUG, held.hold.id, 'free-1'))).resolves.toMatchObject({ status: 'already-paid', booking: { id: booked.booking.id } });
+    const { events } = await settle(bookings.getActivity(booked.booking.id));
+    expect(events.map((event) => event.kind)).toEqual(['held', 'confirmed']);
   });
 });
