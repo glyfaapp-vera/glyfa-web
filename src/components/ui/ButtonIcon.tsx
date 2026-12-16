@@ -9,6 +9,7 @@ import calendarLink from '@/assets/icons/calendar-link.svg';
 import check from '@/assets/icons/check.svg';
 import clockLink from '@/assets/icons/clock-link.svg';
 import download from '@/assets/icons/download.svg';
+import edit from '@/assets/icons/edit.svg';
 import lock from '@/assets/icons/lock.svg';
 import plus from '@/assets/icons/plus.svg';
 import refreshLink from '@/assets/icons/refresh-link.svg';
@@ -28,6 +29,7 @@ const ICONS = {
   check,
   'clock-link': clockLink,
   download,
+  edit,
   lock,
   plus,
   'refresh-link': refreshLink,

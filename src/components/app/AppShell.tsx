@@ -128,10 +128,10 @@ export function AppShell() {
   const role = business?.viewer.role ?? 'owner';
   const nav = role === 'staff' ? STAFF_NAV : OWNER_NAV;
   const activeKey = activeKeyFor(pathname);
-  // hours editing, a staff member's services and customers hide the tab bar so their actions can sit at the bottom
-  const hideTabBar = /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services|customers)/.test(pathname);
-  // the calendar's person columns use the design's full width
-  const wide = /^\/app\/calendar\/?$/.test(pathname);
+  // hours editing, a staff member's services and the screens inside customers hide the tab bar so their actions can sit at the bottom
+  const hideTabBar = /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services|customers\/.+)/.test(pathname);
+  // the calendar's person columns and the customer pages use the design's full width
+  const wide = /^\/app\/(calendar|customers|customers\/(export|view\/[^/]+))\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (

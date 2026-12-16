@@ -206,6 +206,24 @@ Times of day are sent as `1970-01-01THH:MM:00.000Z`, the same as the business op
 
 The server must never offer a time outside working hours, inside a break or on a day off, whatever the app sends (GB0-132).
 
+**Customers and marketing consent (proposed)**
+
+Nothing here exists in the API yet, so the customer screens run on [customerMock.ts](src/services/mock/customerMock.ts). Shapes are in [customerTypes.ts](src/services/customerTypes.ts). Owner only, except the two booking routes.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/customers/stats` | | `{ customers, agreedToMarketing, notAgreed, imported }` |
+| GET | `/customers?page&search&filter` | | a page of customers. `filter` is `all`, `agreed`, `not-agreed` or `imported` |
+| GET | `/customers/:id` | | the customer with `history` and `visits`, newest first |
+| POST | `/customers/:id/consent` | `{ method }` | the customer. `method` is `in-person`, `whatsapp` or `in-writing` |
+| POST | `/customers/:id/consent/withdraw` | | the customer |
+| DELETE | `/customers/:id/consent/:eventId` | | the customer. 409 when something newer was recorded |
+| GET | `/customers/marketing-list` | | `{ included, leftOut: { imported, neverAsked, withdrew } }` |
+| GET, POST | `/bookings/:id/consent` | `{ method }` on POST | `{ consent, withdrewAt, latestEventId }` for that booking's customer. Staff on their own bookings |
+| DELETE | `/bookings/:id/consent/:eventId` | | the same. Only the entry they just recorded |
+
+Everyone starts as not agreed, imported contacts too. The server stamps the date and who recorded it. A withdrawal takes effect at once and is added to the history, never replacing the yes before it. The marketing list must be built on the server from recorded yeses only (R-49, R-50).
+
 **Plans and prices (landing page, proposed)**
 
 The landing page's pricing section loads its plans instead of having them written into the page. Until this exists it runs on [pricingMock.ts](src/services/mock/pricingMock.ts), behind the `pricing` switch in [backendLive.ts](src/services/backendLive.ts). Client code is in [pricingReal.ts](src/services/real/pricingReal.ts) and shapes are in [pricingTypes.ts](src/services/pricingTypes.ts).

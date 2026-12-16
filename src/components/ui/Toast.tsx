@@ -10,11 +10,17 @@ export interface ToastOptions {
   description?: string;
   /** ms, default 4000 (6000 for errors) */
   duration?: number;
+  /** e.g. Undo. closes the toast */
+  action?: { label: string; onClick: () => void };
+  /** replaces an earlier toast about the same thing, so an old Undo doesn't linger */
+  topic?: string;
 }
 
 interface ToastItem extends Required<Pick<ToastOptions, 'tone' | 'title' | 'duration'>> {
   id: number;
   description?: string;
+  action?: ToastOptions['action'];
+  topic?: string;
 }
 
 const ToastContext = createContext<((options: ToastOptions) => void) | null>(null);
@@ -40,10 +46,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       tone,
       title: options.title,
       description: options.description,
+      action: options.action,
+      topic: options.topic,
       duration: options.duration ?? (tone === 'error' ? 6000 : 4000),
     };
     // newest first, drop anything past MAX_VISIBLE
-    setToasts((list) => [item, ...list].slice(0, MAX_VISIBLE));
+    setToasts((list) => [item, ...list.filter((other) => !item.topic || other.topic !== item.topic)].slice(0, MAX_VISIBLE));
   }, []);
 
   const value = useMemo(() => toast, [toast]);
@@ -95,6 +103,18 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
         <p className="font-head text-[14px] font-semibold leading-[1.35]">{item.title}</p>
         {item.description && <p className="font-body mt-0.5 text-[13px] leading-[1.45] text-white/75">{item.description}</p>}
       </div>
+      {item.action && (
+        <button
+          type="button"
+          onClick={() => {
+            item.action!.onClick();
+            onDismiss();
+          }}
+          className="font-body rounded px-1 text-[14px] font-semibold leading-[1.35] text-[#eeff00] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#eeff00]"
+        >
+          {item.action.label}
+        </button>
+      )}
       <button
         type="button"
         onClick={onDismiss}

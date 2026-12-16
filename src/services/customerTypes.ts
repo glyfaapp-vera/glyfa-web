@@ -1,11 +1,14 @@
 // TODO(backend): no customers endpoint in Swagger yet. these are the shapes the M-37 screens
-// (Customers and contacts, import, marketing consent, export) need
+// (import) and the M-38 screens (customers, marketing consent, marketing list) need
 
 import type { Page } from '@/lib/paging';
 
 export interface CustomerStats {
   customers: number;
   agreedToMarketing: number;
+  notAgreed: number;
+  /** brought in from a file, whether or not they've agreed since */
+  imported: number;
 }
 
 /** one row of an imported file, after the columns are matched and the number tidied */
@@ -39,18 +42,59 @@ export interface ImportResult {
   skipped: number;
 }
 
-export type ConsentMethod = 'in-person' | 'whatsapp' | 'in-app';
+/** how they said yes */
+export type ConsentMethod = 'in-person' | 'whatsapp' | 'in-writing';
 
-export interface ConsentEntry {
+export interface Consent {
+  /** ISO 8601 */
+  agreedAt: string;
+  method: ConsentMethod;
+}
+
+export interface Customer {
   id: string;
   name: string;
   /** E.164 */
   phone: string;
   /** how they came to the business */
   source: 'booking' | 'import';
-  /** null until the owner records that they agreed */
-  consent: { agreedAt: string; method: ConsentMethod } | null;
+  /** ISO 8601 */
+  addedAt: string;
+  /** ISO 8601, null before their first visit */
+  lastVisitAt: string | null;
+  /** null until someone records a yes. everyone starts this way, imported contacts too */
+  consent: Consent | null;
+  /** ISO 8601, when their last yes was withdrawn. null when they agreed again or never did */
+  withdrewAt: string | null;
 }
+
+/** kept for good: a withdrawal never removes the yes before it */
+export interface ConsentEvent {
+  id: string;
+  kind: 'agreed' | 'withdrew';
+  /** ISO 8601, stamped by the backend */
+  at: string;
+  /** how they agreed. null for a withdrawal */
+  method: ConsentMethod | null;
+  recordedBy: string;
+}
+
+export interface CustomerVisit {
+  id: string;
+  /** ISO 8601 */
+  startsAt: string;
+  service: string;
+  staffName: string;
+}
+
+export interface CustomerDetail extends Customer {
+  /** newest first */
+  history: ConsentEvent[];
+  /** newest first */
+  visits: CustomerVisit[];
+}
+
+export type CustomerFilter = 'all' | 'agreed' | 'not-agreed' | 'imported';
 
 export interface MarketingContact {
   id: string;
@@ -62,19 +106,37 @@ export interface MarketingContact {
 
 export interface MarketingExport {
   included: MarketingContact[];
-  leftOut: number;
+  /** why the rest aren't in it */
+  leftOut: { imported: number; neverAsked: number; withdrew: number };
+}
+
+/** what staff get about the customer of one of their own visits */
+export interface VisitConsent {
+  consent: Consent | null;
+  withdrewAt: string | null;
+  /** the newest entry, for undo */
+  latestEventId: string | null;
 }
 
 export interface CustomerApi {
-  /** owner only, like every call here */
+  /** owner only, like every call here except the visit ones */
   getStats(): Promise<CustomerStats>;
   /** what an import would do. nothing is saved */
   previewImport(contacts: ImportContact[]): Promise<ImportPreview>;
   importContacts(contacts: ImportContact[]): Promise<ImportResult>;
-  /** everyone, most recently added first */
-  listConsent(input: { page: number; search: string }): Promise<Page<ConsentEntry>>;
-  /** the backend stamps the date; turning it on records the owner as the one who asked */
-  saveConsent(changes: { id: string; agreed: boolean }[]): Promise<void>;
-  /** only customers who agreed */
+  /** most recently added first */
+  listCustomers(input: { page: number; search: string; filter: CustomerFilter }): Promise<Page<Customer>>;
+  getCustomer(id: string): Promise<CustomerDetail>;
+  /** the backend stamps the date and who recorded it */
+  recordConsent(id: string, method: ConsentMethod): Promise<CustomerDetail>;
+  /** takes effect at once and stays in the history */
+  withdrawConsent(id: string): Promise<CustomerDetail>;
+  /** takes back one entry, for slips. refused with 'conflict' once something newer was recorded */
+  undoConsent(id: string, eventId: string): Promise<CustomerDetail>;
+  /** only customers with a recorded yes */
   getMarketingExport(): Promise<MarketingExport>;
+  /** staff on their own bookings, owners on any */
+  getVisitConsent(bookingId: string): Promise<VisitConsent>;
+  recordVisitConsent(bookingId: string, method: ConsentMethod): Promise<VisitConsent>;
+  undoVisitConsent(bookingId: string, eventId: string): Promise<VisitConsent>;
 }
