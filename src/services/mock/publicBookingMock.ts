@@ -1,5 +1,5 @@
-// the customer booking page on mock data. the link is /book/ngozis-hair-studio/<service>/<staff>,
-// e.g. /book/ngozis-hair-studio/s1/m2 for Braids with Chioma.
+// the customer booking page on mock data. the link is /book/ngozi-s-hair-studio/<service>/<staff>,
+// e.g. /book/ngozi-s-hair-studio/s1/m2 for Braids with Chioma.
 // paying for a 2:00pm slot always loses to someone who paid a moment earlier, to show M-15.3a.
 // going back from "You're booked" and paying again shows M-15.3b
 
@@ -10,10 +10,10 @@ import { AuthApiError } from '../authTypes';
 import type { CalendarBooking } from '../availabilityTypes';
 import type { BookingPage, ConfirmedBooking, PublicBookingApi, SlotHold, SlotOffer } from '../publicBookingTypes';
 import { MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE, mockAvailabilityOf, mockBusyAsBookings } from './availabilityMock';
+import { MOCK_BOOKING_SLUG } from './businessMock';
 import { mockServiceCatalog, mockStaffDoes } from './serviceMock';
 import { ledger, logEvent } from './slotLedger';
 
-export const MOCK_BOOKING_SLUG = 'ngozis-hair-studio';
 const BUSINESS = { name: 'Ngozi’s Hair Studio', area: 'Lekki, Lagos' };
 /** the rival who pays for 2:00pm first */
 const RIVAL = 'Funke';
@@ -33,7 +33,7 @@ function page(slug: string, serviceId: string, staffId: string): BookingPage {
 }
 
 /** ISO starts on a date that fit the whole service */
-function freeStarts(staffId: string, minutes: number, key: string, now = new Date(), exceptHoldId?: string): string[] {
+export function mockFreeStarts(staffId: string, minutes: number, key: string, now = new Date(), exceptHoldId?: string): string[] {
   const availability = mockAvailabilityOf(staffId);
   if (!availability) return [];
   return openTimes(availability, mockBusyAsBookings(now, exceptHoldId), key, now, 30, minutes).map((time) => isoAt(key, time));
@@ -42,13 +42,13 @@ function freeStarts(staffId: string, minutes: number, key: string, now = new Dat
 /** two more times with the same person that day, then the same time with someone else */
 function alternatives(hold: Pick<SlotHold, 'startsAt' | 'staff' | 'service'>): SlotOffer[] {
   const key = dateKeyOf(hold.startsAt);
-  const same = freeStarts(hold.staff.id, hold.service.minutes, key);
+  const same = mockFreeStarts(hold.staff.id, hold.service.minutes, key);
   const later = same.filter((iso) => iso > hold.startsAt);
   const picks = [...later, ...same.filter((iso) => iso < hold.startsAt).reverse()].slice(0, 2);
   const offers: SlotOffer[] = picks.sort().map((startsAt) => ({ staffId: hold.staff.id, staffName: hold.staff.name, startsAt }));
   for (const person of MOCK_PEOPLE) {
     if (person.id === hold.staff.id || !mockStaffDoes(person.id, hold.service.id)) continue;
-    const theirs = freeStarts(person.id, hold.service.minutes, key);
+    const theirs = mockFreeStarts(person.id, hold.service.minutes, key);
     const nearest = theirs.find((iso) => iso >= hold.startsAt) ?? theirs[theirs.length - 1];
     if (nearest) {
       offers.push({ staffId: person.id, staffName: person.name, startsAt: nearest });
@@ -83,7 +83,7 @@ export const mockPublicBookingApi: PublicBookingApi = {
     const { service } = page(slug, serviceId, staffId);
     const days: string[] = [];
     for (let key = from; key <= to; key = addDays(key, 1)) {
-      if (freeStarts(staffId, service.minutes, key).length) days.push(key);
+      if (mockFreeStarts(staffId, service.minutes, key).length) days.push(key);
     }
     return days;
   },
@@ -91,14 +91,14 @@ export const mockPublicBookingApi: PublicBookingApi = {
   async getTimes(slug, serviceId, staffId, date) {
     await wait(350);
     const { service } = page(slug, serviceId, staffId);
-    return freeStarts(staffId, service.minutes, date);
+    return mockFreeStarts(staffId, service.minutes, date);
   },
 
   async holdSlot(slug, { serviceId, staffId, startsAt }) {
     await wait(450);
     const { service, staff } = page(slug, serviceId, staffId);
     const request = { startsAt, staff, service };
-    if (!freeStarts(staffId, service.minutes, dateKeyOf(startsAt)).includes(startsAt)) {
+    if (!mockFreeStarts(staffId, service.minutes, dateKeyOf(startsAt)).includes(startsAt)) {
       return { status: 'taken', alternatives: alternatives(request) };
     }
     const hold: SlotHold = {

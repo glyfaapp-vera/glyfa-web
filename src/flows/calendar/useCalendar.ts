@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { addDays, bookingSpan, dateKey, weekFrom, workingWindow } from '@/lib/availability';
 import { availabilityApi, type Availability, type CalendarBooking, type TeamPerson, type TimeBlock } from '@/services/availabilityApi';
@@ -16,6 +16,7 @@ export type CalendarView = 'day' | 'week';
 
 // M-14's data and state, shared by the phone and desktop layouts
 export function useCalendar() {
+  const navigate = useNavigate();
   const { business } = useAppData();
   const staff = business.viewer.role === 'staff';
   const [params, setParams] = useSearchParams();
@@ -112,8 +113,12 @@ export function useCalendar() {
   }
 
   function shareLink() {
+    // owners have a page for it (M-17)
+    if (!staff) {
+      navigate('/app/booking-link/share');
+      return;
+    }
     const url = business.bookingPageUrl;
-    // DESIGN-PENDING: M-17 owns the link. nothing to share until it exists
     if (!url) return;
     if (navigator.share) void navigator.share({ url }).catch(() => undefined);
     else void navigator.clipboard?.writeText(url);

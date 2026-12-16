@@ -132,15 +132,17 @@ export function AppShell() {
   // hours editing, a staff member's profile and services, a person's rate or hours and the screens inside customers hide the tab bar so their actions can sit at the bottom
   // Team hours itself only has actions there once hours were saved, or for staff, who get the locked screen
   const teamHoursStep = /^\/app\/team-hours\/?$/.test(pathname) && (role === 'staff' || Boolean((state as { saved?: unknown } | null)?.saved));
-  const hideTabBar = teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|ask-owner)/.test(pathname);
+  const hideTabBar = teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|ask-owner|booking-link)/.test(pathname);
+  // the business profile starts at the top of the screen on phones, with its own buttons there
+  const ownHeader = /^\/app\/booking-link(\/|$)/.test(pathname);
   // the calendar's person columns and the customer, commission, hours and service pages use the design's full width
-  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(calendar|bookings\/[^/]+|ask-owner|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
+  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (
     // the design's light grey page behind white cards on desktop
     <div className="min-h-screen bg-white lg:bg-[#f7f9fc]">
-      <AppHeader businessName={business?.profile.name ?? null} logoUrl={logoUrl} />
+      <AppHeader businessName={business?.profile.name ?? null} logoUrl={logoUrl} className={ownHeader ? 'max-lg:hidden' : undefined} />
 
       <div
         className={cn(

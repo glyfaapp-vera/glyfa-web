@@ -75,7 +75,6 @@ const PLACEHOLDERS: [string, string][] = [
   ['who-owes', navCopy.whoOwes],
   ['stock', navCopy.stock],
   ['record', navCopy.record],
-  ['booking-link', 'Booking link'],
   ['payout-phone', 'Change phone number'],
   ['share-record', 'Share your record'],
   ['log-job', 'Log a job'],
@@ -84,7 +83,7 @@ const PLACEHOLDERS: [string, string][] = [
 ];
 
 // staff get the locked page for these, even by direct link
-const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'review-bookings', 'booking-link', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
+const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'review-bookings', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
 
 export const router = createBrowserRouter([
   {
@@ -105,7 +104,8 @@ export const router = createBrowserRouter([
       // the link in a staff invite (M-32), and the old phone after a sign-in moved
       { path: 'join/:invitationId/:step?', lazy: screen(() => import('@/flows/staff/StaffJoinFlow'), 'StaffJoinFlow') },
       { path: 'signed-out', lazy: screen(() => import('@/pages/SignedOutPage'), 'SignedOutPage') },
-      // the customer's booking page (M-15), no sign-in. starts at "Pick a time" until the link's front door is designed
+      // where a business's link opens (M-17), then picking a time (M-15). no sign-in
+      { path: 'book/:slug/:step?', lazy: screen(() => import('@/flows/book/BusinessPage'), 'BusinessPage') },
       { path: 'book/:slug/:serviceId/:staffId/:step?', lazy: screen(() => import('@/flows/book/BookingFlow'), 'BookingFlow') },
       {
         element: <RequireSession />,
@@ -137,6 +137,8 @@ export const router = createBrowserRouter([
               { path: 'bookings/:bookingId', lazy: screen(() => import('@/flows/staffBookings/VisitPage'), 'VisitPage') },
               { path: 'ask-owner', lazy: screen(() => import('@/flows/staffBookings/AskOwnerPage'), 'AskOwnerPage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/TeamActivityPage'), 'TeamActivityPage') },
+              // owner only, the page sends staff to the locked page itself
+              { path: 'booking-link/:step?', lazy: screen(() => import('@/flows/share/ShareProfilePage'), 'ShareProfilePage') },
               { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
               // their profile, and removing them (M-35)
               { path: 'staff/:memberId/:step?', lazy: screen(() => import('@/flows/removeStaff/StaffProfilePage'), 'StaffProfilePage') },

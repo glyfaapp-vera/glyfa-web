@@ -1,0 +1,41 @@
+// what customers see when they open a business's link (M-17). money is whole naira
+
+import type { DepositMode } from './serviceTypes';
+
+export interface PublicService {
+  id: string;
+  name: string;
+  minutes: number;
+  price: number;
+  depositMode: DepositMode;
+  /** 0 when there's none */
+  deposit: number;
+}
+
+export interface PublicProfile {
+  /** the end of the link */
+  slug: string;
+  name: string;
+  trade: string | null;
+  /** "Lekki, Lagos" */
+  area: string | null;
+  logoUrl: string | null;
+  verified: boolean;
+  jobsDone: number;
+  /** one sentence about the business */
+  about: string | null;
+  /** 24h "HH:MM". null = closed today */
+  today: { opens: string; closes: string } | null;
+  /** ISO 8601, the soonest start for any service with anyone. null = nothing in the next 7 days */
+  nextFree: string | null;
+  services: PublicService[];
+}
+
+export interface PublicProfileApi {
+  /** owner only */
+  getMine(): Promise<PublicProfile>;
+  /** no sign-in. 'not-found' for an unknown link */
+  getProfile(slug: string): Promise<PublicProfile>;
+  /** no sign-in. who can start this service soonest, null when nobody is free in the next 7 days */
+  findStaff(slug: string, serviceId: string): Promise<string | null>;
+}
