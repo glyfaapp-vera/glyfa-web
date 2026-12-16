@@ -3,7 +3,7 @@ import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router
 import { StarTransition } from '@/components/effects/StarTransition';
 import { wantsLanding } from '@/lib/landingLink';
 import { isLocked, onLockChange } from '@/session/lockStore';
-import { readSignedOutElsewhere } from '@/session/sessionStore';
+import { readSignedOutReason } from '@/session/sessionStore';
 import { navCopy } from '@/data/homeCopy';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { HoldingPage, showHoldingPage } from '@/pages/HoldingPage';
@@ -57,8 +57,8 @@ function RootLayout() {
 function RequireSession() {
   const { session } = useSession();
   const locked = useSyncExternalStore(onLockChange, isLocked);
-  // signed out because they signed in on another phone: say so first (M-32.8)
-  if (!session) return <Navigate to={readSignedOutElsewhere() ? '/signed-out' : '/signin'} replace />;
+  // signed in on another phone (M-32.8) or removed from the team (M-35.8): say so first
+  if (!session) return <Navigate to={readSignedOutReason() ? '/signed-out' : '/signin'} replace />;
   if (locked) return <Navigate to="/unlock" replace />;
   return <Outlet />;
 }
@@ -137,8 +137,10 @@ export const router = createBrowserRouter([
               { path: 'time-off/:requestId', lazy: screen(() => import('@/flows/hours/TimeOffRequests'), 'TimeOffRequestPage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
               { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
-              // DESIGN-PENDING: nothing links to a staff member's sign-in until Tobi joins it to their services page
-              { path: 'staff/:memberId', lazy: screen(() => import('@/pages/app/StaffSignInPage'), 'StaffSignInPage') },
+              // their profile, and removing them (M-35)
+              { path: 'staff/:memberId/:step?', lazy: screen(() => import('@/flows/removeStaff/StaffProfilePage'), 'StaffProfilePage') },
+              // DESIGN-PENDING: nothing links to a staff member's sign-in yet, their profile only counts the phones
+              { path: 'staff/:memberId/sign-in', lazy: screen(() => import('@/pages/app/StaffSignInPage'), 'StaffSignInPage') },
               { path: 'staff/:memberId/services/:step?', lazy: screen(() => import('@/pages/app/StaffServicesPage'), 'StaffServicesPage') },
               ...PLACEHOLDERS.map(([path, title]) => ({
                 path,

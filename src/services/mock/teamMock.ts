@@ -91,6 +91,9 @@ const staffDevices: Record<string, StaffDevice[]> = {
 export const mockTeam = (): Team => team;
 export const mockTeamMembers = () => structuredClone(team.members);
 
+/** how many phones they're signed in on */
+export const mockPhonesSignedIn = (memberId: string) => (staffDevices[memberId] ?? []).filter((device) => device.status === 'active').length;
+
 /** staff are always signed in as Chioma */
 export const MOCK_SIGNED_IN_STAFF_ID = 'm2';
 
@@ -110,6 +113,18 @@ function record(summary: string): PermissionChange {
   const change = { id: `p${Date.now()}`, summary, actorName: 'Ngozi', actorRole: 'owner' as const, at: new Date().toISOString() };
   changes = [change, ...changes];
   return change;
+}
+
+/** takes them off the team. comes back on reload, like the rest of the mock */
+export function dropMockMember(memberId: string): string {
+  const member = team.members.find((item) => item.id === memberId && item.role === 'staff');
+  const removedAt = new Date().toISOString();
+  if (!member) return removedAt;
+  team = { ...team, members: team.members.filter((item) => item !== member) };
+  staffDevices[memberId] = (staffDevices[memberId] ?? []).map((device) => (device.status === 'active' ? { ...device, status: 'signed-out', at: removedAt, movedTo: undefined } : device));
+  record(`${member.name} removed from the team`);
+  if (memberId === MOCK_SIGNED_IN_STAFF_ID) mockBusinessControls.endStaffSession();
+  return removedAt;
 }
 
 export const mockTeamApi: TeamApi = {
@@ -148,8 +163,7 @@ export const mockTeamApi: TeamApi = {
   async removeMember(memberId) {
     await wait(600);
     ownerOnly();
-    team = { ...team, members: team.members.filter((member) => member.id !== memberId || member.role === 'owner') };
-    return { removedAt: new Date().toISOString() };
+    return { removedAt: dropMockMember(memberId) };
   },
 
   async getPermissions() {

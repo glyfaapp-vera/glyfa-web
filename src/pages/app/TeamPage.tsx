@@ -119,7 +119,7 @@ export function TeamPage() {
                 <ActionRow
                   title={member.name}
                   description={copy.line(member.title ?? copy.staff, services[member.id] ?? null)}
-                  onClick={() => navigate(`/app/staff/${member.id}/services`)}
+                  onClick={() => navigate(`/app/staff/${member.id}`)}
                 />
               </li>
             ))}

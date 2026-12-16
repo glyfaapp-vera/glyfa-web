@@ -32,6 +32,8 @@ export interface BookingToSort {
   booking: CalendarBooking;
   /** they do the service, they're working and they're free then */
   takers: TeamPerson[];
+  /** nobody else does this service. false when someone does but isn't free */
+  onlyThem: boolean;
 }
 
 /** a member's id, or asking the customer to pick a new time */
