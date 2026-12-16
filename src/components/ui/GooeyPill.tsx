@@ -24,6 +24,8 @@ interface Placed {
   boxWidth: number;
   boxHeight: number;
   forward: boolean;
+  /** a stacked list, so the top and bottom edges lead and trail */
+  vertical: boolean;
   /** placed without moving: the first time, or after a resize */
   jump: boolean;
 }
@@ -54,7 +56,7 @@ export function GooeyPill({ activeKey, fill, outline, radius = 999, className }:
       const right = Math.max(row.clientWidth, ...[...row.children].map((child) => (child instanceof HTMLElement && child !== layerRef.current ? child.offsetLeft + child.offsetWidth : 0)));
       setPlaced((previous) => {
         if (resized && previous && previous.x === next.x && previous.y === next.y && previous.width === next.width && previous.height === next.height && previous.boxWidth === right) return previous;
-        return { ...next, boxWidth: right, boxHeight: row.clientHeight, forward: previous ? next.x >= previous.x : true, jump: resized || !previous };
+        return { ...next, boxWidth: right, boxHeight: row.clientHeight, vertical: Boolean(previous && previous.x === next.x && previous.y !== next.y), forward: previous ? (previous.x === next.x ? next.y >= previous.y : next.x >= previous.x) : true, jump: resized || !previous };
       });
     };
     measure(false);
@@ -69,7 +71,7 @@ export function GooeyPill({ activeKey, fill, outline, radius = 999, className }:
   /** the highlight, and a drop that lags behind it and melts back in */
   const shapes = (color: string, inset: number) => {
     if (!placed) return null;
-    const { x, y, width, height, boxWidth, boxHeight, forward, jump } = placed;
+    const { x, y, width, height, boxWidth, boxHeight, forward, vertical, jump } = placed;
     const drop = Math.max(0, Math.min(height * 0.62, 30) - inset * 2);
     return (
       <span className="absolute inset-0" style={GOO_SUPPORTED ? { filter: `url(#${filterId})` } : undefined}>
@@ -81,7 +83,7 @@ export function GooeyPill({ activeKey, fill, outline, radius = 999, className }:
             right: boxWidth - x - width + inset,
             bottom: boxHeight - y - height + inset,
             borderRadius: Math.max(0, radius - inset),
-            transition: jump ? 'none' : pillTransition(true, forward),
+            transition: jump ? 'none' : pillTransition(!vertical, forward),
           }}
         />
         {GOO_SUPPORTED && (

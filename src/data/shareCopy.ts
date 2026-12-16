@@ -78,8 +78,8 @@ export const publicProfileCopy = {
   deposit: 'Deposit',
   deposits: { none: 'Not needed', optional: 'Optional', some: 'Some services need one', all: 'All services need one' },
   ready: 'Ready to book?',
-  // the design also offers a stylist to pick. there's no screen for that yet
-  readyBody: 'Pick a service and a time. You’ll get a WhatsApp to confirm.',
+  // the design says "stylist", but any trade can use this
+  readyBody: 'Pick a service, who you want and a time. You’ll get a WhatsApp to confirm.',
   book: 'Book an appointment',
   share: 'Share this page',
   footer: 'Bookings by glyfa · no account needed',
@@ -89,15 +89,29 @@ export const publicProfileCopy = {
     back: 'Back to the profile',
     title: 'What would you like?',
     body: 'Pick a service. You choose the time next.',
+    bodyDesktop: 'Pick a service. You choose who and when next.',
     line: (minutes: number, price: string) => `${minutes} min · ${price}`,
     deposit: (amount: string) => `Deposit ${amount}`,
     depositOptional: 'Deposit optional',
     noDeposit: 'No deposit',
     none: 'There is nothing to book online yet.',
+    footer: 'Bookings by glyfa',
+  },
+  // M-11.5
+  who: {
+    title: 'Who would you like?',
+    /** "Braids · ₦8,000 · 3 hours" */
+    line: (service: string, price: string, length: string) => `${service} · ${price} · ${length}`,
+    people: 'Who does it',
+    any: 'Any available',
+    anyBody: 'We pick whoever is free',
+    owner: 'Owner',
+    staff: 'Staff',
+    next: 'Next: pick a time',
     full: (service: string) => `No free times for ${service} this week`,
     fullBody: 'Try another service, or check again tomorrow.',
     failed: 'That did not work',
-    footer: 'Bookings by glyfa',
+    loadFailed: 'We could not load who does this.',
   },
-  visit: { title: 'Your visit', service: 'Service', stylist: 'Stylist', time: 'Time', notChosen: 'Not chosen yet', note: 'No account needed. You’ll confirm on WhatsApp.' },
+  visit: { title: 'Your visit', service: 'Service', who: 'With', time: 'Time', notChosen: 'Not chosen yet', note: 'No account needed. You’ll confirm on WhatsApp.' },
 } as const;

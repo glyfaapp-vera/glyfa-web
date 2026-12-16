@@ -31,11 +31,21 @@ export interface PublicProfile {
   services: PublicService[];
 }
 
+/** someone who does a service */
+export interface PublicStaff {
+  id: string;
+  name: string;
+  role: 'owner' | 'staff';
+  title?: string;
+}
+
 export interface PublicProfileApi {
   /** owner only */
   getMine(): Promise<PublicProfile>;
   /** no sign-in. 'not-found' for an unknown link */
   getProfile(slug: string): Promise<PublicProfile>;
+  /** no sign-in. everyone customers can book for this service, the owner last (M-11). 'not-found' for an unknown service */
+  listStaff(slug: string, serviceId: string): Promise<PublicStaff[]>;
   /** no sign-in. who can start this service soonest, null when nobody is free in the next 7 days */
   findStaff(slug: string, serviceId: string): Promise<string | null>;
 }

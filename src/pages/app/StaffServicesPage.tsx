@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { useAppData } from '@/components/app/AppShell';
 import { BackLink } from '@/components/app/BackLink';
 import { PageCard, pageColumnClass } from '@/components/app/PageCard';
 import { AuthHeading } from '@/components/auth/AuthHeading';
@@ -27,6 +28,8 @@ type Load = { status: 'loading' } | { status: 'ready'; data: StaffServices } | {
 interface SavedState {
   name: string;
   services: string[];
+  /** one they do, for the preview */
+  previewServiceId: string | null;
 }
 
 // M-11.2 (tick what a staff member does) and M-11.4 (saved). owner only
@@ -108,9 +111,11 @@ function ServicesStep({ memberId }: { memberId: string }) {
     setSaveError(null);
     try {
       const result = await serviceApi.setStaffServices(member.id, [...chosen]);
+      const does = result.services.filter((service) => service.enabled);
       const state: SavedState = {
         name: result.member.name,
-        services: result.services.filter((service) => service.enabled).map((service) => service.name),
+        services: does.map((service) => service.name),
+        previewServiceId: does[0]?.serviceId ?? null,
       };
       navigate(`/app/staff/${member.id}/services/saved`, { replace: true, state });
     } catch (error) {
@@ -191,6 +196,7 @@ function ServicesStep({ memberId }: { memberId: string }) {
 function SavedStep({ memberId }: { memberId: string }) {
   const navigate = useNavigate();
   const saved = useLocation().state as SavedState | null;
+  const { bookingPageUrl } = useAppData().business;
   usePageTitle(saved ? savedCopy.title(saved.name) : teamCopy.list.title);
   // a refresh or a typed URL has nothing to show
   if (!saved) return <Navigate to={`/app/staff/${memberId}/services`} replace />;
@@ -204,12 +210,17 @@ function SavedStep({ memberId }: { memberId: string }) {
         <Callout tone="success" title={savedCopy.keptTitle} className="text-left">
           {savedCopy.keptBody}
         </Callout>
-        {/* DESIGN-PENDING: "Preview as a customer" waits for the public booking page (M-11.5) */}
-        <div className="mt-6 flex flex-col max-lg:mt-auto max-lg:pt-6">
+        <div className="mt-6 flex flex-col gap-2.5 max-lg:mt-auto max-lg:pt-6">
           <Button fullWidth onClick={() => navigate('/app/team')}>
             <ButtonIcon name="arrow-left" />
             {savedCopy.backToTeam}
           </Button>
+          {bookingPageUrl && (
+            <Button variant="outline" fullWidth onClick={() => window.open(`${bookingPageUrl}/${saved.previewServiceId ?? 'services'}`, '_blank', 'noopener')}>
+              <ButtonIcon name="eye" />
+              {savedCopy.preview}
+            </Button>
+          )}
         </div>
       </PageCard>
     </div>
