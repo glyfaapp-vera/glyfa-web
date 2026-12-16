@@ -8,7 +8,7 @@ import { addDays, openTimes } from '@/lib/availability';
 import { addMinutesIso, dateKeyOf, firstClash, HOLD_MINUTES, holdActive, isoAt } from '@/lib/slots';
 import { AuthApiError } from '../authTypes';
 import type { CalendarBooking } from '../availabilityTypes';
-import type { BookingPage, ConfirmedBooking, PublicBookingApi, SlotHold, SlotOffer } from '../publicBookingTypes';
+import type { BookingPage, ConfirmedBooking, PayResult, PublicBookingApi, SlotHold, SlotOffer } from '../publicBookingTypes';
 import { MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE, mockAvailabilityOf, mockBusyAsBookings } from './availabilityMock';
 import { MOCK_BOOKING_SLUG } from './businessMock';
 import { mockServiceCatalog, mockStaffDoes } from './serviceMock';
@@ -27,7 +27,7 @@ function page(slug: string, serviceId: string, staffId: string): BookingPage {
   if (!service || !staff || !mockStaffDoes(staffId, serviceId)) throw new AuthApiError('not-found', 'This service is not offered with this person');
   return {
     business: BUSINESS,
-    service: { id: service.id, name: service.name, minutes: service.minutes, price: service.price, deposit: depositAmount(service) },
+    service: { id: service.id, name: service.name, minutes: service.minutes, price: service.price, deposit: depositAmount(service), depositOptional: service.depositMode === 'optional' },
     staff: { id: staff.id, name: staff.name },
   };
 }
@@ -71,6 +71,73 @@ function confirmedFrom(booking: CalendarBooking, receipt: string, depositPaid: n
 }
 
 const receipts = new Map<string, ConfirmedBooking>();
+
+/** confirms a hold, with its deposit or without */
+async function book(slug: string, holdId: string, requestId: string, paying: boolean): Promise<PayResult> {
+  await wait(900);
+  if (slug !== MOCK_BOOKING_SLUG) throw new AuthApiError('not-found', 'No booking page at this link');
+
+  // the same request again, or another request for a hold that's already paid
+  const firstId = ledger.payments.get(requestId) ?? ledger.paidHolds.get(holdId);
+  const first = firstId ? receipts.get(firstId) : undefined;
+  if (first) {
+    // the owner's log calls it a repeated payment, so only when there was one
+    if (first.depositPaid > 0) logEvent(first.id, { kind: 'repeat-ignored', at: new Date().toISOString() });
+    return { status: 'already-paid', booking: structuredClone(first) };
+  }
+
+  const hold = ledger.holds.find((item) => item.id === holdId);
+  if (!hold) throw new AuthApiError('not-found', 'This hold has ended');
+  const now = new Date();
+  const rivalWins = new Date(hold.startsAt).getHours() === 14 && new Date(hold.startsAt).getMinutes() === 0;
+  const clash = firstClash(
+    { staffId: hold.staff.id, startsAt: hold.startsAt, endsAt: hold.endsAt },
+    MOCK_CALENDAR_BOOKINGS.filter((item) => item.status !== 'cancelled'),
+  );
+
+  if (!holdActive(hold, now) || rivalWins || clash) {
+    ledger.holds = ledger.holds.filter((item) => item.id !== holdId);
+    if (rivalWins && !clash) {
+      MOCK_CALENDAR_BOOKINGS.push({
+        id: `w${Date.now()}`,
+        startsAt: hold.startsAt,
+        endsAt: hold.endsAt,
+        service: hold.service.name,
+        customerFirstName: RIVAL,
+        status: 'confirmed',
+        staffId: hold.staff.id,
+        staffName: hold.staff.name,
+      });
+    }
+    return { status: 'taken', alternatives: alternatives(hold) };
+  }
+
+  const booking: CalendarBooking = {
+    id: `w${Date.now()}`,
+    startsAt: hold.startsAt,
+    endsAt: hold.endsAt,
+    service: hold.service.name,
+    // DESIGN-PENDING: the page before "Pick a time" should ask who's booking
+    customerFirstName: 'New customer',
+    status: 'confirmed',
+    staffId: hold.staff.id,
+    staffName: hold.staff.name,
+  };
+  MOCK_CALENDAR_BOOKINGS.push(booking);
+  const deposit = paying ? hold.service.deposit : 0;
+  const receipt = `GLY-${ledger.nextReceipt++}`;
+  const confirmed = confirmedFrom(booking, receipt, deposit);
+  receipts.set(booking.id, confirmed);
+  ledger.payments.set(requestId, booking.id);
+  ledger.paidHolds.set(holdId, booking.id);
+
+  const paidAt = now.toISOString();
+  const heldAt = addMinutesIso(hold.expiresAt, -HOLD_MINUTES);
+  logEvent(booking.id, { kind: 'held', at: heldAt, minutes: HOLD_MINUTES });
+  if (deposit > 0) logEvent(booking.id, { kind: 'paid', at: paidAt, amount: deposit });
+  logEvent(booking.id, { kind: 'confirmed', at: paidAt, receipt });
+  return { status: 'booked', booking: structuredClone(confirmed) };
+}
 
 export const mockPublicBookingApi: PublicBookingApi = {
   async getBookingPage(slug, serviceId, staffId) {
@@ -119,68 +186,11 @@ export const mockPublicBookingApi: PublicBookingApi = {
     ledger.holds = ledger.holds.filter((hold) => hold.id !== holdId || ledger.paidHolds.has(hold.id));
   },
 
-  async payDeposit(slug, holdId, requestId) {
-    await wait(900);
-    if (slug !== MOCK_BOOKING_SLUG) throw new AuthApiError('not-found', 'No booking page at this link');
+  payDeposit: (slug, holdId, requestId) => book(slug, holdId, requestId, true),
 
-    // the same request again, or another request for a hold that's already paid
-    const firstId = ledger.payments.get(requestId) ?? ledger.paidHolds.get(holdId);
-    const first = firstId ? receipts.get(firstId) : undefined;
-    if (first) {
-      // the owner's log calls it a repeated payment, so only when there was one
-      if (first.depositPaid > 0) logEvent(first.id, { kind: 'repeat-ignored', at: new Date().toISOString() });
-      return { status: 'already-paid', booking: structuredClone(first) };
-    }
-
+  async bookWithoutDeposit(slug, holdId, requestId) {
     const hold = ledger.holds.find((item) => item.id === holdId);
-    if (!hold) throw new AuthApiError('not-found', 'This hold has ended');
-    const now = new Date();
-    const rivalWins = new Date(hold.startsAt).getHours() === 14 && new Date(hold.startsAt).getMinutes() === 0;
-    const clash = firstClash(
-      { staffId: hold.staff.id, startsAt: hold.startsAt, endsAt: hold.endsAt },
-      MOCK_CALENDAR_BOOKINGS.filter((item) => item.status !== 'cancelled'),
-    );
-
-    if (!holdActive(hold, now) || rivalWins || clash) {
-      ledger.holds = ledger.holds.filter((item) => item.id !== holdId);
-      if (rivalWins && !clash) {
-        MOCK_CALENDAR_BOOKINGS.push({
-          id: `w${Date.now()}`,
-          startsAt: hold.startsAt,
-          endsAt: hold.endsAt,
-          service: hold.service.name,
-          customerFirstName: RIVAL,
-          status: 'confirmed',
-          staffId: hold.staff.id,
-          staffName: hold.staff.name,
-        });
-      }
-      return { status: 'taken', alternatives: alternatives(hold) };
-    }
-
-    const booking: CalendarBooking = {
-      id: `w${Date.now()}`,
-      startsAt: hold.startsAt,
-      endsAt: hold.endsAt,
-      service: hold.service.name,
-      // DESIGN-PENDING: the page before "Pick a time" should ask who's booking
-      customerFirstName: 'New customer',
-      status: 'confirmed',
-      staffId: hold.staff.id,
-      staffName: hold.staff.name,
-    };
-    MOCK_CALENDAR_BOOKINGS.push(booking);
-    const receipt = `GLY-${ledger.nextReceipt++}`;
-    const confirmed = confirmedFrom(booking, receipt, hold.service.deposit);
-    receipts.set(booking.id, confirmed);
-    ledger.payments.set(requestId, booking.id);
-    ledger.paidHolds.set(holdId, booking.id);
-
-    const paidAt = now.toISOString();
-    const heldAt = addMinutesIso(hold.expiresAt, -HOLD_MINUTES);
-    logEvent(booking.id, { kind: 'held', at: heldAt, minutes: HOLD_MINUTES });
-    if (hold.service.deposit > 0) logEvent(booking.id, { kind: 'paid', at: paidAt, amount: hold.service.deposit });
-    logEvent(booking.id, { kind: 'confirmed', at: paidAt, receipt });
-    return { status: 'booked', booking: structuredClone(confirmed) };
+    if (hold && hold.service.deposit > 0 && !hold.service.depositOptional) throw new AuthApiError('forbidden', 'This service needs its deposit');
+    return book(slug, holdId, requestId, false);
   },
 };

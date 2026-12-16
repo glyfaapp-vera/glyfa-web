@@ -8,6 +8,8 @@ export interface BookingPageService {
   price: number;
   /** due now to hold the booking, 0 when there's no deposit */
   deposit: number;
+  /** they can book without paying it */
+  depositOptional?: boolean;
 }
 
 export interface BookingPage {
@@ -73,6 +75,7 @@ export interface PublicBookingApi {
   /** "Change time": frees the slot straight away. ignores holds that are gone */
   releaseHold(slug: string, holdId: string): Promise<void>;
   /** requestId is made once per hold so a repeat is matched to the first */
-  /** also how a service with no deposit is confirmed: nothing is charged */
   payDeposit(slug: string, holdId: string, requestId: string): Promise<PayResult>;
+  /** books with nothing paid. 'forbidden' when the service needs its deposit */
+  bookWithoutDeposit(slug: string, holdId: string, requestId: string): Promise<PayResult>;
 }

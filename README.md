@@ -282,6 +282,8 @@ A business's link opens its profile, then a list of services, then the M-15 book
 
 The profile is `{ slug, name, trade, area, logoUrl, verified, jobsDone, about, today: { opens, closes } | null, nextFree, services: [{ id, name, minutes, price, depositMode, deposit }] }`. `today` is null when they're closed. `nextFree` is the soonest start for any service. `slug` is the one `GET /business/profile` already returns. `verified`, `jobsDone` and `about` (one sentence about the business) are new. Never send staff names, materials, commission or customers here.
 
+**Booking without a deposit.** `POST /public/booking/:slug/holds/:holdId/confirm` with `{ requestId }` books with nothing paid and returns the same as `/pay`. It's for services with no deposit or an optional one; the server has to answer 403 when the deposit is required. Services on the booking page carry `depositOptional`.
+
 **Link preview.** For the photo, name and description to show in WhatsApp (M-17.10), the server has to put Open Graph tags for that business in the HTML it returns for `/book/:slug`. WhatsApp doesn't run the app's code, so the app can't do this.
 
 **Plans and prices (landing page, proposed)**
