@@ -130,6 +130,11 @@ export const router = createBrowserRouter([
               { path: 'commission/person/:memberId', lazy: screen(() => import('@/flows/commission/PersonRatePage'), 'PersonRatePage') },
               { path: 'services/item/:serviceId', lazy: screen(() => import('@/flows/services/ServicePage'), 'ServicePage') },
               { path: 'me', lazy: screen(() => import('@/pages/app/staff/MyProfilePage'), 'MyProfilePage') },
+              // the screens themselves send staff to M-34.7 and owners away from My hours
+              { path: 'team-hours', lazy: screen(() => import('@/flows/hours/TeamHoursPage'), 'TeamHoursPage') },
+              { path: 'team-hours/:memberId/:step?', lazy: screen(() => import('@/flows/hours/PersonHoursPage'), 'PersonHoursPage') },
+              { path: 'my-hours/:step?', lazy: screen(() => import('@/flows/hours/MyHoursPage'), 'MyHoursPage') },
+              { path: 'time-off/:requestId', lazy: screen(() => import('@/flows/hours/TimeOffRequests'), 'TimeOffRequestPage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
               { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
               // DESIGN-PENDING: nothing links to a staff member's sign-in until Tobi joins it to their services page

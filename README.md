@@ -231,6 +231,25 @@ Today the API has one `staffCommissionPercentage` on each service. M-36 replaces
 
 `kind` is `percent` or `fixed` (whole naira per visit). `value` is null for someone on the default. `serviceRates` holds only the services with their own rate. The owner earns no commission. A change applies to visits from that day, so each visit has to keep the rate it was done at. Rates, other people's pay and margins are never sent to staff (R-46).
 
+**Staff hours and time off (proposed)**
+
+M-34 needs three things the `business-calendar` endpoints above don't have: a choice of who takes each booking, a permission to block your own time, and time off requests. Until then the screens run on [teamHoursMock.ts](src/services/mock/teamHoursMock.ts). Shapes are in [teamHoursTypes.ts](src/services/teamHoursTypes.ts). The paths are suggestions.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/business/team-hours` | | everyone's hours, the owner first: `[{ id, name, role, title?, weekly, breaks, timeOff, canBlockOwnTime }]`. Owner only |
+| GET | `/business/team-hours/me` | | the signed-in person's own hours |
+| POST | `/business/team-hours/:memberId/check` | `{ weekly, breaks, canBlockOwnTime }` | the bookings the change would leave without anyone, each with who could take it: `[{ booking, takers }]`. Saves nothing. Owner only |
+| PUT | `/business/team-hours/:memberId` | the same, plus `decisions` | `{ person, sorted, undoId }`. Owner only |
+| POST | `/business/team-hours/undo/:undoId` | | nothing. Puts the hours and the moved bookings back. Owner only |
+| POST | `/business/team-hours/me/time-off` | `{ date, start?, end?, reason }` | `{ status: 'blocked' }`, or `{ status: 'has-bookings', bookings }` with nothing saved |
+| POST | `/business/team-hours/me/time-off-requests` | the same | nothing. Sends it to the owner |
+| GET | `/business/time-off-requests` | | `[{ id, person, date, start?, end?, reason, bookings: [{ booking, takers }] }]`. Owner only |
+| POST | `/business/time-off-requests/:id/accept` | `{ decisions }` | nothing. Owner only |
+| POST | `/business/time-off-requests/:id/decline` | | nothing. Owner only |
+
+`decisions` has one entry per booking id: `{ kind: 'give', memberId }` or `{ kind: 'rebook' }`. A save is refused as a whole when a booking has no decision or its taker is no longer free. `takers` are people who do that service, work then and have nothing else on. Time off without `start` and `end` is the whole day. A request that's still waiting does not block the time, so customers can still book it. Staff never receive anyone else's hours, and the server has to check `canBlockOwnTime` itself.
+
 **Plans and prices (landing page, proposed)**
 
 The landing page's pricing section loads its plans instead of having them written into the page. Until this exists it runs on [pricingMock.ts](src/services/mock/pricingMock.ts), behind the `pricing` switch in [backendLive.ts](src/services/backendLive.ts). Client code is in [pricingReal.ts](src/services/real/pricingReal.ts) and shapes are in [pricingTypes.ts](src/services/pricingTypes.ts).
@@ -251,6 +270,7 @@ The app works out the quarterly price (three months less the discount, rounded t
 
 ### Still to agree
 
+- [ ] Staff time off (M-34): what happens to a customer's WhatsApp message when the owner presses Undo after bookings were moved? The design sends it on save (product).
 - [ ] Plans and prices: a public `GET /plans` for the landing page (see above). Should the same list drive billing in the app, so the two can't disagree?
 - [ ] Opening hours: are the `1970-01-01T09:00Z` times UTC or Lagos time? Read and written as-is for now.
 - [ ] Sign out this session: is `DELETE /auth/sessions/:ownId` right, or will there be a sign-out endpoint?

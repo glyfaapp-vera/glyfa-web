@@ -22,7 +22,7 @@ export interface Break {
   days: Weekday[];
 }
 
-export type DayOffReason = 'leave' | 'sick' | 'training' | 'other';
+export type DayOffReason = 'leave' | 'sick' | 'training' | 'personal' | 'other';
 
 /** whole days, inclusive. reason is never shown to customers */
 export interface DayOff {
@@ -67,7 +67,7 @@ export interface CalendarBooking {
 }
 
 /** M-15.5. the reason stays inside the team, customers just see no times */
-export type BlockReason = 'training' | 'personal' | 'other';
+export type BlockReason = 'leave' | 'sick' | 'training' | 'personal' | 'other';
 
 /** time blocked by hand. never offered to customers */
 export interface TimeBlock {

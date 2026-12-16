@@ -47,7 +47,8 @@ const STAFF_NAV: GooeyNavItem[] = [
 function activeKeyFor(pathname: string): string {
   const segment = pathname.replace(/^\/app\/?/, '').split('/')[0] ?? '';
   if (!segment) return 'home';
-  if (['services', 'team', 'booking-link', 'customers', 'commission', 'me', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
+  if (['services', 'team', 'booking-link', 'customers', 'commission', 'team-hours', 'my-hours', 'me', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
+  if (segment === 'time-off') return 'home';
   return segment;
 }
 
@@ -73,7 +74,7 @@ function readCollapsed(): boolean {
 type Load = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; business: BusinessProfileState; home: HomeSummary };
 
 export function AppShell() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const navigate = useNavigate();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
@@ -128,10 +129,12 @@ export function AppShell() {
   const role = business?.viewer.role ?? 'owner';
   const nav = role === 'staff' ? STAFF_NAV : OWNER_NAV;
   const activeKey = activeKeyFor(pathname);
-  // hours editing, a staff member's services, a person's rate and the screens inside customers hide the tab bar so their actions can sit at the bottom
-  const hideTabBar = /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services|customers\/.+|commission\/person\/.+)/.test(pathname);
-  // the calendar's person columns and the customer, commission and service pages use the design's full width
-  const wide = /^\/app\/(calendar|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services\/item\/[^/]+|me)\/?$/.test(pathname);
+  // hours editing, a staff member's services, a person's rate or hours and the screens inside customers hide the tab bar so their actions can sit at the bottom
+  // Team hours itself only has actions there once hours were saved, or for staff, who get the locked screen
+  const teamHoursStep = /^\/app\/team-hours\/?$/.test(pathname) && (role === 'staff' || Boolean((state as { saved?: unknown } | null)?.saved));
+  const hideTabBar = teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+)/.test(pathname);
+  // the calendar's person columns and the customer, commission, hours and service pages use the design's full width
+  const wide = /^\/app\/(calendar|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|me)\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (

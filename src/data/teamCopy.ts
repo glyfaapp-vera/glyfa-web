@@ -23,6 +23,7 @@ export const teamCopy = {
       services === null ? role : `${role} · ${services.length ? services.join(', ') : 'No services yet'}`,
     add: 'Add a staff member',
     commission: 'Commission',
+    hours: 'Team hours',
     loadFailed: 'We could not load your team.',
     retry: 'Try again',
   },
