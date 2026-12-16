@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // the next section's colour rises into the one above as you scroll, with a gooey edge: a
 // wobbling surface, drops pulling away from it and merging back. it follows the scroll both
@@ -76,13 +76,33 @@ interface GooeyRiseProps {
 
 export function GooeyRise({ color, reach = 'clamp(140px, 17vw, 240px)', className }: GooeyRiseProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [generation, setGeneration] = useState(0);
+
+  // the browser can take the WebGL context away (graphics reset, too many canvases). a lost
+  // canvas shows as a white box with a sad face, so hide it and set up again once it's back
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onLost = (event: Event) => {
+      event.preventDefault(); // without this the browser never restores it
+      canvas.style.visibility = 'hidden';
+      restart(); // stops the drawing, setup waits until the context is back
+    };
+    const restart = () => setGeneration((value) => value + 1);
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', restart);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', restart);
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-    if (!gl) return;
+    if (!gl || gl.isContextLost()) return;
 
     const compile = (type: number, source: string) => {
       const shader = gl.createShader(type)!;
@@ -98,6 +118,7 @@ export function GooeyRise({ color, reach = 'clamp(140px, 17vw, 240px)', classNam
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
     gl.useProgram(program);
+    canvas.style.visibility = '';
 
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -187,7 +208,7 @@ export function GooeyRise({ color, reach = 'clamp(140px, 17vw, 240px)', classNam
       gl.deleteShader(fragment);
       gl.deleteBuffer(buffer);
     };
-  }, [color]);
+  }, [color, generation]);
 
   return (
     <canvas
