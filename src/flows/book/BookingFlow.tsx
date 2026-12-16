@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
@@ -8,8 +8,6 @@ import { LinkButton } from '@/components/ui/LinkButton';
 import { Callout } from '@/components/ui/Callout';
 import { ListRow, Pill } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
-import { GLYFA_WORDMARK_URL } from '@/data/assets';
-import { LANDING_STATE } from '@/lib/landingLink';
 import { bookingPageCopy } from '@/data/slotCopy';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { dateKey, weekFrom } from '@/lib/availability';
@@ -24,6 +22,7 @@ import { formatDay, formatShortTime } from '../calendar/calendarRules';
 import { WeekStrip } from '../calendar/WeekStrip';
 import { TickIllustration } from '../security/SecurityIcons';
 import { useFlowStep } from '../useFlowStep';
+import { BookingLayout, BusinessCard } from './BookingLayout';
 
 type BookStep = 'time' | 'confirm' | 'booked' | 'taken' | 'paid-once';
 
@@ -54,8 +53,8 @@ const emptyDraft = (link: string): BookingDraft => ({ link, day: null, startsAt:
 
 type PageLoad = { status: 'loading' } | { status: 'failed' } | { status: 'not-found' } | { status: 'ready'; page: BookingPage };
 
-// M-15.1–15.3b: the customer's side, no app or sign-in. BusinessPage (M-17) comes first and
-// picks the service. DESIGN-PENDING: nothing asks who the customer is yet
+// M-15.1–15.3b: the customer's side, no app or sign-in. BusinessPage comes first and picks the
+// service (M-17) and the person (M-11.5). DESIGN-PENDING: nothing asks who the customer is yet
 export function BookingFlow() {
   const { slug = '', serviceId = '', staffId = '' } = useParams();
   const navigate = useNavigate();
@@ -196,42 +195,12 @@ export function BookingFlow() {
           </div>
         ) : (
           <>
-            {showBusiness && <BusinessCard page={load.status === 'ready' ? load.page : null} />}
+            {showBusiness && <BusinessCard business={load.status === 'ready' ? load.page.business : null} />}
             {load.status === 'loading' && loadsPage ? <PageSkeleton /> : content}
           </>
         )}
       </BookingLayout>
     </>
-  );
-}
-
-function BookingLayout({ children }: { children: ReactNode }) {
-  return (
-    // the design's light grey page behind white cards on desktop
-    <div className="min-h-screen bg-white lg:bg-[#f7f9fc]">
-      <header className="flex h-16 items-center border-b border-[#eef1f5] bg-white px-4 lg:h-[72px] lg:px-8">
-        <Link to="/" state={LANDING_STATE} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2">
-          <img src={GLYFA_WORDMARK_URL} alt="glyfa" className="h-6 w-auto lg:h-7" />
-        </Link>
-      </header>
-      <main className="px-4 py-5 lg:px-8 lg:pt-8">
-        {/* the design puts this in a card on desktop and runs it flat on phones */}
-        <div className="mx-auto flex w-full max-w-[540px] flex-col gap-4 lg:rounded-[24px] lg:border lg:border-[#dce2eb] lg:bg-white lg:p-8">{children}</div>
-      </main>
-    </div>
-  );
-}
-
-function BusinessCard({ page }: { page: BookingPage | null }) {
-  return (
-    <div className="flex min-h-[78px] flex-col justify-center gap-1 rounded-[20px] bg-[#070b19] px-[18px] py-4">
-      {page && (
-        <>
-          <p className="font-head text-[17px] font-semibold text-white">{page.business.name}</p>
-          <p className="font-body text-[13px] text-white/70">{page.business.area}</p>
-        </>
-      )}
-    </div>
   );
 }
 

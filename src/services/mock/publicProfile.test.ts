@@ -47,4 +47,11 @@ describe('public profile', () => {
       expect(first! >= nextFree!).toBe(true);
     }
   });
+
+  it('offers only people who do the service, the owner last', async () => {
+    const names = async (serviceId: string) => (await profiles.listStaff(SLUG, serviceId)).map((person) => person.name);
+    expect(await names('s1')).toEqual(['Chioma', 'Blessing', 'Ngozi']);
+    expect(await names('s2')).toEqual(['Blessing', 'Ngozi']);
+    await expect(profiles.listStaff(SLUG, 'nothing')).rejects.toMatchObject({ code: 'not-found' });
+  });
 });

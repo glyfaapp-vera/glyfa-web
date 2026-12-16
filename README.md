@@ -278,9 +278,10 @@ A business's link opens its profile, then a list of services, then the M-15 book
 | --- | --- | --- | --- |
 | GET | `/business/public-profile` | | the profile below. Owner only |
 | GET | `/public/booking/:slug` | | the same profile. Public, no sign-in. 404 for an unknown link |
+| GET | `/public/booking/:slug/services/:serviceId/staff` | | `[{ id, name, role, title? }]`, everyone customers can book for it, the owner last. Public |
 | GET | `/public/booking/:slug/services/:serviceId/first-free` | | `{ staffId }`, whoever can start that service soonest in the next 7 days, or null. Public |
 
-The profile is `{ slug, name, trade, area, logoUrl, verified, jobsDone, about, today: { opens, closes } | null, nextFree, services: [{ id, name, minutes, price, depositMode, deposit }] }`. `today` is null when they're closed. `nextFree` is the soonest start for any service. `slug` is the one `GET /business/profile` already returns. `verified`, `jobsDone` and `about` (one sentence about the business) are new. Never send staff names, materials, commission or customers here.
+The profile is `{ slug, name, trade, area, logoUrl, verified, jobsDone, about, today: { opens, closes } | null, nextFree, services: [{ id, name, minutes, price, depositMode, deposit }] }`. `today` is null when they're closed. `nextFree` is the soonest start for any service. `slug` is the one `GET /business/profile` already returns. `verified`, `jobsDone` and `about` (one sentence about the business) are new. Never send materials, commission or customers here.
 
 **Booking without a deposit.** `POST /public/booking/:slug/holds/:holdId/confirm` with `{ requestId }` books with nothing paid and returns the same as `/pay`. It's for services with no deposit or an optional one; the server has to answer 403 when the deposit is required. Services on the booking page carry `depositOptional`.
 

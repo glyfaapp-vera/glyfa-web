@@ -68,6 +68,14 @@ export const mockPublicProfileApi: PublicProfileApi = {
     return build();
   },
 
+  async listStaff(slug, serviceId) {
+    await wait(300);
+    known(slug);
+    if (!mockServiceCatalog().some((item) => item.id === serviceId)) throw new AuthApiError('not-found', 'This service is not offered');
+    const people = MOCK_PEOPLE.filter((person) => mockStaffDoes(person.id, serviceId));
+    return people.map(({ id, name, role, title }) => ({ id, name, role, title })).sort((a, b) => Number(a.role === 'owner') - Number(b.role === 'owner'));
+  },
+
   async findStaff(slug, serviceId) {
     await wait(300);
     known(slug);

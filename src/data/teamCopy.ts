@@ -45,6 +45,7 @@ export const teamCopy = {
     retry: 'Try again',
   },
   staffServicesSaved: {
+    preview: 'Preview as a customer',
     title: (name: string) => `${name}’s services saved`,
     description: (name: string, services: string[]) =>
       services.length ? `Customers now see ${name} for ${andList(services)}.` : `Customers won’t see ${name} for any service until you turn one on.`,

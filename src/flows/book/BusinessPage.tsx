@@ -1,13 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
-import { useToast } from '@/components/ui/Toast';
 import { publicProfileCopy as copy } from '@/data/shareCopy';
 import { cn } from '@/lib/cn';
-import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AuthApiError } from '@/services/authTypes';
@@ -17,15 +15,17 @@ import { useLoad } from '../customers/useLoad';
 import { formatNaira } from '../services/serviceRules';
 import { aboutLine, GLOW, placeLine, ProfileInfo, ProfilePhoto, ProfileStats, VerifiedBadge } from '../share/ProfileParts';
 import { useShareActions } from '../share/useShareActions';
+import { WhoStep } from './WhoStep';
 import arrowRight from '@/assets/icons/arrow-right.svg';
 import calendar from '@/assets/icons/calendar.svg';
 import check from '@/assets/icons/check.svg';
 import eye from '@/assets/icons/eye.svg';
 
-// M-17.11 and 17.12: where a business's link opens. no sign-in
+// where a business's link opens: M-17.11, then 17.12 and M-11.5. no sign-in
 export function BusinessPage() {
   const { slug = '', step } = useParams();
-  if (step !== undefined && step !== 'services') return <NotFoundPage />;
+  // /book/:slug/:serviceId
+  if (step !== undefined && step !== 'services') return <WhoStep key={step} slug={slug} serviceId={step} />;
   return <Business key={slug} slug={slug} picking={step === 'services'} />;
 }
 
@@ -125,28 +125,11 @@ function Footer({ children }: { children: ReactNode }) {
   return <footer className="font-body px-4 pt-3.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))] text-center text-[12px] leading-[15px] text-[#4c5b73] lg:pt-10 lg:text-[13px]">{children}</footer>;
 }
 
-// M-17.12. DESIGN-PENDING: no screen to choose who it's with, so it goes to whoever is free soonest
+// M-17.12
 function PickService({ profile }: { profile: PublicProfile }) {
   const navigate = useNavigate();
-  const toast = useToast();
   const desktop = useIsDesktop();
-  const [findingId, setFindingId] = useState<string | null>(null);
   const { services, slug } = profile;
-
-  async function pick(service: PublicService) {
-    setFindingId(service.id);
-    try {
-      const staffId = await publicProfileApi.findStaff(slug, service.id);
-      if (staffId) {
-        navigate(`/book/${slug}/${service.id}/${staffId}`);
-        return;
-      }
-      toast({ tone: 'info', title: copy.pick.full(service.name), description: copy.pick.fullBody, topic: 'no-times' });
-    } catch (error) {
-      toast({ tone: 'error', title: copy.pick.failed, description: requestErrorMessage(error) });
-    }
-    setFindingId(null);
-  }
 
   return (
     <>
@@ -162,7 +145,7 @@ function PickService({ profile }: { profile: PublicProfile }) {
 
         <div className="mt-5 grid items-start gap-6 lg:mt-[26px] lg:grid-cols-[minmax(0,1fr)_340px]">
           <section>
-            <AuthHeading title={copy.pick.title} description={copy.pick.body} className="mb-2.5 lg:mb-3 lg:[&_h1]:font-semibold [&>p]:text-[14px] [&>p]:text-[#4c5b73] lg:[&>p]:text-[16px]" />
+            <AuthHeading title={copy.pick.title} description={copy.pick.bodyDesktop} mobileDescription={copy.pick.body} className="mb-2.5 lg:mb-3 lg:[&_h1]:font-semibold [&>p]:text-[14px] [&>p]:text-[#4c5b73] lg:[&>p]:text-[16px]" />
             {services.length === 0 ? (
               <p className="font-body text-[14px] text-[#4c5b73]">{copy.pick.none}</p>
             ) : (
@@ -170,7 +153,7 @@ function PickService({ profile }: { profile: PublicProfile }) {
                 {services.map((service, index) => (
                   // an odd one out fills its row
                   <li key={service.id} className={index === services.length - 1 && index % 2 === 0 ? 'lg:col-span-2' : undefined}>
-                    <ServiceCard service={service} finding={findingId === service.id} disabled={findingId !== null} onPick={() => void pick(service)} />
+                    <ServiceCard service={service} onPick={() => navigate(`/book/${slug}/${service.id}`)} />
                   </li>
                 ))}
               </ul>
@@ -184,23 +167,17 @@ function PickService({ profile }: { profile: PublicProfile }) {
   );
 }
 
-function ServiceCard({ service, finding, disabled, onPick }: { service: PublicService; finding: boolean; disabled: boolean; onPick: () => void }) {
+function ServiceCard({ service, onPick }: { service: PublicService; onPick: () => void }) {
   const deposit = service.depositMode === 'required' ? copy.pick.deposit(formatNaira(service.deposit)) : service.depositMode === 'optional' ? copy.pick.depositOptional : copy.pick.noDeposit;
   return (
     <button
       type="button"
       onClick={onPick}
-      disabled={disabled}
-      aria-busy={finding || undefined}
-      className="group font-body grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-[16px] border border-[#dce2eb] bg-white px-4 py-3.5 text-left text-[#070b19] transition enabled:hover:border-[#007782] enabled:hover:bg-[#fdffe6] enabled:active:scale-[0.99] disabled:cursor-wait motion-reduce:enabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-2 aria-busy:border-[#007782] aria-busy:bg-[#fdffe6] lg:rounded-[20px] lg:p-5"
+      className="group font-body grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-[16px] border border-[#dce2eb] bg-white px-4 py-3.5 text-left text-[#070b19] transition hover:border-[#007782] hover:bg-[#fdffe6] active:scale-[0.99] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-2 lg:rounded-[20px] lg:p-5"
     >
       <span className="text-[16px] font-semibold leading-[19px] break-words lg:text-[18px] lg:leading-[22px]">{service.name}</span>
       <span className="row-span-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#eeff00] lg:row-span-1 lg:h-9 lg:w-9">
-        {finding ? (
-          <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" />
-        ) : (
-          <img src={arrowRight} alt="" aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
-        )}
+        <img src={arrowRight} alt="" aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
       </span>
       <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] leading-4 text-[#4c5b73] lg:col-span-2 lg:mt-2 lg:flex-col lg:items-start lg:text-[15px] lg:leading-[18px]">
         {copy.pick.line(service.minutes, formatNaira(service.price))}
@@ -215,7 +192,7 @@ function YourVisit() {
   return (
     <aside className="flex flex-col gap-3.5 rounded-[24px] border border-[#dce2eb] bg-white p-6">
       <h2 className="font-head text-[18px] font-semibold leading-[27px] text-[#070b19]">{visit.title}</h2>
-      {([[check, visit.service], [eye, visit.stylist], [calendar, visit.time]] as const).map(([icon, label]) => (
+      {([[check, visit.service], [eye, visit.who], [calendar, visit.time]] as const).map(([icon, label]) => (
         <p key={label} className="font-body flex min-h-[42px] items-center gap-3 px-3.5 text-[13px] text-[#4c5b73]">
           <img src={icon} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
           <span className="text-[14px] font-semibold text-[#070b19]">{label}</span>
