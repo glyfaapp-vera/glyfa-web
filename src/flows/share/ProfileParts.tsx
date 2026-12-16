@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CountUp } from '@/components/effects/CountUp';
 import { publicProfileCopy as copy } from '@/data/shareCopy';
 import { cn } from '@/lib/cn';
 import type { PublicProfile } from '@/services/publicProfileTypes';
@@ -42,14 +43,14 @@ export function ProfileStats({ profile, divided = false }: { profile: PublicProf
   const price = lowestPrice(profile.services);
   return (
     <dl className="grid grid-cols-3 text-center">
-      <Stat value={jobsLabel(profile.jobsDone)} label={copy.jobsDone} />
-      <Stat value={String(profile.services.length)} label={copy.services(profile.services.length)} className={divided ? 'max-lg:border-x max-lg:border-[#eeeeee]' : undefined} />
-      <Stat value={price === null ? '–' : formatNaira(price)} label={copy.from} />
+      <Stat value={<CountUp value={profile.jobsDone} format={jobsLabel} duration={1200} />} label={copy.jobsDone} />
+      <Stat value={<CountUp value={profile.services.length} format={String} duration={900} />} label={copy.services(profile.services.length)} className={divided ? 'max-lg:border-x max-lg:border-[#eeeeee]' : undefined} />
+      <Stat value={price === null ? '–' : <CountUp value={price} format={formatNaira} duration={1200} />} label={copy.from} />
     </dl>
   );
 }
 
-function Stat({ value, label, className }: { value: string; label: string; className?: string }) {
+function Stat({ value, label, className }: { value: ReactNode; label: string; className?: string }) {
   return (
     <div className={cn('flex flex-col-reverse gap-0.5', className)}>
       <dt className="font-body text-[12px] leading-[15px] text-[#4c5b73] lg:text-[13px] lg:leading-4">{label}</dt>

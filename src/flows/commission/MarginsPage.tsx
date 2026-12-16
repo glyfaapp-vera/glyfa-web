@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { BackLink } from '@/components/app/BackLink';
 import { AuthHeading } from '@/components/auth/AuthHeading';
+import { CountUp } from '@/components/effects/CountUp';
 import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
 import { commissionCopy } from '@/data/commissionCopy';
 import { cn } from '@/lib/cn';
@@ -116,18 +117,20 @@ function Totals({ service }: { service: CommissionService }) {
   if (!totals) return <div className="h-[90px]" />;
   return (
     <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-4 xl:grid-cols-1">
-      <Total value={formatMargin(totals.margin)} label={copy.yours} className="max-lg:border max-lg:border-[#dce2eb] max-lg:bg-white lg:bg-[#e0f7e5]" />
-      <Total value={formatNaira(totals.commissionPaid)} label={copy.paid} className="border border-[#dce2eb] bg-white" />
-      <Total value={String(totals.visits)} label={copy.visits(service.name, totals.visits)} className="hidden border lg:flex border-[#dce2eb] bg-white" />
+      <Total value={totals.margin} format={formatMargin} label={copy.yours} className="max-lg:border max-lg:border-[#dce2eb] max-lg:bg-white lg:bg-[#e0f7e5]" />
+      <Total value={totals.commissionPaid} format={formatNaira} label={copy.paid} className="border border-[#dce2eb] bg-white" />
+      <Total value={totals.visits} format={String} label={copy.visits(service.name, totals.visits)} className="hidden border lg:flex border-[#dce2eb] bg-white" />
     </dl>
   );
 }
 
-function Total({ value, label, className }: { value: string; label: string; className: string }) {
+function Total({ value, format, label, className }: { value: number; format: (value: number) => string; label: string; className: string }) {
   return (
     <div className={cn('font-body flex flex-col-reverse justify-end rounded-[14px] p-3 lg:rounded-[18px] lg:p-5', className)}>
       <dt className="text-[12px] leading-4 text-[#4c5b73] lg:mt-1 lg:text-[13px]">{label}</dt>
-      <dd className="text-[18px] font-semibold text-[#070b19] lg:text-[28px] lg:leading-[34px]">{value}</dd>
+      <dd className="text-[18px] font-semibold text-[#070b19] lg:text-[28px] lg:leading-[34px]">
+        <CountUp value={value} format={format} duration={900} />
+      </dd>
     </div>
   );
 }

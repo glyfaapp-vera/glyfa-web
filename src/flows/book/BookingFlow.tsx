@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
+import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { LinkButton } from '@/components/ui/LinkButton';
@@ -180,23 +181,27 @@ export function BookingFlow() {
   const loadsPage = step !== 'booked' && step !== 'paid-once';
 
   return (
-    <BookingLayout>
-      {load.status === 'failed' ? (
-        <div className="animate-step">
-          <Callout tone="error" live>
-            {copy.loadFailed}
-          </Callout>
-          <Button variant="outline" fullWidth className="mt-4" onClick={() => void fetchPage()}>
-            {copy.retry}
-          </Button>
-        </div>
-      ) : (
-        <>
-          {showBusiness && <BusinessCard page={load.status === 'ready' ? load.page : null} />}
-          {load.status === 'loading' && loadsPage ? <PageSkeleton /> : content}
-        </>
-      )}
-    </BookingLayout>
+    <>
+      {/* outside the layout, whose animated wrappers would trap it */}
+      {step === 'booked' && <ConfettiCannon fireOnMount />}
+      <BookingLayout>
+        {load.status === 'failed' ? (
+          <div className="animate-step">
+            <Callout tone="error" live>
+              {copy.loadFailed}
+            </Callout>
+            <Button variant="outline" fullWidth className="mt-4" onClick={() => void fetchPage()}>
+              {copy.retry}
+            </Button>
+          </div>
+        ) : (
+          <>
+            {showBusiness && <BusinessCard page={load.status === 'ready' ? load.page : null} />}
+            {load.status === 'loading' && loadsPage ? <PageSkeleton /> : content}
+          </>
+        )}
+      </BookingLayout>
+    </>
   );
 }
 
@@ -350,7 +355,7 @@ function TimeChips<T extends string>({ label, options, value, onChange, format }
       value={value}
       onChange={onChange}
       format={format}
-      className="[&_button]:font-body [&_button]:px-4 [&_button]:py-2.5 [&_button]:text-[14px] [&_button]:text-[#070b19] [&_button[aria-pressed=false]]:border-[#dce2eb] [&_button[aria-pressed=true]]:border-2"
+      className="[&_button]:font-body [&_button]:px-4 [&_button]:py-2.5 [&_button]:text-[14px] [&_button]:text-[#070b19] [&_button]:border-[#dce2eb]"
     />
   );
 }

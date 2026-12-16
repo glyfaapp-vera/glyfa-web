@@ -4,6 +4,7 @@ import { useAppData } from '@/components/app/AppShell';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
+import { CHIP_GOO, gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
 import { SearchField } from '@/components/ui/SearchField';
 import { customerCopy } from '@/data/customerCopy';
 import { useServerList } from '@/hooks/usePagedList';
@@ -80,7 +81,8 @@ export function CustomerList({ onAdd, onMarketingList }: { onAdd: () => void; on
 
       <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-center lg:justify-between">
         <SearchField value={list.query} onChange={list.setQuery} label={copy.search} className="lg:w-[240px] lg:shrink-0 xl:w-[300px]" />
-        <div role="group" aria-label={copy.filterLabel} className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] lg:mx-0 lg:px-0">
+        <div role="group" aria-label={copy.filterLabel} className="relative -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] lg:mx-0 lg:px-0">
+          <GooeyPill activeKey={filter} {...CHIP_GOO} />
           {FILTERS.map((option) => (
             <FilterChip key={option} active={option === filter} onClick={() => pick(option)}>
               {counts ? copy.filters[option](counts[option]) : copy.filters[option](0).replace(/ 0$/, '')}
@@ -147,14 +149,14 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       ref={ref}
       type="button"
       aria-pressed={active}
+      data-goo-active={active}
       onClick={onClick}
       className={cn(
-        'font-body h-10 shrink-0 scroll-mx-4 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold text-[#070b19] transition active:scale-95 motion-reduce:active:scale-100',
+        'group font-body h-10 shrink-0 scroll-mx-4 whitespace-nowrap rounded-full border-[1.5px] border-[#dce2eb] bg-white px-4 text-[14px] font-semibold text-[#070b19] transition-colors hover:border-[#070b19]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#070b19]',
-        active ? 'border-2 border-[#070b19] bg-[#eeff00]' : 'border-[1.5px] border-[#dce2eb] bg-white hover:border-[#070b19]',
       )}
     >
-      {children}
+      <span className={gooeyLabel}>{children}</span>
     </button>
   );
 }
