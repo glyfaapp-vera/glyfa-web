@@ -250,6 +250,20 @@ M-34 needs three things the `business-calendar` endpoints above don't have: a ch
 
 `decisions` has one entry per booking id: `{ kind: 'give', memberId }` or `{ kind: 'rebook' }`. A save is refused as a whole when a booking has no decision or its taker is no longer free. `takers` are people who do that service, work then and have nothing else on. Time off without `start` and `end` is the whole day. A request that's still waiting does not block the time, so customers can still book it. Staff never receive anyone else's hours, and the server has to check `canBlockOwnTime` itself.
 
+**Removing staff (GB0-169, proposed)**
+
+The API can't remove a staff member yet. M-35 runs on [removeStaffMock.ts](src/services/mock/removeStaffMock.ts). Shapes are in [removeStaffTypes.ts](src/services/removeStaffTypes.ts). The paths are suggestions. Owner only.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/business/team/profiles` | | everyone, the owner first: `[{ id, name, role, title?, phone, services, weekly, upcomingBookings, pastVisits, phonesSignedIn }]` |
+| GET | `/business/team/:memberId/bookings-to-sort` | | `[{ booking, takers, onlyThem }]`, soonest first |
+| POST | `/business/team/:memberId/removal` | `{ decisions }` | the removal, below |
+| GET | `/business/team/:memberId/removal` | | the same, asked about every 0.7 seconds while the owner watches |
+| GET | `/business/team/:memberId/past-visits?page` | | `{ name, visits, customers, mostBooked, page }`. Must keep working after they're removed |
+
+`decisions` works as in staff hours above, with one more kind: `{ kind: 'cancel' }`. `onlyThem` is true when nobody else does that service. The removal is `{ memberId, name, outcomes, bookingsSorted, customersTold, phones, endsBy, removedAt, pastVisits }`, and `removedAt` is null until it's done. It has to finish on the server even if the owner closes the page. Every session the person has must end within a minute, and their next request should get a 401 that says they were removed, by whom and from which business, so the app can show "You've been signed out". A cancelled visit's deposit goes back the way it was paid.
+
 **Plans and prices (landing page, proposed)**
 
 The landing page's pricing section loads its plans instead of having them written into the page. Until this exists it runs on [pricingMock.ts](src/services/mock/pricingMock.ts), behind the `pricing` switch in [backendLive.ts](src/services/backendLive.ts). Client code is in [pricingReal.ts](src/services/real/pricingReal.ts) and shapes are in [pricingTypes.ts](src/services/pricingTypes.ts).

@@ -2,6 +2,7 @@
 // switch to staff with mockBusinessControls
 
 import { pageOf } from '@/lib/paging';
+import { notifySessionExpired } from '@/session/sessionStore';
 import { AuthApiError } from '../authTypes';
 import type {
   BusinessApi,
@@ -90,6 +91,8 @@ function describeChanges(before: BusinessProfile, after: BusinessProfile): strin
     });
 }
 
+const STAFF_REMOVED_KEY = 'glyfa.mock.staffRemoved';
+
 export const mockBusinessControls = {
   setRole(role: BusinessRole) {
     try {
@@ -99,7 +102,25 @@ export const mockBusinessControls = {
     }
   },
   getRole: readRole,
+  /** the next load as staff lands on the signed-out screen (M-35.8), once */
+  endStaffSession() {
+    try {
+      window.localStorage.setItem(STAFF_REMOVED_KEY, '1');
+    } catch {
+      // ignore
+    }
+  },
 };
+
+function staffWasRemoved(): boolean {
+  try {
+    if (window.localStorage.getItem(STAFF_REMOVED_KEY) === null) return false;
+    window.localStorage.removeItem(STAFF_REMOVED_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const mockBusinessApi: BusinessApi = {
   async listTrades() {
@@ -110,6 +131,10 @@ export const mockBusinessApi: BusinessApi = {
   async getProfile() {
     await wait(500);
     const role = readRole();
+    if (role === 'staff' && staffWasRemoved()) {
+      notifySessionExpired({ removedFrom: profile.name ?? 'the business', ownerName: OWNER_NAME });
+      throw new AuthApiError('unauthorized', 'Removed from the team');
+    }
     return {
       profile: structuredClone(profile),
       viewer: { role, displayName: role === 'owner' ? OWNER_NAME : 'Chioma' },

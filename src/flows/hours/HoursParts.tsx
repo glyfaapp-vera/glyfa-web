@@ -13,6 +13,7 @@ const TAG_TONES = {
   grey: 'bg-[#edf1f6] text-[#070b19]',
   muted: 'bg-[#edf1f6] text-[#4c5b73]',
   green: 'bg-[#e0f7e5] text-[#147a3d]',
+  red: 'bg-[#ffeded] text-[#bf2626]',
 };
 
 export function Tag({ tone = 'grey', children }: { tone?: keyof typeof TAG_TONES; children: ReactNode }) {
@@ -106,7 +107,7 @@ export function SortBookings({ bookings, decisions, onDecide, line, renderTag }:
   );
 }
 
-export const allSorted = (bookings: readonly BookingToSort[], decisions: Decisions) => bookings.every(({ booking }) => decisions[booking.id]);
+export const allSorted = (bookings: readonly BookingToSort[], decisions: Readonly<Record<string, unknown>>) => bookings.every(({ booking }) => decisions[booking.id]);
 
 /** phones: fills the screen so the actions sit at the bottom */
 export const fullStepClass = 'animate-step flex flex-col max-lg:min-h-[calc(100dvh-7rem)]';

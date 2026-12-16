@@ -10,9 +10,13 @@ import check from '@/assets/icons/check.svg';
 import clockLink from '@/assets/icons/clock-link.svg';
 import download from '@/assets/icons/download.svg';
 import edit from '@/assets/icons/edit.svg';
+import eye from '@/assets/icons/eye.svg';
+import eyeLink from '@/assets/icons/eye-link.svg';
 import lock from '@/assets/icons/lock.svg';
 import plus from '@/assets/icons/plus.svg';
+import refresh from '@/assets/icons/refresh.svg';
 import refreshLink from '@/assets/icons/refresh-link.svg';
+import removePerson from '@/assets/icons/remove-person.svg';
 import share from '@/assets/icons/share.svg';
 import upload from '@/assets/icons/upload.svg';
 
@@ -30,9 +34,13 @@ const ICONS = {
   'clock-link': clockLink,
   download,
   edit,
+  eye,
+  'eye-link': eyeLink,
   lock,
   plus,
+  refresh,
   'refresh-link': refreshLink,
+  'remove-person': removePerson,
   share,
   upload,
 } as const;

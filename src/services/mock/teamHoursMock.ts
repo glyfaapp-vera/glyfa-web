@@ -5,7 +5,8 @@ import { applyChange, bookingFits, dateKey, findClashes, fromMinutes } from '@/l
 import { dateKeyOf, firstClash, isoAt } from '@/lib/slots';
 import { AuthApiError } from '../authTypes';
 import type { Availability, CalendarBooking, TeamPerson } from '../availabilityTypes';
-import type { BookingToSort, Decisions, HoursChange, PersonHours, SortedBooking, TeamHoursApi, TimeOff, TimeOffDraft } from '../teamHoursTypes';
+import type { RemovalDecisions } from '../removeStaffTypes';
+import type { BookingToSort, HoursChange, PersonHours, SortedBooking, TeamHoursApi, TimeOff, TimeOffDraft } from '../teamHoursTypes';
 import { mayBlockOwnTime, MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE, mockAvailabilityOf, setMayBlockOwnTime, setMockAvailability } from './availabilityMock';
 import { mockBusinessControls } from './businessMock';
 import { mockServiceCatalog, mockStaffDoes } from './serviceMock';
@@ -88,7 +89,7 @@ function doesService(memberId: string, name: string): boolean {
   return !service || mockStaffDoes(memberId, service.id);
 }
 
-function toSort(booking: CalendarBooking): BookingToSort {
+export function toSort(booking: CalendarBooking): BookingToSort {
   const busy = [...MOCK_CALENDAR_BOOKINGS.filter((item) => item.status !== 'cancelled'), ...ledger.blocks];
   const takers = MOCK_PEOPLE.filter(
     (person) =>
@@ -97,12 +98,13 @@ function toSort(booking: CalendarBooking): BookingToSort {
       bookingFits(hoursOf(person.id), booking) &&
       !firstClash({ staffId: person.id, startsAt: booking.startsAt, endsAt: booking.endsAt }, busy),
   );
+  const onlyThem = !MOCK_PEOPLE.some((person) => person.id !== booking.staffId && doesService(person.id, booking.service));
   // staff first, the owner last, like the design
-  return structuredClone({ booking, takers: [...takers.filter((item) => item.role === 'staff'), ...takers.filter((item) => item.role === 'owner')] });
+  return structuredClone({ booking, onlyThem, takers: [...takers.filter((item) => item.role === 'staff'), ...takers.filter((item) => item.role === 'owner')] });
 }
 
 /** refuses the whole change when a booking has no decision, or its taker is no longer free */
-function sortBookings(bookings: BookingToSort[], decisions: Decisions): SortedBooking[] {
+export function sortBookings(bookings: BookingToSort[], decisions: RemovalDecisions): SortedBooking[] {
   for (const { booking, takers } of bookings) {
     const decision = decisions[booking.id];
     if (!decision) throw new AuthApiError('server', 'Every booking needs a decision');
@@ -114,7 +116,7 @@ function sortBookings(bookings: BookingToSort[], decisions: Decisions): SortedBo
     const theirs = MOCK_STAFF_BOOKINGS[item.staffId];
     const index = theirs?.findIndex((entry) => entry.id === booking.id) ?? -1;
     const [onHome] = index >= 0 ? theirs!.splice(index, 1) : [];
-    if (decision.kind === 'rebook') {
+    if (decision.kind !== 'give') {
       item.status = 'cancelled';
       return { customerFirstName: item.customerFirstName, takenBy: null };
     }
@@ -230,7 +232,7 @@ export const mockTeamHoursApi: TeamHoursApi = {
   async getRequests() {
     await wait(250);
     ownerOnly();
-    return readRequests().map(({ memberId, ...draft }) => ({ ...draft, person: structuredClone(personOf(memberId)), bookings: bookingsDuring(memberId, draft).map(toSort) }));
+    return readRequests().filter((item) => MOCK_PEOPLE.some((person) => person.id === item.memberId)).map(({ memberId, ...draft }) => ({ ...draft, person: structuredClone(personOf(memberId)), bookings: bookingsDuring(memberId, draft).map(toSort) }));
   },
 
   async acceptRequest(id, decisions) {

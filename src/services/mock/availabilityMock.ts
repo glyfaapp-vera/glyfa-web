@@ -139,6 +139,11 @@ function ownTimeAllowed(memberId: string) {
 
 export const MOCK_PEOPLE: readonly TeamPerson[] = PEOPLE;
 
+export function removeMockPerson(memberId: string) {
+  const index = PEOPLE.findIndex((person) => person.id === memberId && person.role === 'staff');
+  if (index >= 0) PEOPLE.splice(index, 1);
+}
+
 function allowed(memberId: string) {
   if (isStaff() && memberId !== MOCK_SIGNED_IN_STAFF_ID) throw new AuthApiError('forbidden', 'Staff can only see their own hours');
   const found = availability[memberId];

@@ -37,19 +37,27 @@ export interface SignedOutElsewhere {
   ownerName: string | null;
 }
 
+/** the session ended because the owner removed them from the team (M-35.8) */
+export interface RemovedFromTeam {
+  removedFrom: string;
+  ownerName: string;
+}
+
+export type SignedOutReason = SignedOutElsewhere | RemovedFromTeam;
+
 const MOVED_KEY = 'glyfa.signedOutElsewhere';
 
-/** kept for this tab until "Sign in again", so a refresh still explains it */
-export function readSignedOutElsewhere(): SignedOutElsewhere | null {
+/** kept for this tab until they leave the screen, so a refresh still explains it */
+export function readSignedOutReason(): SignedOutReason | null {
   try {
     const raw = window.sessionStorage.getItem(MOVED_KEY);
-    return raw ? (JSON.parse(raw) as SignedOutElsewhere) : null;
+    return raw ? (JSON.parse(raw) as SignedOutReason) : null;
   } catch {
     return null;
   }
 }
 
-export function clearSignedOutElsewhere() {
+export function clearSignedOutReason() {
   try {
     window.sessionStorage.removeItem(MOVED_KEY);
   } catch {
@@ -57,7 +65,7 @@ export function clearSignedOutElsewhere() {
   }
 }
 
-type Listener = (moved: SignedOutElsewhere | null) => void;
+type Listener = (reason: SignedOutReason | null) => void;
 const expiredListeners = new Set<Listener>();
 
 // returns unsubscribe
@@ -69,15 +77,16 @@ export function onSessionExpired(listener: Listener) {
 }
 
 // TODO(backend): http.ts calls this without a reason on any 401. once the API says a session was
-// ended by a sign-in on another phone (and which phone), pass it here to show "You were signed out"
-export function notifySessionExpired(moved: SignedOutElsewhere | null = null) {
-  if (moved) {
+// ended by a sign-in on another phone (and which phone), or by the owner removing them, pass it here so
+// the signed-out screen can say why
+export function notifySessionExpired(reason: SignedOutReason | null = null) {
+  if (reason) {
     try {
-      window.sessionStorage.setItem(MOVED_KEY, JSON.stringify(moved));
+      window.sessionStorage.setItem(MOVED_KEY, JSON.stringify(reason));
     } catch {
       // the screen just won't survive a refresh
     }
   }
   writeStoredSession(null);
-  expiredListeners.forEach((listener) => listener(moved));
+  expiredListeners.forEach((listener) => listener(reason));
 }
