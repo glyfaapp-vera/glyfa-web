@@ -55,6 +55,9 @@ export const homeCopy = {
       team: { title: 'Team', description: 'Staff and what they see. Each sees only their own bookings' },
       bookingLink: { title: 'Booking link', description: 'Share one link so customers book themselves' },
       customers: { title: 'Customers and contacts', description: 'Bring your list from another app. Export your own marketing list' },
+      // TODO(design): temporary, remove once M-34 gives hours and time off their own place
+      hours: { title: 'Hours and days off', description: 'When customers can book, with breaks and leave' },
+      blockTime: { title: 'Block time', description: 'Close off part of a day so customers can’t book it' },
       // DESIGN-PENDING: not in the More design yet
       activity: { title: 'Activity log', description: 'Every change in your business, with who made it and when' },
       payout: { title: 'Payout account', description: 'Your earnings go to this bank account' },

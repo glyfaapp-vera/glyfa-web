@@ -130,6 +130,8 @@ export function AppShell() {
   const activeKey = activeKeyFor(pathname);
   // hours editing, a staff member's services and customers hide the tab bar so their actions can sit at the bottom
   const hideTabBar = /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services|customers)/.test(pathname);
+  // the calendar's person columns use the design's full width
+  const wide = /^\/app\/calendar\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (
@@ -190,7 +192,7 @@ export function AppShell() {
           </div>
         </aside>
 
-        <main className={`min-w-0 px-4 pt-4 lg:max-w-[960px] lg:px-0 lg:pt-0 lg:pb-6 ${hideTabBar ? 'pb-6' : 'pb-32'}`}>
+        <main className={cn('min-w-0 px-4 pt-4 lg:px-0 lg:pt-0 lg:pb-6', wide ? 'lg:max-w-[1112px]' : 'lg:max-w-[960px]', hideTabBar ? 'pb-6' : 'pb-32')}>
           {load.status === 'ready' && (
             <InAppShellContext.Provider value>
               <Outlet context={{ business: load.business, home: load.home, reload: fetchData } satisfies AppData} />

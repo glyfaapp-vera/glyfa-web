@@ -85,7 +85,6 @@ export const bookingPageCopy = {
 
 // M-15 owner side, inside the app
 export const blockTimeCopy = {
-  calendarButton: 'Block time',
   back: 'Calendar',
   title: 'Block time',
   description: 'Customers can’t book over blocked time.',
@@ -107,8 +106,6 @@ export const blockTimeCopy = {
   saveFailed: 'We could not block this time. Nothing was saved. Try again.',
   loadFailed: 'We could not load the team.',
   retry: 'Try again',
-  /** the calendar row for a block, "Blocked · Training · 15:00 – 17:00" */
-  calendarRow: (reason: string, range: string) => `Blocked · ${reason} · ${range}`,
 } as const;
 
 export const bookingActivityCopy = {

@@ -36,6 +36,8 @@ export interface TeamPerson {
   id: string;
   name: string;
   role: 'owner' | 'staff';
+  /** "Stylist" */
+  title?: string;
 }
 
 export interface Availability {
@@ -56,6 +58,12 @@ export interface CalendarBooking {
   status: BookingStatus;
   staffId: string;
   staffName: string;
+  /** E.164, for the owner's visit sheet (M-14.2). left out where it isn't known */
+  customerPhone?: string | null;
+  /** how the visit was made. 'link' = the public booking link */
+  bookedVia?: 'link' | 'team';
+  /** naira already paid, 0 or left out when there's no deposit */
+  depositPaid?: number;
 }
 
 /** M-15.5. the reason stays inside the team, customers just see no times */

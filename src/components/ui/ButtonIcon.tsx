@@ -1,6 +1,7 @@
 import arrowLeft from '@/assets/icons/arrow-left.svg';
 import arrowLeftLink from '@/assets/icons/arrow-left-link.svg';
 import arrowRight from '@/assets/icons/arrow-right.svg';
+import arrowRightLink from '@/assets/icons/arrow-right-link.svg';
 import block from '@/assets/icons/block.svg';
 import blockDisabled from '@/assets/icons/block-disabled.svg';
 import calendar from '@/assets/icons/calendar.svg';
@@ -11,6 +12,7 @@ import download from '@/assets/icons/download.svg';
 import lock from '@/assets/icons/lock.svg';
 import plus from '@/assets/icons/plus.svg';
 import refreshLink from '@/assets/icons/refresh-link.svg';
+import share from '@/assets/icons/share.svg';
 import upload from '@/assets/icons/upload.svg';
 
 // the leading icons of the design's Button/With icon. "-link" ones are teal for text links
@@ -18,6 +20,7 @@ const ICONS = {
   'arrow-left': arrowLeft,
   'arrow-left-link': arrowLeftLink,
   'arrow-right': arrowRight,
+  'arrow-right-link': arrowRightLink,
   block,
   'block-disabled': blockDisabled,
   calendar,
@@ -28,6 +31,7 @@ const ICONS = {
   lock,
   plus,
   'refresh-link': refreshLink,
+  share,
   upload,
 } as const;
 
