@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Navigate, useLocation, useNavigate } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/Button';
@@ -25,6 +25,7 @@ import {
   type DepositKind,
   type DepositMode,
   type Service,
+  type ServiceChange,
   type ServiceChangeCheck,
   type ServiceDraft,
   type ServiceSaved,
@@ -46,9 +47,10 @@ import {
   PRICE_STEP,
   serviceSummary,
 } from './serviceRules';
+import type { ServiceHandoff } from './serviceHandoff';
 import { StepperRow } from './StepperRow';
 
-type ServiceStep = 'list' | 'basics' | 'deposit' | 'costs' | 'review' | 'added' | 'edit' | 'updated' | 'overlap';
+type ServiceStep = 'list' | 'basics' | 'deposit' | 'costs' | 'review' | 'added' | 'updated' | 'overlap';
 
 const SLUGS: Record<ServiceStep, string> = {
   list: '',
@@ -57,7 +59,6 @@ const SLUGS: Record<ServiceStep, string> = {
   costs: 'costs',
   review: 'review',
   added: 'added',
-  edit: 'edit',
   updated: 'updated',
   overlap: 'overlap',
 };
@@ -81,8 +82,7 @@ type Load = { status: 'loading' } | { status: 'failed' } | { status: 'forbidden'
 
 interface Editing {
   service: Service;
-  price: number;
-  minutes: number;
+  change: ServiceChange;
 }
 
 // editing never touches existing bookings. a longer time that clashes needs a choice
@@ -93,9 +93,11 @@ export function ServiceFlow() {
   // the add-a-service draft survives a refresh (sessionStorage, this tab only)
   const [draft, setDraft, clearDraft] = usePersistentState<ServiceDraft>(DRAFT_KEY, EMPTY_DRAFT);
   const [saved, setSaved] = useState<ServiceSaved | null>(null);
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const [check, setCheck] = useState<ServiceChangeCheck | null>(null);
-  const [updated, setUpdated] = useState<(ServiceSaved & { upcomingKept: number; before: Service }) | null>(null);
+  // edits start on the service's own page (ServicePage), which hands over here
+  const handoff = useLocation().state as ServiceHandoff | null;
+  const [editing, setEditing] = useState<Editing | null>(() => (handoff?.kind === 'overlap' ? { service: handoff.service, change: handoff.change } : null));
+  const [check, setCheck] = useState<ServiceChangeCheck | null>(() => (handoff?.kind === 'overlap' ? handoff.check : null));
+  const [updated, setUpdated] = useState<(ServiceSaved & { upcomingKept: number; before: Service }) | null>(() => (handoff?.kind === 'updated' ? { ...handoff.result, before: handoff.before } : null));
   const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
 
   const fetchServices = useCallback(async () => {
@@ -129,8 +131,7 @@ export function ServiceFlow() {
   // steps that need something done this visit
   if (['deposit', 'costs', 'review'].includes(step) && basicsMissing(draft)) return <Navigate to="/app/services/add" replace />;
   if (step === 'added' && !saved) return <Navigate to="/app/services" replace />;
-  if ((step === 'edit' || step === 'overlap') && !editing) return <Navigate to="/app/services" replace />;
-  if (step === 'overlap' && !check?.overlaps.length) return <Navigate to="/app/services/edit" replace />;
+  if (step === 'overlap' && (!editing || !check?.overlaps.length)) return <Navigate to="/app/services" replace />;
   if (step === 'updated' && !updated) return <Navigate to="/app/services" replace />;
 
   const update = (patch: Partial<ServiceDraft>) => setDraft((previous) => ({ ...previous, ...patch }));
@@ -139,8 +140,11 @@ export function ServiceFlow() {
     goTo('list');
   };
 
+  /** with the edits still in place */
+  const backToService = () => navigate(`/app/services/item/${editing?.service.id ?? ''}`, { replace: true, state: { change: editing?.change } });
+
   async function saveEdit(current: Editing) {
-    const result = await serviceApi.updateService(current.service.id, { price: current.price, minutes: current.minutes });
+    const result = await serviceApi.updateService(current.service.id, current.change);
     setUpdated({ ...result, before: current.service });
     void fetchServices();
     goTo('updated', { replace: true });
@@ -158,11 +162,7 @@ export function ServiceFlow() {
             clearDraft();
             goTo('basics');
           }}
-          onOpen={(service) => {
-            setEditing({ service, price: service.price, minutes: service.minutes });
-            setCheck(null);
-            goTo('edit');
-          }}
+          onOpen={(service) => navigate(`/app/services/item/${service.id}`)}
           onDevFill={
             mockServiceControls
               ? () => {
@@ -222,24 +222,6 @@ export function ServiceFlow() {
         </div>
       );
       break;
-    case 'edit':
-      content = (
-        <EditStep
-          editing={editing!}
-          onChange={(patch) => setEditing((previous) => (previous ? { ...previous, ...patch } : previous))}
-          onCancel={() => goTo('list')}
-          onSave={async () => {
-            const result = await serviceApi.checkChange(editing!.service.id, { price: editing!.price, minutes: editing!.minutes });
-            if (result.overlaps.length > 0) {
-              setCheck(result);
-              goTo('overlap');
-              return;
-            }
-            await saveEdit(editing!);
-          }}
-        />
-      );
-      break;
     case 'overlap':
       content = (
         <OverlapStep
@@ -247,7 +229,7 @@ export function ServiceFlow() {
           check={check!}
           onKeep={() => saveEdit(editing!)}
           onReview={() => navigate('/app/review-bookings')}
-          onCancel={() => goTo('edit', { replace: true })}
+          onCancel={backToService}
         />
       );
       break;
@@ -289,8 +271,7 @@ export function ServiceFlow() {
     deposit: () => goTo('basics'),
     costs: () => goTo('deposit'),
     review: () => goTo('costs'),
-    edit: () => goTo('list'),
-    overlap: () => goTo('edit'),
+    overlap: backToService,
   };
 
   return (
@@ -540,15 +521,8 @@ function CostsStep({
           valueWidth={104}
           editable
         />
-        <StepperRow
-          label={copy.commission}
-          value={draft.commissionPercent}
-          onChange={(commissionPercent) => onChange({ commissionPercent })}
-          step={5}
-          max={100}
-          format={(value) => `${value}%`}
-          valueWidth={104}
-        />
+        {/* each person has their own rate (M-36), so there's no single one here */}
+        <ListRow title={copy.commission} description={copy.commissionBody} />
         <ChipGroup
           label={copy.buffer}
           options={BUFFER_OPTIONS}
@@ -597,7 +571,7 @@ function ReviewStep({
         <li>
           <ListRow
             title={copy.onlyYou}
-            description={copy.onlyYouLine(formatNaira(draft.materials), draft.commissionPercent, formatNaira(amountKept(draft)))}
+            description={copy.onlyYouLine(formatNaira(draft.materials), formatNaira(amountKept(draft)))}
           />
         </li>
       </ul>
@@ -625,79 +599,6 @@ function ReviewStep({
         </Button>
         <TextLink className="mt-1" disabled={saving} onClick={onKeepEditing}>
           {copy.keepEditing}
-        </TextLink>
-      </StepActions>
-    </div>
-  );
-}
-
-function EditStep({
-  editing,
-  onChange,
-  onCancel,
-  onSave,
-}: {
-  editing: Editing;
-  onChange: (patch: Partial<Pick<Editing, 'price' | 'minutes'>>) => void;
-  onCancel: () => void;
-  onSave: () => Promise<void>;
-}) {
-  const copy = serviceCopy.edit;
-  const { service } = editing;
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-  const changed = editing.price !== service.price || editing.minutes !== service.minutes;
-  return (
-    <div className={stepRootClass}>
-      <AuthHeading title={service.name} description={copy.subtitle(service.minutes, formatNaira(service.price))} />
-      <div className="flex flex-col gap-5">
-        <StepperRow
-          label={serviceCopy.basics.price}
-          value={editing.price}
-          onChange={(price) => onChange({ price })}
-          min={PRICE_STEP}
-          step={PRICE_STEP}
-          max={MAX_PRICE}
-          format={formatNaira}
-          valueWidth={104}
-          editable
-        />
-        <ChipGroup
-          label={serviceCopy.basics.duration}
-          options={DURATION_OPTIONS}
-          value={editing.minutes}
-          onChange={(minutes) => onChange({ minutes })}
-          format={serviceCopy.basics.minutes}
-        />
-      </div>
-      <Callout tone="notice" title={copy.keepTitle(formatNaira(service.price))} className="mt-5">
-        {copy.keepBody}
-      </Callout>
-      {failed && (
-        <Callout tone="error" live className="mt-4">
-          {failed}
-        </Callout>
-      )}
-      <StepActions>
-        <Button
-          fullWidth
-          loading={saving}
-          disabled={!changed}
-          onClick={async () => {
-            setSaving(true);
-            setFailed(null);
-            try {
-              await onSave();
-            } catch (error) {
-              setFailed(requestErrorMessage(error));
-              setSaving(false);
-            }
-          }}
-        >
-          {copy.save}
-        </Button>
-        <TextLink className="mt-1" disabled={saving} onClick={onCancel}>
-          {copy.cancel}
         </TextLink>
       </StepActions>
     </div>

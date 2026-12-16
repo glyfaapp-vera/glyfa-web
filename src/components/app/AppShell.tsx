@@ -47,7 +47,7 @@ const STAFF_NAV: GooeyNavItem[] = [
 function activeKeyFor(pathname: string): string {
   const segment = pathname.replace(/^\/app\/?/, '').split('/')[0] ?? '';
   if (!segment) return 'home';
-  if (['services', 'team', 'booking-link', 'customers', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
+  if (['services', 'team', 'booking-link', 'customers', 'commission', 'me', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
   return segment;
 }
 
@@ -128,10 +128,10 @@ export function AppShell() {
   const role = business?.viewer.role ?? 'owner';
   const nav = role === 'staff' ? STAFF_NAV : OWNER_NAV;
   const activeKey = activeKeyFor(pathname);
-  // hours editing, a staff member's services and the screens inside customers hide the tab bar so their actions can sit at the bottom
-  const hideTabBar = /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services|customers\/.+)/.test(pathname);
-  // the calendar's person columns and the customer pages use the design's full width
-  const wide = /^\/app\/(calendar|customers|customers\/(export|view\/[^/]+))\/?$/.test(pathname);
+  // hours editing, a staff member's services, a person's rate and the screens inside customers hide the tab bar so their actions can sit at the bottom
+  const hideTabBar = /^\/app\/(calendar\/hours\/[^/]+|staff\/[^/]+\/services|customers\/.+|commission\/person\/.+)/.test(pathname);
+  // the calendar's person columns and the customer, commission and service pages use the design's full width
+  const wide = /^\/app\/(calendar|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services\/item\/[^/]+|me)\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (

@@ -8,7 +8,7 @@
 
 import { businessApi } from '../businessApi';
 import { apiRequest } from '../http';
-import type { DepositKind, DepositMode, Service, ServiceApi, ServiceDraft, ServiceSaved, StaffServices } from '../serviceTypes';
+import type { DepositKind, DepositMode, Service, ServiceApi, ServiceChange, ServiceDraft, ServiceSaved, StaffServices } from '../serviceTypes';
 import { call } from './authReal';
 
 interface ApiService {
@@ -56,6 +56,23 @@ export function toApiDraft(draft: ServiceDraft) {
     materialsCost: draft.materials,
     staffCommissionPercentage: draft.commissionPercent,
     bufferAfterServiceInMinutes: draft.bufferMinutes,
+  };
+}
+
+// only what changed is sent. a deposit goes as a whole, since its parts depend on each other
+export function toApiChange(change: ServiceChange) {
+  const deposit =
+    change.depositMode === undefined
+      ? {}
+      : {
+          depositRequirement: MODE_TO_API[change.depositMode],
+          ...(change.depositMode === 'none' ? {} : { depositType: KIND_TO_API[change.depositKind ?? 'percent'], depositAmount: change.depositValue ?? 0 }),
+        };
+  return {
+    ...(change.price === undefined ? {} : { price: change.price }),
+    ...(change.minutes === undefined ? {} : { durationInMinutes: change.minutes }),
+    ...(change.materials === undefined ? {} : { materialsCost: change.materials }),
+    ...deposit,
   };
 }
 
@@ -134,6 +151,8 @@ export const realServiceApi: ServiceApi = {
   listServices: () =>
     call(async () => (await readAllPages<{ services: ApiService[] } & Page, ApiService>('/business/services', (page) => page.services)).all.map(toService)),
 
+  getService: (id) => call(async () => toService(await apiRequest<ApiService>(path(id)))),
+
   createService: (draft) =>
     call(async () => savedBy(await apiRequest<ApiService>('/business/services', { method: 'POST', body: toApiDraft(draft) }))),
 
@@ -148,7 +167,7 @@ export const realServiceApi: ServiceApi = {
     call(async () => {
       const service = await apiRequest<ApiService>(path(id), {
         method: 'PATCH',
-        body: { price: change.price, durationInMinutes: change.minutes },
+        body: toApiChange(change),
       });
       return { ...(await savedBy(service)), upcomingKept: 0 };
     }),

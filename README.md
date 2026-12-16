@@ -206,23 +206,30 @@ Times of day are sent as `1970-01-01THH:MM:00.000Z`, the same as the business op
 
 The server must never offer a time outside working hours, inside a break or on a day off, whatever the app sends (GB0-132).
 
-**Customers and marketing consent (proposed)**
+**Customers and marketing consent**
 
-Nothing here exists in the API yet, so the customer screens run on [customerMock.ts](src/services/mock/customerMock.ts). Shapes are in [customerTypes.ts](src/services/customerTypes.ts). Owner only, except the two booking routes.
+The backend has `/business/customers` (list, add, edit, change history, CSV import, marketing consent agree and withdraw). The screens aren't connected to it yet and run on [customerMock.ts](src/services/mock/customerMock.ts). What they need that the API doesn't have:
+
+- staff recording a yes for the customer of their own booking (M-38.8); agree is owner only
+- taking back one consent entry just after it was saved (Undo)
+- the counts above the list, and a filter for imported contacts only (`added` covers imported and manual)
+- a customer's visits and last visit
+- how many are left out of the marketing list, and why
+
+Everyone starts as not agreed, imported contacts too. A withdrawal takes effect at once and is added to the history, never replacing the yes before it.
+
+**Staff commission (proposed)**
+
+Today the API has one `staffCommissionPercentage` on each service. M-36 replaces it with a rate per person. Until then the screens run on [commissionMock.ts](src/services/mock/commissionMock.ts). Shapes are in [commissionTypes.ts](src/services/commissionTypes.ts). Owner only.
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/customers/stats` | | `{ customers, agreedToMarketing, notAgreed, imported }` |
-| GET | `/customers?page&search&filter` | | a page of customers. `filter` is `all`, `agreed`, `not-agreed` or `imported` |
-| GET | `/customers/:id` | | the customer with `history` and `visits`, newest first |
-| POST | `/customers/:id/consent` | `{ method }` | the customer. `method` is `in-person`, `whatsapp` or `in-writing` |
-| POST | `/customers/:id/consent/withdraw` | | the customer |
-| DELETE | `/customers/:id/consent/:eventId` | | the customer. 409 when something newer was recorded |
-| GET | `/customers/marketing-list` | | `{ included, leftOut: { imported, neverAsked, withdrew } }` |
-| GET, POST | `/bookings/:id/consent` | `{ method }` on POST | `{ consent, withdrewAt, latestEventId }` for that booking's customer. Staff on their own bookings |
-| DELETE | `/bookings/:id/consent/:eventId` | | the same. Only the entry they just recorded |
+| GET | `/business/commission` | | `{ planName, defaultPercent, people: [{ memberId, name, role, title?, kind, value, serviceRates, services }] }` |
+| PATCH | `/business/commission` | `{ defaultPercent }` | the same |
+| PUT | `/business/commission/:memberId` | `{ kind, value, serviceRates }` | the same |
+| GET | `/business/commission/margins?serviceId` | | `{ margin, commissionPaid, visits }` for the last 30 days |
 
-Everyone starts as not agreed, imported contacts too. The server stamps the date and who recorded it. A withdrawal takes effect at once and is added to the history, never replacing the yes before it. The marketing list must be built on the server from recorded yeses only (R-49, R-50).
+`kind` is `percent` or `fixed` (whole naira per visit). `value` is null for someone on the default. `serviceRates` holds only the services with their own rate. The owner earns no commission. A change applies to visits from that day, so each visit has to keep the rate it was done at. Rates, other people's pay and margins are never sent to staff (R-46).
 
 **Plans and prices (landing page, proposed)**
 

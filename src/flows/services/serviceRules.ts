@@ -20,13 +20,13 @@ export function depositAmount(draft: Pick<ServiceDraft, 'price' | 'depositMode' 
   return Math.min(draft.depositValue, draft.price);
 }
 
-/** price less materials and staff commission */
-export function amountKept(draft: Pick<ServiceDraft, 'price' | 'materials' | 'commissionPercent'>): number {
-  return draft.price - draft.materials - Math.round((draft.price * draft.commissionPercent) / 100);
+/** price less materials. commission depends on who does the visit (flows/commission) */
+export function amountKept(draft: Pick<ServiceDraft, 'price' | 'materials'>): number {
+  return draft.price - draft.materials;
 }
 
-/** whole percent kept, 0 for a free service */
-export function marginPercent(draft: Pick<ServiceDraft, 'price' | 'materials' | 'commissionPercent'>): number {
+/** whole percent kept before commission, 0 for a free service */
+export function marginPercent(draft: Pick<ServiceDraft, 'price' | 'materials'>): number {
   if (draft.price <= 0) return 0;
   return Math.round((amountKept(draft) / draft.price) * 100);
 }
@@ -41,5 +41,5 @@ export function depositLabel(draft: Pick<ServiceDraft, 'price' | 'depositMode' |
 }
 
 export function serviceSummary(draft: ServiceDraft): string {
-  return `${draft.minutes} min · ${formatNaira(draft.price)}. ${depositLabel(draft)}. Margin ${marginPercent(draft)}%.`;
+  return `${draft.minutes} min · ${formatNaira(draft.price)}. ${depositLabel(draft)}. Margin ${marginPercent(draft)}% before commission.`;
 }

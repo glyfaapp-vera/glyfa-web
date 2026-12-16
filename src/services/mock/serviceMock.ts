@@ -5,6 +5,7 @@ import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
 import type { BookingOverlap, Service, ServiceApi, ServiceDraft, StaffServices } from '../serviceTypes';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
+import { mockEarns } from './commissionMock';
 import { MOCK_STAFF_BOOKINGS, mockTeamMembers } from './teamMock';
 
 const KEY = 'glyfa.mock.services';
@@ -101,21 +102,27 @@ function staffServicesOf(memberId: string): StaffServices {
     member: { id: member.id, name: member.name, role: member.role, title: member.title },
     services: read().map((service) => {
       const enabled = owner || enabledIds.has(service.id);
-      // the owner earns no commission; the business keeps the whole price
-      const commission = owner ? 0 : service.commissionPercent;
-      const staffEarns = Math.round((service.price * commission) / 100);
+      // each person's own rate (M-36). the owner earns no commission
+      const staffEarns = owner ? 0 : mockEarns(memberId, service.id, service.price);
       return {
         serviceId: service.id,
         name: service.name,
         price: service.price,
         minutes: service.minutes,
         enabled,
-        commissionPercent: commission,
+        commissionPercent: service.price > 0 ? Math.round((staffEarns / service.price) * 100) : 0,
         staffEarns,
         businessKeeps: service.price - staffEarns,
       };
     }),
   };
+}
+
+/** what someone does, for commission and their own profile */
+export function mockServicesOf(memberId: string) {
+  return read()
+    .filter((service) => mockStaffDoes(memberId, service.id))
+    .map(({ id, name, price, materials }) => ({ id, name, price, materials }));
 }
 
 /** who customers can book for a service (M-11). the owner does everything */
@@ -136,6 +143,14 @@ export const mockServiceApi: ServiceApi = {
     await wait(400);
     ownerOnly();
     return structuredClone(read());
+  },
+
+  async getService(id) {
+    await wait(300);
+    ownerOnly();
+    const service = read().find((item) => item.id === id);
+    if (!service) throw new AuthApiError('not-found', 'Service not found');
+    return structuredClone(service);
   },
 
   async createService(draft: ServiceDraft) {

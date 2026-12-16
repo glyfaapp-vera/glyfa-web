@@ -88,6 +88,7 @@ const staffDevices: Record<string, StaffDevice[]> = {
 };
 
 /** the team's people, for other mocks (services per staff) */
+export const mockTeam = (): Team => team;
 export const mockTeamMembers = () => structuredClone(team.members);
 
 /** staff are always signed in as Chioma */
@@ -239,7 +240,20 @@ export const mockTeamApi: TeamApi = {
     const { profile } = await mockBusinessApi.getProfile();
     const staff = mockBusinessControls.getRole() === 'staff';
     const me = team.members.find((member) => member.id === (staff ? MOCK_SIGNED_IN_STAFF_ID : 'm1'))!;
-    return { name: me.name, role: me.role, phone: me.phone, businessName: profile.name ?? '' };
+    const today = new Date().toDateString();
+    const bookingsToday = (MOCK_STAFF_BOOKINGS[me.id] ?? []).filter((item) => new Date(item.startsAt).toDateString() === today).length;
+    // imported here: the services mock reads the team from this file
+    const { mockServicesOf } = await import('./serviceMock');
+    return {
+      name: me.name,
+      role: me.role,
+      title: me.title,
+      phone: me.phone,
+      businessName: profile.name ?? '',
+      // names only: prices and pay stay with the owner
+      services: mockServicesOf(me.id).map((service) => service.name),
+      bookingsToday,
+    };
   },
 
   // code 1234 accepts, like the other mock codes

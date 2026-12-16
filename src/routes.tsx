@@ -125,6 +125,11 @@ export const router = createBrowserRouter([
               // owner only, the screens send staff to the locked page themselves
               { path: 'customers/view/:customerId', lazy: screen(() => import('@/flows/customers/CustomerPage'), 'CustomerPage') },
               { path: 'customers/:step?', lazy: screen(() => import('@/flows/customers/CustomersFlow'), 'CustomersFlow') },
+              { path: 'commission', lazy: screen(() => import('@/flows/commission/CommissionPage'), 'CommissionPage') },
+              { path: 'commission/margins', lazy: screen(() => import('@/flows/commission/MarginsPage'), 'MarginsPage') },
+              { path: 'commission/person/:memberId', lazy: screen(() => import('@/flows/commission/PersonRatePage'), 'PersonRatePage') },
+              { path: 'services/item/:serviceId', lazy: screen(() => import('@/flows/services/ServicePage'), 'ServicePage') },
+              { path: 'me', lazy: screen(() => import('@/pages/app/staff/MyProfilePage'), 'MyProfilePage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
               { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
               // DESIGN-PENDING: nothing links to a staff member's sign-in until Tobi joins it to their services page
@@ -147,7 +152,6 @@ export const router = createBrowserRouter([
           { path: 'app/payout/:step?', lazy: screen(() => import('@/flows/payout/PayoutFlow'), 'PayoutFlow') },
           { path: 'app/services/:step?', lazy: screen(() => import('@/flows/services/ServiceFlow'), 'ServiceFlow') },
           { path: 'app/bookings/:bookingId', lazy: screen(() => import('@/pages/app/staff/BookingPage'), 'BookingPage') },
-          { path: 'app/me', lazy: screen(() => import('@/pages/app/staff/MyProfilePage'), 'MyProfilePage') },
           { path: 'app/locked', lazy: screen(() => import('@/pages/app/staff/LockedPage'), 'LockedPage') },
         ],
       },

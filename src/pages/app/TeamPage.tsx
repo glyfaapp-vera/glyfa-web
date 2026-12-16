@@ -124,10 +124,14 @@ export function TeamPage() {
               </li>
             ))}
           </ul>
-          <div className="mt-6 flex flex-col">
+          <div className="mt-6 flex flex-col gap-2.5 lg:flex-row lg:gap-3">
             <Button fullWidth className="lg:w-[260px]" onClick={() => navigate('/app/team/add')}>
               <ButtonIcon name="plus" />
               {copy.add}
+            </Button>
+            {/* TODO(design): M-36 goes back to Team, but the Team design has no way in */}
+            <Button variant="outline" fullWidth className="lg:w-[180px]" onClick={() => navigate('/app/commission')}>
+              {copy.commission}
             </Button>
           </div>
         </PageCard>

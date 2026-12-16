@@ -15,8 +15,8 @@ describe('services per staff member (mock)', () => {
     const { member, services } = await mockServiceApi.getStaffServices('m2');
     expect(member).toMatchObject({ name: 'Chioma', role: 'staff' });
     expect(enabledNames(services)).toEqual(['Braids', 'Wash and style']);
-    // Braids is ₦8,000 at 20%
-    expect(services[0]).toMatchObject({ staffEarns: 1600, businessKeeps: 6400 });
+    // Braids is ₦8,000 and Chioma is on the 15% default
+    expect(services[0]).toMatchObject({ staffEarns: 1200, businessKeeps: 6800 });
   });
 
   it('the owner does everything and earns no commission', async () => {
