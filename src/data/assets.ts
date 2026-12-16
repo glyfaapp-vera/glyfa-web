@@ -106,3 +106,12 @@ export const LANDING_TRADE_BUILDING_URL =
 // "one clearer picture": the avatar in the app screen inside the tablet, shown at 26px
 export const LANDING_APP_AVATAR_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_64,h_64,f_auto,q_auto/v1796665743/landing-app-avatar.jpg';
+
+// landing pricing: the glass glyfa star, exported already black and white and darkened.
+// drawn 1678px wide, so 3400 keeps it sharp on 2x screens
+export const PRICING_BACKDROP_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_3400/v1797157968/acwtanyikjlneaidebnr.jpg';
+
+// phones draw it about 400px wide, so 1200 covers 3x screens at a fraction of the download
+export const PRICING_BACKDROP_MOBILE_URL =
+  'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1200/v1797157968/acwtanyikjlneaidebnr.jpg';

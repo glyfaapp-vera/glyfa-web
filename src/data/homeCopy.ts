@@ -7,6 +7,7 @@ export const navCopy = {
   record: 'Record',
   label: 'Main',
   notifications: 'Notifications',
+  signOut: 'Sign out',
   collapse: 'Collapse',
   expand: 'Expand menu',
   businessLogo: (name: string) => `${name} logo`,

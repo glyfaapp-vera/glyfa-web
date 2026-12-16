@@ -15,12 +15,14 @@ export const BACKEND_LIVE = {
   security: false,
   team: false,
   payout: false,
-  services: false,
+  services: true,
   bookings: false,
   /** hours, breaks, days off */
   availability: false,
   /** the landing page's business and user counts (GET /stats) */
   stats: true,
+  /** the landing page's plans (GET /plans, proposed; not in the API yet) */
+  pricing: false,
 } as const;
 
 export type BackendPart = keyof typeof BACKEND_LIVE;

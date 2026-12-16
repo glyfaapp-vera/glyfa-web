@@ -3,6 +3,7 @@ import { AuthHeading } from '@/components/auth/AuthHeading';
 import { GlassStar } from '@/components/effects/GlassStar';
 import { Button } from '@/components/ui/Button';
 import { GLYFA_WORDMARK_URL } from '@/data/assets';
+import { LANDING_STATE } from '@/lib/landingLink';
 import { pageCopy } from '@/data/authCopy';
 
 const copy = pageCopy.notFound;
@@ -27,7 +28,7 @@ export function NotFoundPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-white px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:px-12 lg:py-8">
-      <Link to="/" className="self-start rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2">
+      <Link to="/" state={LANDING_STATE} className="self-start rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2">
         <img src={GLYFA_WORDMARK_URL} alt="glyfa" className="h-6 w-auto lg:h-7" />
       </Link>
       <main className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col pt-6 lg:justify-center lg:pt-0">{content}</main>

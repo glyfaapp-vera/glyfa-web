@@ -20,7 +20,7 @@ import { fetchTrades, tradeLabel, toTradeFields } from './trades';
 
 // wire formats
 
-const API_DAYS: Record<Weekday, string> = {
+export const API_DAYS: Record<Weekday, string> = {
   mon: 'monday',
   tue: 'tuesday',
   wed: 'wednesday',
@@ -61,7 +61,8 @@ interface ApiProfileResponse {
   business: ApiBusiness;
 }
 
-// TODO(backend): UTC or WAT? treated as UTC so 09:00 round-trips. needs +1h if it's WAT
+// wall-clock time in the business's time zone (its timeZone, e.g. Africa/Lagos). the Z is only the
+// format, so 09:00 goes as 09:00Z with no conversion (confirmed 2026-12-14)
 export function toApiTime(hhmm: string): string {
   return `1970-01-01T${hhmm}:00.000Z`;
 }

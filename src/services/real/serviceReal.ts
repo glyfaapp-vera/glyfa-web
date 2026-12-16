@@ -67,14 +67,32 @@ async function savedBy(service: ApiService): Promise<ServiceSaved> {
 
 const path = (id: string) => `/business/services/${encodeURIComponent(id)}`;
 
+// list routes come a page at a time (50 by default, 100 at most), so read every page
+const PAGE_LIMIT = 100;
+
+interface Page {
+  pagination?: { totalPages: number };
+}
+
+async function readAllPages<T extends Page, I>(url: string, items: (page: T) => I[]): Promise<{ first: T; all: I[] }> {
+  const pageUrl = (page: number) => `${url}?${new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) })}`;
+  const first = await apiRequest<T>(pageUrl(1));
+  const all = [...items(first)];
+  for (let page = 2; page <= (first.pagination?.totalPages ?? 1); page++) {
+    all.push(...items(await apiRequest<T>(pageUrl(page))));
+  }
+  return { first, all };
+}
+
 // GET and PUT /business/services/staff/{staffMemberId}/services
-interface ApiStaffServices {
+interface ApiStaffServices extends Page {
   staffMember: { id: string; name: string; role: 'OWNER' | 'STAFF'; roleInBusiness?: string | null };
   services: {
     serviceId: string;
     name: string;
     price: number;
     durationInMinutes: number;
+    archivedAt?: string | null;
     enabled: boolean;
     staffCommissionPercentage: number;
     staffEarnings: number;
@@ -89,22 +107,32 @@ export const toStaffServices = ({ staffMember, services }: ApiStaffServices): St
     role: staffMember.role === 'OWNER' ? 'owner' : 'staff',
     title: staffMember.roleInBusiness ?? undefined,
   },
-  services: services.map((service) => ({
-    serviceId: service.serviceId,
-    name: service.name,
-    price: service.price,
-    minutes: service.durationInMinutes,
-    enabled: service.enabled,
-    commissionPercent: service.staffCommissionPercentage,
-    staffEarns: service.staffEarnings,
-    businessKeeps: service.businessKeeps,
-  })),
+  // archived services only come back while this member still has bookings for them; they
+  // aren't offered any more, so they stay off the screen and out of the save
+  services: services
+    .filter((service) => !service.archivedAt)
+    .map((service) => ({
+      serviceId: service.serviceId,
+      name: service.name,
+      price: service.price,
+      minutes: service.durationInMinutes,
+      enabled: service.enabled,
+      commissionPercent: service.staffCommissionPercentage,
+      staffEarns: service.staffEarnings,
+      businessKeeps: service.businessKeeps,
+    })),
 });
 
 const staffServicesPath = (memberId: string) => `/business/services/staff/${encodeURIComponent(memberId)}/services`;
 
+async function readStaffServices(memberId: string): Promise<ApiStaffServices> {
+  const { first, all } = await readAllPages<ApiStaffServices, ApiStaffServices['services'][number]>(staffServicesPath(memberId), (page) => page.services);
+  return { ...first, services: all };
+}
+
 export const realServiceApi: ServiceApi = {
-  listServices: () => call(async () => (await apiRequest<ApiService[]>('/business/services')).map(toService)),
+  listServices: () =>
+    call(async () => (await readAllPages<{ services: ApiService[] } & Page, ApiService>('/business/services', (page) => page.services)).all.map(toService)),
 
   createService: (draft) =>
     call(async () => savedBy(await apiRequest<ApiService>('/business/services', { method: 'POST', body: toApiDraft(draft) }))),
@@ -131,11 +159,18 @@ export const realServiceApi: ServiceApi = {
       await apiRequest<ApiService>(path(id), { method: 'DELETE' });
     }),
 
-  getStaffServices: (memberId) => call(async () => toStaffServices(await apiRequest<ApiStaffServices>(staffServicesPath(memberId)))),
+  getStaffServices: (memberId) => call(async () => toStaffServices(await readStaffServices(memberId))),
 
-  // 409 if it's the owner: they always do everything
+  // the backend wants every active service with on or off, so it reads the current list first.
+  // commission is left out so each one keeps its saved value. turning a service off that still
+  // has upcoming bookings needs a reassign or ask-to-rebook choice per booking; there's no screen
+  // for that yet, so none is sent and the backend refuses (409) rather than us picking for them.
+  // 409 too if it's the owner: they always do everything
   setStaffServices: (memberId, serviceIds) =>
-    call(async () =>
-      toStaffServices(await apiRequest<ApiStaffServices>(staffServicesPath(memberId), { method: 'PUT', body: { serviceIds } })),
-    ),
+    call(async () => {
+      const chosen = new Set(serviceIds);
+      const { services } = toStaffServices(await readStaffServices(memberId));
+      const body = { services: services.map(({ serviceId }) => ({ serviceId, enabled: chosen.has(serviceId) })) };
+      return toStaffServices(await apiRequest<ApiStaffServices>(staffServicesPath(memberId), { method: 'PUT', body }));
+    }),
 };

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { GLYFA_WORDMARK_URL } from '@/data/assets';
 import { navCopy } from '@/data/homeCopy';
+import { LANDING_STATE } from '@/lib/landingLink';
 import { LogoBadge } from '@/flows/profile/LogoBadge';
 import { BellIcon } from './NavIcons';
 
@@ -15,7 +16,8 @@ export function AppHeader({ businessName, logoUrl }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#eef1f5] bg-white/90 px-4 backdrop-blur-md lg:h-[72px] lg:px-8">
       <Link
-        to="/app"
+        to="/"
+        state={LANDING_STATE}
         className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
       >
         <img src={GLYFA_WORDMARK_URL} alt="glyfa" className="h-6 w-auto lg:h-7" />

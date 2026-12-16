@@ -74,3 +74,11 @@ export const SidebarIcon = () => (
     <path d="M9.5 4.5v15M15.5 9.5 13 12l2.5 2.5" />
   </Icon>
 );
+
+/** a door with an arrow leaving it */
+export const SignOutIcon = () => (
+  <Icon>
+    <path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7" />
+    <path d="M10.5 12H20M17 8.5l3.5 3.5-3.5 3.5" />
+  </Icon>
+);
