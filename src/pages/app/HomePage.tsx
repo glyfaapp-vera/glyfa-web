@@ -21,6 +21,7 @@ import {
 import { cn } from '@/lib/cn';
 import type { HomeBooking, HomeSummary, SetupProgress } from '@/services/homeTypes';
 import { staffCopy } from '@/data/teamCopy';
+import { TimeOffRequests } from '@/flows/hours/TimeOffRequests';
 import { StaffHomeBody } from '@/flows/team/StaffHomeBody';
 import { usePageTitle } from './usePageTitle';
 
@@ -60,6 +61,7 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
   return (
     <div className="animate-step flex flex-col">
       <GreetingBanner title={`${greetingFor(new Date())}, ${name}`} subtitle={businessName} />
+      <TimeOffRequests className="mt-4" />
 
       <div className="mt-5 mb-3 flex items-center gap-3">
         <h2 className="font-head text-[13px] font-semibold text-[#0b0f19]">{copy.title}</h2>
@@ -154,6 +156,7 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
         title={`${greetingFor(new Date())}, ${name}`}
         subtitle={copy.todayLine(formatShortDate(new Date()), home.today.length)}
       />
+      <TimeOffRequests className="mt-4" />
 
       <div className="mt-4 grid grid-cols-3 gap-2.5">
         {actions.map((action) => (

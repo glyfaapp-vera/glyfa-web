@@ -109,6 +109,34 @@ export function mockAvailabilityOf(memberId: string): Availability | undefined {
   return availability[memberId];
 }
 
+export function setMockAvailability(next: Availability) {
+  availability[next.memberId] = next;
+}
+
+const OWN_TIME_KEY = 'glyfa.mock.blockOwnTime';
+
+/** M-34: the owner decides who can block their own time. on until turned off */
+export function mayBlockOwnTime(memberId: string): boolean {
+  try {
+    return (JSON.parse(window.localStorage.getItem(OWN_TIME_KEY) ?? '{}') as Record<string, boolean>)[memberId] ?? true;
+  } catch {
+    return true;
+  }
+}
+
+export function setMayBlockOwnTime(memberId: string, canBlock: boolean) {
+  try {
+    const current = JSON.parse(window.localStorage.getItem(OWN_TIME_KEY) ?? '{}') as Record<string, boolean>;
+    window.localStorage.setItem(OWN_TIME_KEY, JSON.stringify({ ...current, [memberId]: canBlock }));
+  } catch {
+    // stays on
+  }
+}
+
+function ownTimeAllowed(memberId: string) {
+  if (isStaff() && !mayBlockOwnTime(memberId)) throw new AuthApiError('forbidden', 'The owner sets your time off');
+}
+
 export const MOCK_PEOPLE: readonly TeamPerson[] = PEOPLE;
 
 function allowed(memberId: string) {
@@ -154,6 +182,7 @@ export const mockAvailabilityApi: AvailabilityApi = {
     const before = allowed(memberId);
     if (isStaff() && change.kind === 'weekly') throw new AuthApiError('forbidden', 'The owner sets weekly hours');
     const after = applyChange(before, change, newId);
+    if (change.kind === 'days-off') ownTimeAllowed(memberId);
     const clashes = findClashes(before, after, MOCK_CALENDAR_BOOKINGS);
     if (onClash === 'ask-to-rebook') {
       for (const clash of clashes) {
@@ -187,6 +216,7 @@ export const mockAvailabilityApi: AvailabilityApi = {
   async blockTime(memberId, block) {
     await wait(600);
     allowed(memberId);
+    ownTimeAllowed(memberId);
     if (block.endsAt <= block.startsAt) throw new AuthApiError('server', 'A block must end after it starts');
     const clash = firstClash(
       { staffId: memberId, startsAt: block.startsAt, endsAt: block.endsAt },

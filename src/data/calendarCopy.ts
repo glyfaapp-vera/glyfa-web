@@ -194,7 +194,7 @@ export const calendarCopy = {
     /** "Fri 20 to Sun 22 Nov · 3 days" */
     range: (span: string, days: number) => `${span} · ${days} ${days === 1 ? 'day' : 'days'}`,
     why: 'Why',
-    reasons: { leave: 'Leave', sick: 'Sick', training: 'Training', other: 'Other' } satisfies Record<DayOffReason, string>,
+    reasons: { leave: 'Leave', sick: 'Sick', training: 'Training', personal: 'Personal', other: 'Other' } satisfies Record<DayOffReason, string>,
     reasonTitle: 'Reason stays inside the team',
     reason: 'Customers just see no times on these days.',
     check: 'Check bookings',

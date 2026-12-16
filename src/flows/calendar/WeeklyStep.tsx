@@ -149,7 +149,7 @@ const LAST = 23 * 60 + 30;
 
 // native <dialog> so focus stays inside and Escape closes it
 // saving only updates the week, nothing is sent until Save hours
-function DayEditor({ day, personName, weekly, value: initialValue, breaks: initialBreaks, onSave, onClose }: DayEditorProps) {
+export function DayEditor({ day, personName, weekly, value: initialValue, breaks: initialBreaks, onSave, onClose }: DayEditorProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [value, setValue] = useState(initialValue);
   const [breaks, setBreaks] = useState(initialBreaks);

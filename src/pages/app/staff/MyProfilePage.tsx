@@ -52,7 +52,7 @@ function Profile({ me, ownerName }: { me: MyProfile; ownerName: string }) {
         <ul className="rounded-[20px] border border-[#dce2eb] bg-white px-4 py-1 lg:px-5">
           {/* TODO(design): the arrow has no screen to open yet */}
           <Row icon={check} title={copy.services} text={me.services.length ? me.services.join(', ') : copy.noServices} />
-          <Row icon={clock} title={copy.hours} text={copy.setBy(ownerName)} to="/app/calendar/hours" />
+          <Row icon={clock} title={copy.hours} text={copy.setBy(ownerName)} to="/app/my-hours" />
           <Row icon={calendar} title={copy.bookings} text={copy.today(me.bookingsToday)} to="/app" />
         </ul>
         <div className="font-body flex items-center gap-3 rounded-[14px] bg-[#edf1f6] px-4 py-3.5 lg:rounded-[20px] lg:p-5">

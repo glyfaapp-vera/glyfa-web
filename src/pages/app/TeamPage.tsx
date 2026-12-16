@@ -129,8 +129,11 @@ export function TeamPage() {
               <ButtonIcon name="plus" />
               {copy.add}
             </Button>
-            {/* TODO(design): M-36 goes back to Team, but the Team design has no way in */}
-            <Button variant="outline" fullWidth className="lg:w-[180px]" onClick={() => navigate('/app/commission')}>
+            {/* TODO(design): M-34 and M-36 go back to Team, but the Team design has no way in to them */}
+            <Button variant="outline" fullWidth className="lg:w-[160px]" onClick={() => navigate('/app/team-hours')}>
+              {copy.hours}
+            </Button>
+            <Button variant="outline" fullWidth className="lg:w-[160px]" onClick={() => navigate('/app/commission')}>
               {copy.commission}
             </Button>
           </div>

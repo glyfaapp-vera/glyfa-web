@@ -93,7 +93,7 @@ export const blockTimeCopy = {
   from: 'From',
   to: 'To',
   why: 'Why',
-  reasons: { training: 'Training', personal: 'Personal', other: 'Other' } satisfies Record<BlockReason, string>,
+  reasons: { leave: 'Leave', sick: 'Sick', training: 'Training', personal: 'Personal', other: 'Other' } satisfies Record<BlockReason, string>,
   submit: 'Block this time',
   cancel: 'Cancel',
   overlapTitle: 'This overlaps a booking',
