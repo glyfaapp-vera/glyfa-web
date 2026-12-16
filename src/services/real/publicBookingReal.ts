@@ -26,4 +26,9 @@ export const realPublicBookingApi: PublicBookingApi = {
     call(() =>
       apiRequest<PayResult>(`${base(slug)}/holds/${encodeURIComponent(holdId)}/pay`, { method: 'POST', body: { requestId }, anonymous: true }),
     ),
+
+  bookWithoutDeposit: (slug, holdId, requestId) =>
+    call(() =>
+      apiRequest<PayResult>(`${base(slug)}/holds/${encodeURIComponent(holdId)}/confirm`, { method: 'POST', body: { requestId }, anonymous: true }),
+    ),
 };

@@ -146,11 +146,32 @@ describe('a service with no deposit', () => {
     const held = await settle(book.holdSlot(SLUG, { serviceId: 's4', staffId: 'm1', startsAt: first! }));
     if (held.status !== 'held') throw new Error('expected a hold');
     expect(held.hold.service.deposit).toBe(0);
-    const booked = await settle(book.payDeposit(SLUG, held.hold.id, 'free-1'));
+    const booked = await settle(book.bookWithoutDeposit(SLUG, held.hold.id, 'free-1'));
     if (booked.status !== 'booked') throw new Error('expected a booking');
     expect(booked.booking.depositPaid).toBe(0);
-    await expect(settle(book.payDeposit(SLUG, held.hold.id, 'free-1'))).resolves.toMatchObject({ status: 'already-paid', booking: { id: booked.booking.id } });
+    await expect(settle(book.bookWithoutDeposit(SLUG, held.hold.id, 'free-1'))).resolves.toMatchObject({ status: 'already-paid', booking: { id: booked.booking.id } });
     const { events } = await settle(bookings.getActivity(booked.booking.id));
     expect(events.map((event) => event.kind)).toEqual(['held', 'confirmed']);
+  });
+});
+
+describe('booking without the deposit', () => {
+  const hold = async (serviceId: string, day: string) => {
+    const times = await settle(book.getTimes(SLUG, serviceId, 'm1', day));
+    const held = await settle(book.holdSlot(SLUG, { serviceId, staffId: 'm1', startsAt: times[0]! }));
+    if (held.status !== 'held') throw new Error('expected a hold');
+    return held.hold;
+  };
+
+  it('works when the deposit is optional, and paying afterwards charges nothing', async () => {
+    const held = await hold('s3', '2026-11-19');
+    expect(held.service).toMatchObject({ deposit: 900, depositOptional: true });
+    await expect(settle(book.bookWithoutDeposit(SLUG, held.id, 'skip-1'))).resolves.toMatchObject({ status: 'booked', booking: { depositPaid: 0 } });
+    await expect(settle(book.payDeposit(SLUG, held.id, 'skip-2'))).resolves.toMatchObject({ status: 'already-paid', booking: { depositPaid: 0 } });
+  });
+
+  it('is refused when the deposit is required', async () => {
+    const held = await hold('s2', '2026-11-19');
+    await expect(settle(book.bookWithoutDeposit(SLUG, held.id, 'skip-3'))).rejects.toMatchObject({ code: 'forbidden' });
   });
 });

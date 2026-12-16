@@ -378,49 +378,57 @@ function Confirm({
   onTaken: (alternatives: SlotOffer[]) => void;
   onChangeTime: () => void;
 }) {
-  const [paying, setPaying] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState<'pay' | 'skip' | null>(null);
+  const [failed, setFailed] = useState<'pay' | 'skip' | null>(null);
   const { service, staff } = hold;
   const deposit = formatNaira(service.deposit);
   const free = service.deposit === 0;
+  const optional = !free && Boolean(service.depositOptional);
 
-  async function pay() {
-    setPaying(true);
-    setFailed(false);
+  async function book(how: 'pay' | 'skip') {
+    setBusy(how);
+    setFailed(null);
     try {
-      const result = await publicBookingApi.payDeposit(slug, hold.id, requestId);
+      const result = await (how === 'pay' ? publicBookingApi.payDeposit : publicBookingApi.bookWithoutDeposit)(slug, hold.id, requestId);
       if (result.status === 'booked') onBooked(result.booking);
       else if (result.status === 'already-paid') onAlreadyPaid(result.booking);
       else onTaken(result.alternatives);
     } catch {
-      setFailed(true);
+      setFailed(how);
     } finally {
-      setPaying(false);
+      setBusy(null);
     }
   }
 
   return (
     <div className="animate-step flex flex-col gap-4">
-      <AuthHeading className="mb-0 lg:mb-0" title={copy.confirm.title} description={free ? copy.confirm.descriptionFree : copy.confirm.description} />
+      <AuthHeading className="mb-0 lg:mb-0" title={copy.confirm.title} description={free ? copy.confirm.descriptionFree : optional ? copy.confirm.descriptionOptional : copy.confirm.description} />
       <div className="flex flex-col gap-2">
         <ListRow title={copy.confirm.serviceRow(service.name, staff.name)} description={copy.confirm.serviceLine(formatLength(service.minutes), formatNaira(service.price))} />
         <ListRow title={copy.confirm.when(formatDay(dateKeyOf(hold.startsAt)), formatSlotTime(hold.startsAt))} description={copy.confirm.ends(formatSlotTime(hold.endsAt))} />
-        {!free && <ListRow title={copy.confirm.depositTitle} description={copy.confirm.deposit(deposit)} />}
+        {!free && <ListRow title={optional ? copy.confirm.depositOptionalTitle : copy.confirm.depositTitle} description={(optional ? copy.confirm.depositOptional : copy.confirm.deposit)(deposit)} />}
       </div>
       <Callout tone="info" title={copy.confirm.heldTitle(HOLD_MINUTES)}>
-        {(free ? copy.confirm.heldFree : copy.confirm.held)(formatShortTime(hold.startsAt), staff.name)}
+        {(free || optional ? copy.confirm.heldFree : copy.confirm.held)(formatShortTime(hold.startsAt), staff.name)}
       </Callout>
       {failed && (
         <Callout tone="error" live>
-          {free ? copy.confirm.confirmFailed : copy.confirm.payFailed}
+          {free || failed === 'skip' ? copy.confirm.confirmFailed : copy.confirm.payFailed}
         </Callout>
       )}
       <div className="flex flex-col gap-2.5">
-        <Button fullWidth loading={paying} onClick={() => void pay()}>
+        <Button fullWidth loading={busy === 'pay' || (free && busy === 'skip')} disabled={!free && busy === 'skip'} onClick={() => void book(free ? 'skip' : 'pay')}>
           <ButtonIcon name={free ? 'check' : 'lock'} />
           {free ? copy.confirm.confirmFree : copy.confirm.pay(deposit)}
         </Button>
-        <LinkButton icon="clock-link" onClick={onChangeTime} disabled={paying}>
+        {/* DESIGN-PENDING: the design only has the Pay button */}
+        {optional && (
+          <Button variant="outline" fullWidth loading={busy === 'skip'} disabled={busy === 'pay'} onClick={() => void book('skip')}>
+            <ButtonIcon name="check" />
+            {copy.confirm.skipDeposit}
+          </Button>
+        )}
+        <LinkButton icon="clock-link" onClick={onChangeTime} disabled={busy !== null}>
           {copy.confirm.changeTime}
         </LinkButton>
       </div>

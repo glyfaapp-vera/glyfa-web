@@ -21,6 +21,7 @@ export const bookingPageCopy = {
     title: 'Confirm your booking',
     description: 'Check the details, then pay the deposit.',
     descriptionFree: 'Check the details, then confirm.',
+    descriptionOptional: 'Check the details. You can pay a deposit now or skip it.',
     serviceRow: (service: string, staff: string) => `${service} with ${staff}`,
     /** "3 hours · ₦8,000" */
     serviceLine: (length: string, price: string) => `${length} · ${price}`,
@@ -29,12 +30,15 @@ export const bookingPageCopy = {
     ends: (time: string) => `Ends ${time}`,
     depositTitle: 'Deposit due now',
     deposit: (amount: string) => `${amount} · the rest is paid at the visit`,
+    depositOptionalTitle: 'Deposit, if you like',
+    depositOptional: (amount: string) => `${amount} now, or pay it all at the visit`,
     heldTitle: (minutes: number) => `Held for you for ${minutes} minutes`,
     /** "Nobody else can book 2pm with Chioma while you pay." */
     held: (time: string, staff: string) => `Nobody else can book ${time} with ${staff} while you pay.`,
     heldFree: (time: string, staff: string) => `Nobody else can book ${time} with ${staff} while you check.`,
     pay: (amount: string) => `Pay ${amount} deposit`,
     confirmFree: 'Confirm booking',
+    skipDeposit: 'Book without a deposit',
     changeTime: 'Change time',
     payFailed: 'The payment did not go through. You have not been charged. Try again.',
     confirmFailed: 'Your booking was not confirmed. Try again.',
