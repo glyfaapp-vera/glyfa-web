@@ -63,7 +63,11 @@ export interface MyProfile {
   role: 'owner' | 'staff';
   /** E.164 */
   phone: string;
+  title?: string;
   businessName: string;
+  /** names only: staff never get prices, rates or margins here */
+  services: string[];
+  bookingsToday: number;
 }
 
 /** what the invite link opens with, before the person proves the number */

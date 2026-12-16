@@ -13,10 +13,13 @@ export interface ServiceDraft {
   depositValue: number;
   /** owner only from here down */
   materials: number;
-  /** % of the price paid to staff */
+  /** one % for everyone. replaced by each person's rate (M-36), kept until the backend has those */
   commissionPercent: number;
   bufferMinutes: number;
 }
+
+/** what the owner can change later. anything left out stays as it is */
+export type ServiceChange = Partial<Pick<ServiceDraft, 'price' | 'minutes' | 'depositMode' | 'depositKind' | 'depositValue' | 'materials'>>;
 
 export interface Service extends ServiceDraft {
   id: string;
@@ -69,11 +72,12 @@ export interface StaffServices {
 
 export interface ServiceApi {
   listServices(): Promise<Service[]>;
+  getService(id: string): Promise<Service>;
   createService(draft: ServiceDraft): Promise<ServiceSaved>;
   /** dry run */
   checkChange(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceChangeCheck>;
   /** existing bookings keep their old terms */
-  updateService(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceSaved & { upcomingKept: number }>;
+  updateService(id: string, change: ServiceChange): Promise<ServiceSaved & { upcomingKept: number }>;
   /** archived rather than deleted, so past bookings keep their service */
   archiveService(id: string): Promise<void>;
 

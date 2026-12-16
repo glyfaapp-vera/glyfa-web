@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/app/BackLink';
 import { PageCard, pageColumnClass } from '@/components/app/PageCard';
 import { AuthHeading } from '@/components/auth/AuthHeading';
@@ -41,11 +41,7 @@ export function StaffServicesPage() {
 function earningsLine(name: string, enabled: StaffServiceRow[]) {
   const first = enabled[0];
   if (!first) return copy.earnsNone(name);
-  const keep = formatNaira(first.businessKeeps);
-  const samePercent = enabled.every((service) => service.commissionPercent === first.commissionPercent);
-  return samePercent
-    ? copy.earnsBody(name, first.commissionPercent, keep, first.name)
-    : copy.earnsMixed(name, first.commissionPercent, keep, first.name);
+  return copy.earnsBody(name, formatNaira(first.staffEarns), formatNaira(first.businessKeeps), first.name);
 }
 
 function ServicesStep({ memberId }: { memberId: string }) {
@@ -169,7 +165,10 @@ function ServicesStep({ memberId }: { memberId: string }) {
           )}
           {services.length > 0 && (
             <Callout tone="info" title={copy.earnsTitle} className="mt-4">
-              {earningsLine(member.name, enabled)}
+              {earningsLine(member.name, enabled)}{' '}
+              <Link to={`/app/commission/person/${member.id}`} className="font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]">
+                {copy.setRate(member.name)}
+              </Link>
             </Callout>
           )}
           {saveError && (

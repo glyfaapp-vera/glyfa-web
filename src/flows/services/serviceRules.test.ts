@@ -15,9 +15,9 @@ const braids: ServiceDraft = {
 };
 
 describe('service money', () => {
-  it('works out what the owner keeps (₦3,400, 43%)', () => {
-    expect(amountKept(braids)).toBe(3400);
-    expect(marginPercent(braids)).toBe(43);
+  it('works out what the owner keeps before commission (₦5,000, 63%)', () => {
+    expect(amountKept(braids)).toBe(5000);
+    expect(marginPercent(braids)).toBe(63);
   });
 
   it('works out the deposit, fixed or a percentage of the price', () => {
@@ -33,7 +33,7 @@ describe('service money', () => {
   it('formats naira and the list summary', () => {
     expect(formatNaira(12000)).toBe('₦12,000');
     expect(depositLabel({ ...braids, depositMode: 'optional', depositKind: 'percent', depositValue: 20 })).toBe('Deposit optional ₦1,600');
-    expect(serviceSummary(braids)).toBe('180 min · ₦8,000. Deposit required ₦2,000. Margin 43%.');
+    expect(serviceSummary(braids)).toBe('180 min · ₦8,000. Deposit required ₦2,000. Margin 63% before commission.');
   });
 
   it('needs a name, a time and a price before saving', () => {

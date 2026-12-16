@@ -2,10 +2,10 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeStoredSession } from '@/session/sessionStore';
-import { amountKept, marginPercent } from '@/flows/services/serviceRules';
+import { marginFor } from '@/flows/commission/commissionRules';
 import { AuthApiError } from '../authTypes';
 import type { ServiceDraft } from '../serviceTypes';
-import { realServiceApi } from './serviceReal';
+import { realServiceApi, toApiChange } from './serviceReal';
 
 vi.mock('../businessApi', () => ({
   businessApi: { getProfile: vi.fn(async () => ({ viewer: { displayName: 'Amina', role: 'owner' }, profile: { name: 'Amina Home Care' } })) },
@@ -140,6 +140,15 @@ describe('services', () => {
     expect(result).toMatchObject({ service: { price: 9000, minutes: 200 }, upcomingKept: 0, actorName: 'Amina' });
   });
 
+  it('sends only what changed, and a deposit as a whole', async () => {
+    fetchMock.mockResolvedValue(ok(braids));
+    await realServiceApi.updateService('svc-1', { materials: 1500 });
+    expect(request(0).body).toEqual({ materialsCost: 1500 });
+    expect(toApiChange({ depositMode: 'required', depositKind: 'percent', depositValue: 30 })).toEqual({ depositRequirement: 'required', depositType: 'percentage', depositAmount: 30 });
+    // the API rejects a type and amount when the deposit is off
+    expect(toApiChange({ depositMode: 'none', depositKind: 'percent', depositValue: 30 })).toEqual({ depositRequirement: 'off' });
+  });
+
   it('reports no clashes while bookings are not in the API, but still checks the service exists', async () => {
     fetchMock.mockResolvedValueOnce(ok(braids));
     await expect(realServiceApi.checkChange('svc-1', { price: 9000, minutes: 240 })).resolves.toEqual({ upcoming: 0, overlaps: [] });
@@ -158,11 +167,10 @@ describe('services', () => {
 });
 
 describe('margin on the screen matches the backend calculator', () => {
-  it('gives the same gross profit and margin as the Swagger example', () => {
-    // backend: price 8000, materials 3000, commission 20% -> grossProfit 3400, margin 42.5%
-    expect(amountKept(braidsDraft)).toBe(3400);
-    // the screen shows whole percent: 42.5 rounds to 43
-    expect(marginPercent(braidsDraft)).toBe(Math.round(42.5));
+  it('gives the same gross profit as the Swagger example', () => {
+    // backend: price 8000, materials 3000, commission 20% -> grossProfit 3400
+    const person = { role: 'staff', kind: 'percent', value: 20, serviceRates: {} } as const;
+    expect(marginFor(person, { id: 's', price: braidsDraft.price, materials: braidsDraft.materials }, 15)).toBe(3400);
   });
 });
 
