@@ -66,14 +66,29 @@ function request(index: number) {
 describe('services', () => {
   it('lists the business services in the screen shape', async () => {
     fetchMock.mockResolvedValue(
-      ok([braids, { ...braids, id: 'svc-2', name: 'Trim', depositRequirement: 'off', depositType: null, depositAmount: null, materialsCost: 0, staffCommissionPercentage: null, bufferAfterServiceInMinutes: null }]),
+      ok({
+        services: [braids, { ...braids, id: 'svc-2', name: 'Trim', depositRequirement: 'off', depositType: null, depositAmount: null, materialsCost: 0, staffCommissionPercentage: null, bufferAfterServiceInMinutes: null }],
+        pagination: { page: 1, limit: 100, total: 2, totalPages: 1 },
+      }),
     );
 
     await expect(realServiceApi.listServices()).resolves.toEqual([
       { id: 'svc-1', ...braidsDraft },
       { id: 'svc-2', name: 'Trim', price: 8000, minutes: 180, depositMode: 'none', depositKind: 'percent', depositValue: 0, materials: 0, commissionPercent: 0, bufferMinutes: 0 },
     ]);
-    expect(request(0)).toMatchObject({ url: '/business/services', method: 'GET' });
+    expect(request(0)).toMatchObject({ url: '/business/services?page=1&limit=100', method: 'GET' });
+  });
+
+  it('reads every page of services', async () => {
+    const pagination = { limit: 100, total: 2, totalPages: 2 };
+    fetchMock
+      .mockResolvedValueOnce(ok({ services: [braids], pagination: { ...pagination, page: 1 } }))
+      .mockResolvedValueOnce(ok({ services: [{ ...braids, id: 'svc-2' }], pagination: { ...pagination, page: 2 } }));
+
+    const services = await realServiceApi.listServices();
+
+    expect(services.map((service) => service.id)).toEqual(['svc-1', 'svc-2']);
+    expect(request(1)).toMatchObject({ url: '/business/services?page=2&limit=100', method: 'GET' });
   });
 
   it('creates a service with the API field names and says who saved it', async () => {
@@ -169,13 +184,27 @@ describe('services per staff member (M-11)', () => {
         { serviceId: 'svc-2', name: 'Wig install', price: 15000, minutes: 120, enabled: false, commissionPercent: 30, staffEarns: 4500, businessKeeps: 10500 },
       ],
     });
-    expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services', method: 'GET' });
+    expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services?page=1&limit=100', method: 'GET' });
+  });
+
+  it('leaves out archived services that only come back for their bookings', async () => {
+    const archived = { ...chioma.services[1], serviceId: 'svc-3', name: 'Old cut', archivedAt: '2026-12-10T09:00:00.000Z' };
+    fetchMock.mockResolvedValueOnce(ok({ ...chioma, services: [...chioma.services, archived] })).mockResolvedValueOnce(ok(chioma));
+
+    await realServiceApi.setStaffServices('sm-2', ['svc-1']);
+
+    expect(request(1).body).toEqual({
+      services: [
+        { serviceId: 'svc-1', enabled: true },
+        { serviceId: 'svc-2', enabled: false },
+      ],
+    });
   });
 
   it('sends every active service with on or off on save', async () => {
     fetchMock.mockResolvedValueOnce(ok(chioma)).mockResolvedValueOnce(ok(chioma));
     await realServiceApi.setStaffServices('sm-2', ['svc-2']);
-    expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services', method: 'GET' });
+    expect(request(0)).toMatchObject({ url: '/business/services/staff/sm-2/services?page=1&limit=100', method: 'GET' });
     expect(request(1)).toMatchObject({
       url: '/business/services/staff/sm-2/services',
       method: 'PUT',
