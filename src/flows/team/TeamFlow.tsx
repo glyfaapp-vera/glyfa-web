@@ -25,7 +25,7 @@ import { AuthApiError } from '@/services/authTypes';
 import { teamApi, type PermissionChange, type StaffPreview, type Team } from '@/services/teamApi';
 import { StepActions, stepRootClass } from '../shared/StepActions';
 import { useFlowStep } from '../useFlowStep';
-import { StaffHomeBody } from './StaffHomeBody';
+import { StaffHomePreview } from './StaffHomePreview';
 import { TickIllustration } from '../security/SecurityIcons';
 
 type TeamStep = 'list' | 'add' | 'invited' | 'permissions' | 'changes' | 'preview';
@@ -400,7 +400,7 @@ function Preview({ memberId, onBack }: { memberId: string; onBack: () => void })
             {copy.noticeBody}
           </Callout>
           <AuthHeading title={staffCopy.greeting(preview.name)} description={staffCopy.previewSubtitle} />
-          <StaffHomeBody bookings={preview.bookings} preview />
+          <StaffHomePreview bookings={preview.bookings} />
         </SkeletonReveal>
       ) : (
         showSkeleton && <ListRowsSkeleton rows={3} />

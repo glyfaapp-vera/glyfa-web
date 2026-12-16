@@ -80,7 +80,6 @@ const PLACEHOLDERS: [string, string][] = [
   ['share-record', 'Share your record'],
   ['log-job', 'Log a job'],
   ['add-booking', 'Add booking'],
-  ['ask-owner', 'Ask the owner'],
   ['review-bookings', 'Review each booking'],
 ];
 
@@ -135,7 +134,9 @@ export const router = createBrowserRouter([
               { path: 'team-hours/:memberId/:step?', lazy: screen(() => import('@/flows/hours/PersonHoursPage'), 'PersonHoursPage') },
               { path: 'my-hours/:step?', lazy: screen(() => import('@/flows/hours/MyHoursPage'), 'MyHoursPage') },
               { path: 'time-off/:requestId', lazy: screen(() => import('@/flows/hours/TimeOffRequests'), 'TimeOffRequestPage') },
-              { path: 'activity', lazy: screen(() => import('@/pages/app/ActivityLogPage'), 'ActivityLogPage') },
+              { path: 'bookings/:bookingId', lazy: screen(() => import('@/flows/staffBookings/VisitPage'), 'VisitPage') },
+              { path: 'ask-owner', lazy: screen(() => import('@/flows/staffBookings/AskOwnerPage'), 'AskOwnerPage') },
+              { path: 'activity', lazy: screen(() => import('@/pages/app/TeamActivityPage'), 'TeamActivityPage') },
               { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
               // their profile, and removing them (M-35)
               { path: 'staff/:memberId/:step?', lazy: screen(() => import('@/flows/removeStaff/StaffProfilePage'), 'StaffProfilePage') },
@@ -158,7 +159,6 @@ export const router = createBrowserRouter([
           { path: 'app/team/:step', lazy: screen(() => import('@/flows/team/TeamFlow'), 'TeamFlow') },
           { path: 'app/payout/:step?', lazy: screen(() => import('@/flows/payout/PayoutFlow'), 'PayoutFlow') },
           { path: 'app/services/:step?', lazy: screen(() => import('@/flows/services/ServiceFlow'), 'ServiceFlow') },
-          { path: 'app/bookings/:bookingId', lazy: screen(() => import('@/pages/app/staff/BookingPage'), 'BookingPage') },
           { path: 'app/locked', lazy: screen(() => import('@/pages/app/staff/LockedPage'), 'LockedPage') },
         ],
       },

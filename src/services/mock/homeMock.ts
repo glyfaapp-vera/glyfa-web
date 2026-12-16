@@ -5,6 +5,7 @@ import type { HomeApi, HomeBooking } from '../homeTypes';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
 import { mockServiceCount } from './serviceMock';
 import { MOCK_SIGNED_IN_STAFF_ID, MOCK_STAFF_BOOKINGS } from './teamMock';
+import { withMarks } from './visitStore';
 
 const SETUP_KEY = 'glyfa.mock.setupFinished';
 
@@ -36,13 +37,22 @@ export const mockHomeControls = {
   getSetupFinished: readSetupFinished,
 };
 
+// the same visits staff mark, so the owner sees what was marked
+function todaysBookings(): HomeBooking[] {
+  const samples: HomeBooking[] = [
+    { id: 'b1', startsAt: at(0, 10), service: 'Braids', customerFirstName: 'Ada', status: 'confirmed' },
+    { id: 'b2', startsAt: at(0, 13, 30), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' },
+  ];
+  return samples.map(withMarks);
+}
+
 export const mockHomeApi: HomeApi = {
   async getHome() {
     const { profile } = await mockBusinessApi.getProfile();
     await wait(150);
     if (mockBusinessControls.getRole() === 'staff') {
       // the same bookings the calendar and booking pages use
-      const myBookings: HomeBooking[] = structuredClone(MOCK_STAFF_BOOKINGS[MOCK_SIGNED_IN_STAFF_ID] ?? []);
+      const myBookings: HomeBooking[] = structuredClone((MOCK_STAFF_BOOKINGS[MOCK_SIGNED_IN_STAFF_ID] ?? []).map(withMarks));
       return { role: 'staff', myBookings };
     }
 
@@ -57,10 +67,7 @@ export const mockHomeApi: HomeApi = {
         servicesCount: finished ? Math.max(3, mockServiceCount()) : mockServiceCount(),
         payoutAdded: finished,
       },
-      today: [
-        { id: 'b1', startsAt: at(0, 10), service: 'Braids', customerFirstName: 'Ada', status: 'confirmed' },
-        { id: 'b2', startsAt: at(0, 13, 30), service: 'Wig install', customerFirstName: 'Funke', status: 'confirmed' },
-      ],
+      today: todaysBookings(),
       month: { jobsDone: 18, repeatCustomers: 9, trend: 'up' },
     };
   },

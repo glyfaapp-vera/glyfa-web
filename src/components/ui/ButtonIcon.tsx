@@ -10,6 +10,7 @@ import check from '@/assets/icons/check.svg';
 import clockLink from '@/assets/icons/clock-link.svg';
 import download from '@/assets/icons/download.svg';
 import edit from '@/assets/icons/edit.svg';
+import editLink from '@/assets/icons/edit-link.svg';
 import eye from '@/assets/icons/eye.svg';
 import eyeLink from '@/assets/icons/eye-link.svg';
 import lock from '@/assets/icons/lock.svg';
@@ -34,6 +35,7 @@ const ICONS = {
   'clock-link': clockLink,
   download,
   edit,
+  'edit-link': editLink,
   eye,
   'eye-link': eyeLink,
   lock,
