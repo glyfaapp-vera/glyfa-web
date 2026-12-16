@@ -270,6 +270,20 @@ The API can't remove a staff member yet. M-35 runs on [removeStaffMock.ts](src/s
 
 `decisions` works as in staff hours above, with one more kind: `{ kind: 'cancel' }`. `onlyThem` is true when nobody else does that service. The removal is `{ memberId, name, outcomes, bookingsSorted, customersTold, phones, endsBy, removedAt, pastVisits }`, and `removedAt` is null until it's done. It has to finish on the server even if the owner closes the page. Every session the person has must end within a minute, and their next request should get a 401 that says they were removed, by whom and from which business, so the app can show "You've been signed out". A cancelled visit's deposit goes back the way it was paid.
 
+**Public profile and booking link (M-17, proposed)**
+
+A business's link opens its profile, then a list of services, then the M-15 booking page. Until this exists it runs on [publicProfileMock.ts](src/services/mock/publicProfileMock.ts), behind the `bookings` switch in [backendLive.ts](src/services/backendLive.ts). Shapes are in [publicProfileTypes.ts](src/services/publicProfileTypes.ts). The paths are suggestions.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/business/public-profile` | | the profile below. Owner only |
+| GET | `/public/booking/:slug` | | the same profile. Public, no sign-in. 404 for an unknown link |
+| GET | `/public/booking/:slug/services/:serviceId/first-free` | | `{ staffId }`, whoever can start that service soonest in the next 7 days, or null. Public |
+
+The profile is `{ slug, name, trade, area, logoUrl, verified, jobsDone, about, today: { opens, closes } | null, nextFree, services: [{ id, name, minutes, price, depositMode, deposit }] }`. `today` is null when they're closed. `nextFree` is the soonest start for any service. `slug` is the one `GET /business/profile` already returns. `verified`, `jobsDone` and `about` (one sentence about the business) are new. Never send staff names, materials, commission or customers here.
+
+**Link preview.** For the photo, name and description to show in WhatsApp (M-17.10), the server has to put Open Graph tags for that business in the HTML it returns for `/book/:slug`. WhatsApp doesn't run the app's code, so the app can't do this.
+
 **Plans and prices (landing page, proposed)**
 
 The landing page's pricing section loads its plans instead of having them written into the page. Until this exists it runs on [pricingMock.ts](src/services/mock/pricingMock.ts), behind the `pricing` switch in [backendLive.ts](src/services/backendLive.ts). Client code is in [pricingReal.ts](src/services/real/pricingReal.ts) and shapes are in [pricingTypes.ts](src/services/pricingTypes.ts).
@@ -290,6 +304,8 @@ The app works out the quarterly price (three months less the discount, rounded t
 
 ### Still to agree
 
+- [ ] Booking link address: `glyfa.link/<slug>` on screen is a placeholder until the backend provides the real one. Until then the app copies, sends and puts in the QR code its own `/book/<slug>`. A printed code keeps the address it was made with, so owners shouldn't print any before this is settled (backend).
+- [ ] Customer's name and phone number: nothing on the booking pages asks for them yet (design).
 - [ ] Staff change requests (M-33): how the owner answers one, and what staff see afterwards. Only the request itself is designed (design, product).
 - [ ] Staff time off (M-34): what happens to a customer's WhatsApp message when the owner presses Undo after bookings were moved? The design sends it on save (product).
 - [ ] Plans and prices: a public `GET /plans` for the landing page (see above). Should the same list drive billing in the app, so the two can't disagree?

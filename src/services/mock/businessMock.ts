@@ -1,6 +1,7 @@
 // starts with name and trade set. "fail" in a logo filename fails the upload.
 // switch to staff with mockBusinessControls
 
+import { bookingUrl } from '@/lib/bookingLink';
 import { pageOf } from '@/lib/paging';
 import { notifySessionExpired } from '@/session/sessionStore';
 import { AuthApiError } from '../authTypes';
@@ -14,6 +15,8 @@ import type {
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** the end of the business's link, as in the design */
+export const MOCK_BOOKING_SLUG = 'ngozi-s-hair-studio';
 const OWNER_NAME = 'Ngozi';
 const ROLE_KEY = 'glyfa.mock.role';
 
@@ -122,6 +125,9 @@ function staffWasRemoved(): boolean {
   }
 }
 
+/** what's published, for the customer's side: no sign-in or role */
+export const mockPublishedProfile = () => structuredClone(profile);
+
 export const mockBusinessApi: BusinessApi = {
   async listTrades() {
     await wait(300);
@@ -139,7 +145,7 @@ export const mockBusinessApi: BusinessApi = {
       profile: structuredClone(profile),
       viewer: { role, displayName: role === 'owner' ? OWNER_NAME : 'Chioma' },
       ownerName: OWNER_NAME,
-      bookingPageUrl: null,
+      bookingPageUrl: bookingUrl(MOCK_BOOKING_SLUG),
     };
   },
 

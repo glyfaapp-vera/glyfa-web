@@ -53,9 +53,8 @@ const emptyDraft = (link: string): BookingDraft => ({ link, day: null, startsAt:
 
 type PageLoad = { status: 'loading' } | { status: 'failed' } | { status: 'not-found' } | { status: 'ready'; page: BookingPage };
 
-// M-15.1–15.3b: the customer's side, no app or sign-in.
-// DESIGN-PENDING: the link's front door (the business, its services, who) isn't designed yet,
-// so this starts at "Pick a time" for a service and person already chosen
+// M-15.1–15.3b: the customer's side, no app or sign-in. BusinessPage (M-17) comes first and
+// picks the service. DESIGN-PENDING: nothing asks who the customer is yet
 export function BookingFlow() {
   const { slug = '', serviceId = '', staffId = '' } = useParams();
   const navigate = useNavigate();
@@ -162,7 +161,7 @@ export function BookingFlow() {
           area={load.status === 'ready' ? load.page.business.area : ''}
           onDone={() => {
             setStored(emptyDraft(link));
-            goTo('time', { replace: true });
+            navigate(`/book/${slug}`, { replace: true });
           }}
         />
       );

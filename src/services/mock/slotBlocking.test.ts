@@ -7,7 +7,7 @@ import type { PublicBookingApi } from '../publicBookingTypes';
 // Mon 16 Nov 2026, 8am Lagos. the mocks place their bookings relative to "now" when
 // they load, so they're imported after the clock is set
 const NOW = new Date(2026, 10, 16, 8, 0, 0);
-const SLUG = 'ngozis-hair-studio';
+const SLUG = 'ngozi-s-hair-studio';
 const TUE = '2026-11-17';
 const WED = '2026-11-18';
 

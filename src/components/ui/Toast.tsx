@@ -1,5 +1,5 @@
 import './motion.css';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export type ToastTone = 'success' | 'error' | 'info';
@@ -56,14 +56,28 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => toast, [toast]);
 
+  // an open pop-up covers everything else on the page, so toasts have to join it in the top layer
+  const regionRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const region = regionRef.current;
+    if (!region?.showPopover) return;
+    const raise = toasts.length > 0 && document.querySelector('dialog[open]') !== null;
+    if (region.popover) region.popover = null;
+    if (!raise) return;
+    region.popover = 'manual';
+    region.showPopover();
+  }, [toasts]);
+
   return (
     <ToastContext.Provider value={value}>
       {children}
       {/* region has to exist before toasts arrive or screen readers skip them */}
       <div
+        ref={regionRef}
         aria-live="polite"
         aria-relevant="additions"
-        className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex flex-col items-center gap-2 px-4 lg:inset-x-auto lg:right-6 lg:top-6 lg:items-end"
+        // the last few undo the browser's own popover look
+        className="pointer-events-none fixed inset-x-0 top-4 bottom-auto z-[100] m-0 flex h-auto w-auto flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0 px-4 lg:inset-x-auto lg:right-6 lg:top-6 lg:items-end"
       >
         {toasts.map((item) => (
           <ToastCard key={item.id} item={item} onDismiss={() => dismiss(item.id)} />
