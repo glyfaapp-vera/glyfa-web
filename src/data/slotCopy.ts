@@ -20,6 +20,7 @@ export const bookingPageCopy = {
   confirm: {
     title: 'Confirm your booking',
     description: 'Check the details, then pay the deposit.',
+    descriptionFree: 'Check the details, then confirm.',
     serviceRow: (service: string, staff: string) => `${service} with ${staff}`,
     /** "3 hours · ₦8,000" */
     serviceLine: (length: string, price: string) => `${length} · ${price}`,
@@ -31,9 +32,12 @@ export const bookingPageCopy = {
     heldTitle: (minutes: number) => `Held for you for ${minutes} minutes`,
     /** "Nobody else can book 2pm with Chioma while you pay." */
     held: (time: string, staff: string) => `Nobody else can book ${time} with ${staff} while you pay.`,
+    heldFree: (time: string, staff: string) => `Nobody else can book ${time} with ${staff} while you check.`,
     pay: (amount: string) => `Pay ${amount} deposit`,
+    confirmFree: 'Confirm booking',
     changeTime: 'Change time',
     payFailed: 'The payment did not go through. You have not been charged. Try again.',
+    confirmFailed: 'Your booking was not confirmed. Try again.',
   },
   booked: {
     title: 'You’re booked',
@@ -41,6 +45,7 @@ export const bookingPageCopy = {
     description: (service: string, staff: string, day: string, time: string) => `${service} with ${staff}, ${day} at ${time}.`,
     receipt: (code: string) => `Receipt ${code}`,
     receiptLine: (amount: string) => `${amount} deposit · sent on WhatsApp`,
+    receiptLineFree: 'Sent on WhatsApp',
     paid: 'Paid',
     addToCalendar: 'Add to my calendar',
     done: 'Done',
@@ -61,6 +66,7 @@ export const bookingPageCopy = {
   paidOnce: {
     title: 'Already booked',
     description: 'We got your payment once. Tapping again didn’t charge you twice.',
+    descriptionFree: 'We got your booking once. Tapping again didn’t book you twice.',
     booking: 'One booking',
     /** "Tue 17 Nov, 2:00pm with Chioma" */
     bookingLine: (day: string, time: string, staff: string) => `${day}, ${time} with ${staff}`,

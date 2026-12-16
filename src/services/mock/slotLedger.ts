@@ -45,7 +45,7 @@ export function seedActivity(bookingId: string, startsAt: string, deposit: numbe
   };
   ledger.activity.set(bookingId, [
     { kind: 'held', at: at(0), minutes: HOLD_MINUTES },
-    { kind: 'paid', at: at(13), amount: deposit },
+    ...(deposit > 0 ? [{ kind: 'paid' as const, at: at(13), amount: deposit }] : []),
     { kind: 'confirmed', at: at(13), receipt: `GLY-${ledger.nextSeedReceipt++}` },
     ...(repeat ? [{ kind: 'repeat-ignored' as const, at: at(15) }] : []),
   ]);

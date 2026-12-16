@@ -171,7 +171,7 @@ export function BookingFlow() {
       content = <PaidOnce booking={draft.booking!} onView={() => goTo('booked', { replace: true })} />;
       break;
     case 'taken':
-      content = <Taken taken={draft.taken!} onBook={(offer) => hold(offer.startsAt, offer.staffId)} onOtherDays={() => goTo('time')} />;
+      content = <Taken taken={draft.taken!} free={load.status === 'ready' && load.page.service.deposit === 0} onBook={(offer) => hold(offer.startsAt, offer.staffId)} onOtherDays={() => goTo('time')} />;
       break;
   }
 
@@ -382,6 +382,7 @@ function Confirm({
   const [failed, setFailed] = useState(false);
   const { service, staff } = hold;
   const deposit = formatNaira(service.deposit);
+  const free = service.deposit === 0;
 
   async function pay() {
     setPaying(true);
@@ -400,24 +401,24 @@ function Confirm({
 
   return (
     <div className="animate-step flex flex-col gap-4">
-      <AuthHeading className="mb-0 lg:mb-0" title={copy.confirm.title} description={copy.confirm.description} />
+      <AuthHeading className="mb-0 lg:mb-0" title={copy.confirm.title} description={free ? copy.confirm.descriptionFree : copy.confirm.description} />
       <div className="flex flex-col gap-2">
         <ListRow title={copy.confirm.serviceRow(service.name, staff.name)} description={copy.confirm.serviceLine(formatLength(service.minutes), formatNaira(service.price))} />
         <ListRow title={copy.confirm.when(formatDay(dateKeyOf(hold.startsAt)), formatSlotTime(hold.startsAt))} description={copy.confirm.ends(formatSlotTime(hold.endsAt))} />
-        <ListRow title={copy.confirm.depositTitle} description={copy.confirm.deposit(deposit)} />
+        {!free && <ListRow title={copy.confirm.depositTitle} description={copy.confirm.deposit(deposit)} />}
       </div>
       <Callout tone="info" title={copy.confirm.heldTitle(HOLD_MINUTES)}>
-        {copy.confirm.held(formatShortTime(hold.startsAt), staff.name)}
+        {(free ? copy.confirm.heldFree : copy.confirm.held)(formatShortTime(hold.startsAt), staff.name)}
       </Callout>
       {failed && (
         <Callout tone="error" live>
-          {copy.confirm.payFailed}
+          {free ? copy.confirm.confirmFailed : copy.confirm.payFailed}
         </Callout>
       )}
       <div className="flex flex-col gap-2.5">
         <Button fullWidth loading={paying} onClick={() => void pay()}>
-          <ButtonIcon name="lock" />
-          {copy.confirm.pay(deposit)}
+          <ButtonIcon name={free ? 'check' : 'lock'} />
+          {free ? copy.confirm.confirmFree : copy.confirm.pay(deposit)}
         </Button>
         <LinkButton icon="clock-link" onClick={onChangeTime} disabled={paying}>
           {copy.confirm.changeTime}
@@ -430,10 +431,11 @@ function Confirm({
 // M-15.3
 function Booked({ booking, businessName, area, onDone }: { booking: ConfirmedBooking; businessName: string; area: string; onDone: () => void }) {
   const day = formatDay(dateKeyOf(booking.startsAt));
+  const free = booking.depositPaid === 0;
   return (
     <div className="animate-step flex flex-col gap-4">
       <Outcome title={copy.booked.title} description={copy.booked.description(booking.serviceName, booking.staffName, day, formatSlotTime(booking.startsAt))} />
-      <ListRow title={copy.booked.receipt(booking.receipt)} description={copy.booked.receiptLine(formatNaira(booking.depositPaid))} trailing={<Pill tone="success">{copy.booked.paid}</Pill>} />
+      <ListRow title={copy.booked.receipt(booking.receipt)} description={free ? copy.booked.receiptLineFree : copy.booked.receiptLine(formatNaira(booking.depositPaid))} trailing={free ? undefined : <Pill tone="success">{copy.booked.paid}</Pill>} />
       <div className="flex flex-col gap-2.5">
         <Button
           fullWidth
@@ -465,12 +467,13 @@ function Booked({ booking, businessName, area, onDone }: { booking: ConfirmedBoo
 // M-15.3b: Pay tapped twice, or a retry. nothing doubles
 function PaidOnce({ booking, onView }: { booking: ConfirmedBooking; onView: () => void }) {
   const day = formatDay(dateKeyOf(booking.startsAt));
+  const free = booking.depositPaid === 0;
   return (
     <div className="animate-step flex flex-col gap-4">
-      <Outcome title={copy.paidOnce.title} description={copy.paidOnce.description} />
+      <Outcome title={copy.paidOnce.title} description={free ? copy.paidOnce.descriptionFree : copy.paidOnce.description} />
       <div className="flex flex-col gap-2">
         <ListRow title={copy.paidOnce.booking} description={copy.paidOnce.bookingLine(day, formatSlotTime(booking.startsAt), booking.staffName)} trailing={<Pill tone="success">{copy.paidOnce.confirmed}</Pill>} />
-        <ListRow title={copy.paidOnce.payment} description={copy.paidOnce.paymentLine(formatNaira(booking.depositPaid))} trailing={<Pill tone="success">{copy.paidOnce.paid}</Pill>} />
+        {!free && <ListRow title={copy.paidOnce.payment} description={copy.paidOnce.paymentLine(formatNaira(booking.depositPaid))} trailing={<Pill tone="success">{copy.paidOnce.paid}</Pill>} />}
         <ListRow title={copy.paidOnce.receipt} description={copy.paidOnce.receiptLine(booking.receipt)} trailing={<Pill tone="success">{copy.paidOnce.sent}</Pill>} />
       </div>
       <Button fullWidth onClick={onView}>
@@ -482,7 +485,7 @@ function PaidOnce({ booking, onView }: { booking: ConfirmedBooking; onView: () =
 }
 
 // M-15.3a: lost a same-moment race. not charged
-function Taken({ taken, onBook, onOtherDays }: { taken: NonNullable<BookingDraft['taken']>; onBook: (offer: SlotOffer) => Promise<void>; onOtherDays: () => void }) {
+function Taken({ taken, free, onBook, onOtherDays }: { taken: NonNullable<BookingDraft['taken']>; /** no deposit, so no charge to mention */ free: boolean; onBook: (offer: SlotOffer) => Promise<void>; onOtherDays: () => void }) {
   const offers = taken.alternatives;
   const keyOf = (offer: SlotOffer) => `${offer.staffId}|${offer.startsAt}`;
   const [picked, setPicked] = useState<string | null>(offers[0] ? keyOf(offers[0]) : null);
@@ -506,9 +509,11 @@ function Taken({ taken, onBook, onOtherDays }: { taken: NonNullable<BookingDraft
   return (
     <div className="animate-step flex flex-col gap-4">
       <AuthHeading className="mb-0 lg:mb-0" title={copy.taken.title} description={copy.taken.description(formatSlotTime(taken.startsAt), taken.staffName)} />
-      <Callout tone="success" title={copy.taken.notChargedTitle}>
-        {copy.taken.notCharged}
-      </Callout>
+      {!free && (
+        <Callout tone="success" title={copy.taken.notChargedTitle}>
+          {copy.taken.notCharged}
+        </Callout>
+      )}
       <SectionLabel>{copy.taken.nextFree}</SectionLabel>
       {offers.length === 0 ? (
         <p className="font-body text-[14px] text-[#4c5b73]">{copy.taken.noOffers}</p>
