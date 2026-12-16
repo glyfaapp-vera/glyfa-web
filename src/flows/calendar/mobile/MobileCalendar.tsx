@@ -56,7 +56,7 @@ export function MobileCalendar() {
         <SkeletonReveal>
           <div className="flex flex-col gap-3">
             {!staff && people.length > 1 && (
-              <PeopleChips people={people} value={who} onChange={calendar.pickWho} className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none]" />
+              <PeopleChips people={people} value={who} onChange={calendar.pickWho} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]" />
             )}
 
             <div className="flex items-center justify-between gap-3">
