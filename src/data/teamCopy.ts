@@ -113,39 +113,13 @@ export const teamCopy = {
   preview: {
     back: 'Back to owner view',
     noticeTitle: (name: string) => `Previewing as ${name}`,
-    noticeBody: 'This is her view. Nothing here can be changed.',
+    noticeBody: 'This is their view. Nothing here can be changed.',
   },
 } as const;
 
 export const staffCopy = {
-  signedInAs: (name: string) => `Signed in as ${name}, staff`,
   greeting: (name: string) => `Hi ${name}`,
-  subtitle: 'Your bookings',
-  previewSubtitle: 'Her bookings',
-  askOwner: 'Ask the owner to change a booking',
-  notAvailable: 'Not available to staff',
-  lockedRows: [
-    { title: 'Business record and income', description: 'Owner only' },
-    { title: 'Customer list and history', description: 'Owner only' },
-  ],
-  noBookings: 'No upcoming bookings.',
-  booking: {
-    back: 'My bookings',
-    title: (service: string, customer: string) => `${service} for ${customer}`,
-    customer: 'Customer',
-    service: 'Service',
-    phone: 'Phone number',
-    hiddenByOwner: 'Hidden by the owner',
-    hiddenPill: 'Hidden',
-    shownPill: 'Shown',
-    numbersOnTitle: 'Numbers are on',
-    numbersOnBody: 'You see a number on your own bookings only.',
-    arrived: 'Arrived',
-    done: 'Done',
-    noShow: 'No-show',
-    marked: { arrived: 'Marked as arrived', done: 'Marked as done', 'no-show': 'Marked as no-show' },
-    loadFailed: 'We could not load this booking.',
-  },
+  previewSubtitle: 'Their bookings',
   // M-36.7
   profile: {
     back: 'More',
@@ -172,12 +146,5 @@ export const staffCopy = {
     description: 'It may have been cancelled, or the link is not right.',
     back: 'Back to my bookings',
     backOwner: 'Back to Home',
-  },
-  refused: {
-    title: "You can't open this booking",
-    description: 'It belongs to another team member. Ask the owner if it needs a change.',
-    calloutTitle: 'Access refused',
-    calloutBody: 'Staff can only open their own bookings.',
-    back: 'Back to my bookings',
   },
 } as const;

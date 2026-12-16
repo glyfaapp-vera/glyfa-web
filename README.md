@@ -146,7 +146,13 @@ Owner only unless noted: staff get 403. Client code is in [src/services/real/tea
 | GET | `/team/members/:id/preview` | | `{ name, bookings }`, what that staff member sees on Home |
 | GET | `/me` | | `{ name, role, phone, businessName }` (anyone signed in) |
 | GET | `/bookings/:id` | | booking detail; staff get 403 for someone else's booking |
-| POST | `/bookings/:id/mark` | `{ mark: "arrived" \| "done" \| "no-show" }` | 204 |
+| POST | `/bookings/:id/mark` | `{ mark: "arrived" \| "done" \| "no-show" }` | the booking |
+| DELETE | `/bookings/:id/mark` | | the booking, with its latest mark taken back |
+| POST | `/bookings/:id/change-requests` | `{ change: "move" \| "give" \| "cancel", note }` | 204. Staff only, for their own bookings |
+| GET | `/business/team-activity?page&filter` | `filter` is `all`, `refused` or `request` | a page of `{ id, kind, summary, actorName, actorRole, at, booking?, note? }`, newest first. Owner only |
+| GET | `/business/team-activity/counts` | | `{ refused, requests }`. Owner only |
+
+**Marking visits (M-33).** A booking carries `marks: { arrivedAt, arrivedBy, doneAt, doneBy, noShowAt }`. The server has to check the rules itself: only on the day, done only after arrived, no-show from 15 minutes after the start. Anything else is a 409. When staff ask for or try to mark someone else's booking, answer 403 and record it in team activity as `refused`. Staff never receive prices, history or, unless the owner turned it on, the phone number. `summary` reads after the name ("marked Ada arrived").
 
 Pending invites count against `staffLimit`. Removing a member must end their sessions at once and keep their past bookings with the business. With phone numbers off, `/bookings/:id` must leave `customerPhone` out (null) for staff, so the number never reaches their browser.
 
@@ -284,6 +290,7 @@ The app works out the quarterly price (three months less the discount, rounded t
 
 ### Still to agree
 
+- [ ] Staff change requests (M-33): how the owner answers one, and what staff see afterwards. Only the request itself is designed (design, product).
 - [ ] Staff time off (M-34): what happens to a customer's WhatsApp message when the owner presses Undo after bookings were moved? The design sends it on save (product).
 - [ ] Plans and prices: a public `GET /plans` for the landing page (see above). Should the same list drive billing in the app, so the two can't disagree?
 - [ ] Opening hours: are the `1970-01-01T09:00Z` times UTC or Lagos time? Read and written as-is for now.

@@ -1,20 +1,28 @@
 // the slices the roles screens and slot blocking need
 
-import type { BookingStatus } from './homeTypes';
+import type { HomeBooking } from './homeTypes';
 
-export interface BookingDetail {
-  id: string;
+export interface BookingDetail extends HomeBooking {
   /** ISO 8601 */
-  startsAt: string;
-  service: string;
-  customerFirstName: string;
-  status: BookingStatus;
+  endsAt: string;
+  staffName: string;
+  /** assigned to whoever is asking */
+  mine: boolean;
   /** E.164. null when hidden from staff, the server never sends it */
   customerPhone: string | null;
   phonesShownToStaff: boolean;
 }
 
 export type BookingMark = 'arrived' | 'done' | 'no-show';
+
+/** M-33.6. staff can't change a booking themselves, they ask the owner */
+export type ChangeKind = 'move' | 'give' | 'cancel';
+
+export interface ChangeRequest {
+  bookingId: string;
+  change: ChangeKind;
+  note: string;
+}
 
 /** M-15.6. every hold, payment, retry and receipt, logged once */
 export type BookingEvent =
@@ -40,7 +48,12 @@ export interface BookingActivity {
 export interface BookingApi {
   /** 'forbidden' for staff on someone else's booking */
   getBooking(id: string): Promise<BookingDetail>;
-  markBooking(id: string, mark: BookingMark): Promise<void>;
+  /** on the day only. done needs arrived first, no-show opens 15 minutes after the start. 'conflict' otherwise */
+  markBooking(id: string, mark: BookingMark): Promise<BookingDetail>;
+  /** takes back the latest mark */
+  undoMark(id: string): Promise<BookingDetail>;
+  /** staff only, for their own bookings */
+  requestChange(request: ChangeRequest): Promise<void>;
   /** owner only */
   getActivity(id: string): Promise<BookingActivity>;
 }

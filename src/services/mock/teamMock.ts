@@ -7,6 +7,7 @@ import type { HomeBooking } from '../homeTypes';
 import type { PermissionChange, StaffDevice, StaffInvite, Team, TeamApi } from '../teamTypes';
 import { mockCheckCode, mockFakeSession, mockSent } from './authMock';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
+import { withMarks } from './visitStore';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -246,7 +247,7 @@ export const mockTeamApi: TeamApi = {
     ownerOnly();
     const member = team.members.find((item) => item.id === memberId);
     if (!member) throw new AuthApiError('server', 'Staff member not found');
-    return { name: member.name, bookings: structuredClone(MOCK_STAFF_BOOKINGS[memberId] ?? []) };
+    return { name: member.name, bookings: structuredClone((MOCK_STAFF_BOOKINGS[memberId] ?? []).map(withMarks)) };
   },
 
   async getMyProfile() {

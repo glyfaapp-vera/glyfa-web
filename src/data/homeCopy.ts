@@ -60,7 +60,7 @@ export const homeCopy = {
       hours: { title: 'Hours and days off', description: 'When customers can book, with breaks and leave' },
       blockTime: { title: 'Block time', description: 'Close off part of a day so customers can’t book it' },
       // DESIGN-PENDING: not in the More design yet
-      activity: { title: 'Activity log', description: 'Every change in your business, with who made it and when' },
+      activity: { title: 'Team activity', description: 'Who changed what, and anything that was refused' },
       payout: { title: 'Payout account', description: 'Your earnings go to this bank account' },
       security: { title: 'Sign in and security', description: 'Face ID and extra checks' },
     },

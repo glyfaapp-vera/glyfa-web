@@ -2,6 +2,15 @@
 
 export type BookingStatus = 'confirmed' | 'pending' | 'cancelled';
 
+/** what was marked on the day, when (ISO 8601) and by whom (a first name) */
+export interface VisitMarks {
+  arrivedAt: string | null;
+  arrivedBy?: string;
+  doneAt: string | null;
+  doneBy?: string;
+  noShowAt: string | null;
+}
+
 export interface HomeBooking {
   id: string;
   /** ISO 8601 */
@@ -9,6 +18,8 @@ export interface HomeBooking {
   service: string;
   customerFirstName: string;
   status: BookingStatus;
+  /** left out when nothing was marked */
+  marks?: VisitMarks;
 }
 
 export interface SetupProgress {

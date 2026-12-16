@@ -20,9 +20,9 @@ import {
 } from '@/flows/home/homeRules';
 import { cn } from '@/lib/cn';
 import type { HomeBooking, HomeSummary, SetupProgress } from '@/services/homeTypes';
-import { staffCopy } from '@/data/teamCopy';
 import { TimeOffRequests } from '@/flows/hours/TimeOffRequests';
-import { StaffHomeBody } from '@/flows/team/StaffHomeBody';
+import { StaffHome } from '@/flows/staffBookings/StaffHome';
+import { VisitTag } from '@/flows/staffBookings/VisitParts';
 import { usePageTitle } from './usePageTitle';
 
 const SETUP_ROUTES: Record<SetupItem, string> = {
@@ -37,7 +37,7 @@ export function HomePage() {
   const name = business.viewer.displayName;
   const businessName = business.profile.name ?? '';
 
-  if (home.role === 'staff') return <StaffHome name={name} bookings={home.myBookings} />;
+  if (home.role === 'staff') return <StaffHome bookings={home.myBookings} />;
   if (!isSetupFinished(home.setup)) return <SetupHome name={name} businessName={businessName} setup={home.setup} />;
   return <DailyHome name={name} home={home} />;
 }
@@ -199,24 +199,6 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
   );
 }
 
-// staff Home: the pill opens their profile, locked rows explain why
-function StaffHome({ name, bookings }: { name: string; bookings: HomeBooking[] }) {
-  const navigate = useNavigate();
-  return (
-    <div className="animate-step flex flex-col">
-      <GreetingBanner title={staffCopy.greeting(name)} subtitle={staffCopy.subtitle} />
-      <button
-        type="button"
-        onClick={() => navigate('/app/me')}
-        className="font-head mt-4 mb-3 self-start rounded-full border-[1.5px] border-[#0b0f19] bg-[#eeff00] px-2.5 py-0.5 text-[12px] font-semibold text-[#0b0f19] transition active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
-      >
-        {staffCopy.signedInAs(name)}
-      </button>
-      <StaffHomeBody bookings={bookings} />
-    </div>
-  );
-}
-
 function BookingList({
   bookings,
   title,
@@ -233,9 +215,7 @@ function BookingList({
           <ListRow
             title={title(booking)}
             description={description(booking)}
-            trailing={
-              <Pill tone={booking.status === 'confirmed' ? 'success' : 'neutral'}>{homeCopy.status[booking.status]}</Pill>
-            }
+            trailing={<VisitTag booking={booking} />}
           />
         </li>
       ))}
