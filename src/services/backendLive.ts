@@ -16,6 +16,8 @@ export const BACKEND_LIVE = {
   team: false,
   payout: false,
   services: true,
+  /** customer list, import, consent and marketing list. consent from a booking stays mock */
+  customers: true,
   bookings: false,
   /** hours, breaks, days off */
   availability: false,

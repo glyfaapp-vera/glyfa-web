@@ -137,7 +137,7 @@ function ownerOnly() {
 function plan(contacts: ImportContact[]) {
   const known = new Set(customers.map((customer) => customer.phone));
   const inFile = new Set<string>();
-  const preview: ImportPreview = { rows: contacts.length, newCount: 0, merges: [], skips: [] };
+  const preview: ImportPreview = { id: 'mock', rows: contacts.length, newCount: 0, merges: [], skips: [] };
   const added: ImportContact[] = [];
   for (const contact of contacts) {
     const name = contact.name || contact.rawPhone || `Row ${contact.line}`;
@@ -209,11 +209,11 @@ export const mockCustomerApi: CustomerApi = {
     return record(id, method, 'Ngozi');
   },
 
-  async withdrawConsent(id) {
+  async withdrawConsent(id, method) {
     await wait(400);
     ownerOnly();
     return update(id, (customer) =>
-      customer.consent ? withHistory(customer, [eventOf('withdrew', null, new Date().toISOString(), 'Ngozi'), ...customer.history]) : customer,
+      customer.consent ? withHistory(customer, [eventOf('withdrew', method, new Date().toISOString(), 'Ngozi'), ...customer.history]) : customer,
     );
   },
 

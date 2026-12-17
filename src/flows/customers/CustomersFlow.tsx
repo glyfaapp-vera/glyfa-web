@@ -17,6 +17,7 @@ import { parseCsv } from '@/lib/csv';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { usePageTitle } from '@/pages/app/usePageTitle';
+import { AuthApiError } from '@/services/authTypes';
 import { customerApi, type CustomerStats, type ImportPreview, type ImportResult } from '@/services/customerApi';
 import { ChipGroup } from '../services/ChipGroup';
 import { TickIllustration } from '../security/SecurityIcons';
@@ -302,13 +303,15 @@ function ReviewStep({ file, onBack, onImported }: { file: ImportFile; onBack: ()
   const [importing, setImporting] = useState(false);
   const review = copy.review;
 
-  async function confirm() {
+  async function confirm(previewId: string) {
     setImporting(true);
     try {
-      onImported(await customerApi.importContacts(contacts));
+      onImported(await customerApi.importContacts(contacts, previewId));
     } catch (error) {
       toast({ tone: 'error', title: review.failed, description: requestErrorMessage(error) });
       setImporting(false);
+      // the check is out of date, so show a fresh one
+      if (error instanceof AuthApiError && error.code === 'conflict') retry();
     }
   }
 
@@ -328,6 +331,8 @@ function ReviewStep({ file, onBack, onImported }: { file: ImportFile; onBack: ()
         {preview.merges.length > 0 && (
           <>
             <h2 className={sectionTitleClass}>{review.mergesTitle}</h2>
+            {/* not in the design: the backend takes the file's name and email over the saved ones */}
+            {preview.merges.some((merge) => merge.reason === 'existing') && <p className="font-body -mt-2.5 mb-4 text-[13px] leading-4 text-[#4c5b73]">{review.replaces}</p>}
             <ul className="flex flex-col gap-2">
               {preview.merges.map((merge) => (
                 <li key={merge.line}>
@@ -350,7 +355,7 @@ function ReviewStep({ file, onBack, onImported }: { file: ImportFile; onBack: ()
           </>
         )}
         <div className={actionsClass}>
-          <Button fullWidth className="lg:w-[280px]" loading={importing} disabled={count === 0} onClick={() => void confirm()}>
+          <Button fullWidth className="lg:w-[280px]" loading={importing} disabled={count === 0} onClick={() => void confirm(preview.id)}>
             <ButtonIcon name="upload" />
             {review.import(count)}
           </Button>

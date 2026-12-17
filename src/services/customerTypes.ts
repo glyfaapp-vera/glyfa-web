@@ -1,5 +1,5 @@
-// TODO(backend): no customers endpoint in Swagger yet. these are the shapes the M-37 screens
-// (import) and the M-38 screens (customers, marketing consent, marketing list) need
+// the shapes the M-37 screens (import) and the M-38 screens (customers, marketing consent,
+// marketing list) need. real/customerReal.ts lists what the API doesn't have yet
 
 import type { Page } from '@/lib/paging';
 
@@ -25,9 +25,11 @@ export interface ImportContact {
 }
 
 export type ImportMergeReason = 'existing' | 'twice';
-export type ImportSkipReason = 'no-phone' | 'bad-phone';
+export type ImportSkipReason = 'no-phone' | 'bad-phone' | 'no-name';
 
 export interface ImportPreview {
+  /** names this check when confirming the import */
+  id: string;
   /** rows checked */
   rows: number;
   newCount: number;
@@ -42,13 +44,14 @@ export interface ImportResult {
   skipped: number;
 }
 
-/** how they said yes */
+/** how they said yes, or took it back */
 export type ConsentMethod = 'in-person' | 'whatsapp' | 'in-writing';
 
 export interface Consent {
   /** ISO 8601 */
   agreedAt: string;
-  method: ConsentMethod;
+  /** null when it wasn't recorded by hand, like a yes given while booking */
+  method: ConsentMethod | null;
 }
 
 export interface Customer {
@@ -57,7 +60,7 @@ export interface Customer {
   /** E.164 */
   phone: string;
   /** how they came to the business */
-  source: 'booking' | 'import';
+  source: 'booking' | 'import' | 'manual';
   /** ISO 8601 */
   addedAt: string;
   /** ISO 8601, null before their first visit */
@@ -74,8 +77,9 @@ export interface ConsentEvent {
   kind: 'agreed' | 'withdrew';
   /** ISO 8601, stamped by the backend */
   at: string;
-  /** how they agreed. null for a withdrawal */
+  /** how they told the business. null when it wasn't recorded */
   method: ConsentMethod | null;
+  /** '' when nobody at the business did */
   recordedBy: string;
 }
 
@@ -123,16 +127,17 @@ export interface CustomerApi {
   getStats(): Promise<CustomerStats>;
   /** what an import would do. nothing is saved */
   previewImport(contacts: ImportContact[]): Promise<ImportPreview>;
-  importContacts(contacts: ImportContact[]): Promise<ImportResult>;
+  importContacts(contacts: ImportContact[], previewId: string): Promise<ImportResult>;
   /** most recently added first */
   listCustomers(input: { page: number; search: string; filter: CustomerFilter }): Promise<Page<Customer>>;
   getCustomer(id: string): Promise<CustomerDetail>;
   /** the backend stamps the date and who recorded it */
   recordConsent(id: string, method: ConsentMethod): Promise<CustomerDetail>;
   /** takes effect at once and stays in the history */
-  withdrawConsent(id: string): Promise<CustomerDetail>;
-  /** takes back one entry, for slips. refused with 'conflict' once something newer was recorded */
-  undoConsent(id: string, eventId: string): Promise<CustomerDetail>;
+  withdrawConsent(id: string, method: ConsentMethod): Promise<CustomerDetail>;
+  /** takes back one entry, for slips. refused with 'conflict' once something newer was recorded.
+   * null when the backend can't do it */
+  undoConsent: ((id: string, eventId: string) => Promise<CustomerDetail>) | null;
   /** only customers with a recorded yes */
   getMarketingExport(): Promise<MarketingExport>;
   /** staff on their own bookings, owners on any */

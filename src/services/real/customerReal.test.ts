@@ -1,0 +1,175 @@
+// shapes from staging Swagger at /api/v1/docs (customers)
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseCsv } from '@/lib/csv';
+import { writeStoredSession } from '@/session/sessionStore';
+import { importFile, realCustomerApi as api } from './customerReal';
+
+const BASE = '/business/customers';
+const fetchMock = vi.fn();
+let routes: Record<string, (init: RequestInit) => unknown> = {};
+
+const customer = (over: object = {}) => ({
+  id: 'c1',
+  name: 'Ada Okafor',
+  phoneNumber: '+2348035550142',
+  email: null,
+  source: 'imported',
+  agreedToMarketing: false,
+  marketingConsentGivenAt: null,
+  marketingConsentMethod: null,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-15T10:02:00.000Z',
+  ...over,
+});
+const page = (customers: object[], total = customers.length, totalPages = 1) => ({ customers, pagination: { page: 1, limit: 100, total, totalPages } });
+const history = (entries: object[]) => ({ history: entries, pagination: { page: 1, limit: 100, total: entries.length, totalPages: 1 } });
+const contact = (over: object = {}) => ({ line: 2, name: 'Ada', phone: '+2348035550142', rawPhone: '08035550142', email: '', ...over });
+
+class Failure {
+  constructor(readonly status: number) {}
+}
+
+beforeEach(() => {
+  routes = {};
+  writeStoredSession({ token: 'access-1', refreshToken: 'refresh-1', user: { displayName: 'Ngozi' } } as Parameters<typeof writeStoredSession>[0]);
+  fetchMock.mockReset().mockImplementation(async (url: string, init: RequestInit) => {
+    const key = `${init.method ?? 'GET'} ${url.slice(url.indexOf(BASE))}`;
+    const handler = routes[key];
+    if (!handler) throw new Error(`unexpected ${key}`);
+    const data = handler(init);
+    const status = data instanceof Failure ? data.status : 200;
+    return new Response(JSON.stringify({ success: status === 200, message: 'x', data: status === 200 ? data : undefined }), { status });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+const bodyOf = (init: RequestInit) => JSON.parse(String(init.body)) as unknown;
+
+describe('customer list', () => {
+  it('asks the backend for one page at a time', async () => {
+    routes[`GET ${BASE}?page=2&limit=10&tag=not_agreed`] = () => ({ customers: [customer()], pagination: { page: 2, limit: 10, total: 11, totalPages: 2 } });
+    const result = await api.listCustomers({ page: 2, search: '', filter: 'not-agreed' });
+    expect(result).toMatchObject({ page: 2, total: 11, totalPages: 2 });
+    expect(result.items[0]).toMatchObject({ phone: '+2348035550142', source: 'import', consent: null });
+  });
+
+  it('searches every page', async () => {
+    routes[`GET ${BASE}?page=1&limit=100`] = () => page([customer()], 101, 2);
+    routes[`GET ${BASE}?page=2&limit=100`] = () => page([customer({ id: 'c2', name: 'Tola', phoneNumber: '+2348052229090' })], 101, 2);
+    const { items } = await api.listCustomers({ page: 1, search: '0805 222', filter: 'all' });
+    expect(items.map((item) => item.id)).toEqual(['c2']);
+  });
+
+  it('keeps customers added by hand out of Imported, in the list and the count', async () => {
+    const added = () => page([customer(), customer({ id: 'c2', source: 'manual' })]);
+    routes[`GET ${BASE}?page=1&limit=100&tag=added`] = added;
+    routes[`GET ${BASE}?page=1&limit=1`] = () => page([], 5);
+    routes[`GET ${BASE}?page=1&limit=1&tag=agreed`] = () => page([], 3);
+    routes[`GET ${BASE}?page=1&limit=1&tag=not_agreed`] = () => page([], 2);
+    expect((await api.listCustomers({ page: 1, search: '', filter: 'imported' })).items).toHaveLength(1);
+    expect(await api.getStats()).toEqual({ customers: 5, agreedToMarketing: 3, notAgreed: 2, imported: 1 });
+  });
+});
+
+describe('marketing consent', () => {
+  it('records a yes, then shows only the consent entries of the history', async () => {
+    const at = '2026-12-15T10:02:00.000Z';
+    let sent: unknown;
+    routes[`PATCH ${BASE}/marketing-consent/agree`] = (init) => {
+      sent = bodyOf(init);
+      return { matchedCount: 1 };
+    };
+    routes[`GET ${BASE}/c1`] = () => customer({ agreedToMarketing: true, marketingConsentGivenAt: at, marketingConsentMethod: 'in_chat' });
+    routes[`GET ${BASE}/c1/history?page=1&limit=100`] = () =>
+      history([
+        { id: 'h2', action: 'x', method: 'in_chat', actorName: 'Ngozi', changes: { agreedToMarketing: { before: false, after: true } }, createdAt: at },
+        { id: 'h1', action: 'created', changes: { name: { before: null, after: 'Ada' }, agreedToMarketing: { before: null, after: false } }, createdAt: at },
+      ]);
+    const saved = await api.recordConsent('c1', 'whatsapp');
+    expect(sent).toEqual({ customerIds: ['c1'], consentMethod: 'in_chat' });
+    expect(saved.consent).toEqual({ agreedAt: at, method: 'whatsapp' });
+    expect(saved.history).toEqual([{ id: 'h2', kind: 'agreed', at, method: 'whatsapp', recordedBy: 'Ngozi' }]);
+  });
+
+  it('withdraws with how they said it', async () => {
+    const at = '2026-12-16T10:00:00.000Z';
+    let sent: unknown;
+    routes[`PATCH ${BASE}/marketing-consent/disagree`] = (init) => {
+      sent = bodyOf(init);
+      return { matchedCount: 1 };
+    };
+    routes[`GET ${BASE}/c1`] = () => customer();
+    routes[`GET ${BASE}/c1/history?page=1&limit=100`] = () =>
+      history([{ id: 'h1', action: 'marketing_consent_withdrawn', method: 'in_person', actorName: 'Ngozi', changes: { agreedToMarketing: { before: true, after: false } }, createdAt: at }]);
+    const saved = await api.withdrawConsent('c1', 'in-person');
+    expect(sent).toEqual({ customerIds: ['c1'], withdrawalMethod: 'in_person' });
+    expect(saved).toMatchObject({ consent: null, withdrewAt: at });
+  });
+
+  it('fails when the backend ignored the customer', async () => {
+    routes[`PATCH ${BASE}/marketing-consent/agree`] = () => ({ matchedCount: 0 });
+    await expect(api.recordConsent('gone', 'in-person')).rejects.toMatchObject({ code: 'not-found' });
+  });
+});
+
+describe('import', () => {
+  it('sends a clean file, keeping numbers from abroad as they were', async () => {
+    const file = importFile([contact(), contact({ line: 3, name: 'Bo, Jr', phone: null, rawPhone: '+44 (0)20-7946 0000', email: 'bo@example.com' })]);
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(file);
+    });
+    expect(parseCsv(text)).toEqual([
+      ['Name', 'Phone', 'Email'],
+      ['Ada', '+2348035550142', ''],
+      ['Bo, Jr', '+44 20 7946 0000', 'bo@example.com'],
+    ]);
+  });
+
+  it('previews, then imports that same check', async () => {
+    let uploaded: unknown;
+    routes[`POST ${BASE}/import/analyze`] = (init) => {
+      uploaded = init.body;
+      return {
+        analysisId: 'a1',
+        missingMappings: [],
+        counts: { new: 1, merged: 1, skipped: 2 },
+        merged: [{ rowNumber: 3, name: 'Tola', mergeReason: 'existing_customer' }],
+        skipped: [
+          { rowNumber: 4, name: 'Kemi', skipReason: 'missing_phone_number' },
+          { rowNumber: 5, skipReason: 'missing_name' },
+        ],
+      };
+    };
+    routes[`POST ${BASE}/import/analyses/a1/import`] = () => ({ analysisId: 'a1', counts: { new: 1, merged: 1, skipped: 2 } });
+    const contacts = [contact(), contact({ line: 5, name: '', rawPhone: '0803 111 2233' })];
+    const preview = await api.previewImport(contacts);
+    expect(uploaded).toBeInstanceOf(FormData);
+    expect(preview).toEqual({
+      id: 'a1',
+      rows: 4,
+      newCount: 1,
+      merges: [{ line: 3, name: 'Tola', reason: 'existing' }],
+      skips: [
+        { line: 4, name: 'Kemi', reason: 'no-phone' },
+        { line: 5, name: '0803 111 2233', reason: 'no-name' },
+      ],
+    });
+    expect(await api.importContacts(contacts, preview.id)).toEqual({ rows: 4, added: 1, merged: 1, skipped: 2 });
+  });
+
+  it('says when the check is out of date', async () => {
+    routes[`POST ${BASE}/import/analyses/a1/import`] = () => new Failure(410);
+    await expect(api.importContacts([], 'a1')).rejects.toMatchObject({ code: 'conflict' });
+  });
+});
+
+it('lists only people who agreed, and counts the rest', async () => {
+  routes[`GET ${BASE}?page=1&limit=100&tag=agreed`] = () => page([customer({ agreedToMarketing: true, email: 'ada@example.com' })]);
+  routes[`GET ${BASE}?page=1&limit=100&tag=not_agreed`] = () => page([customer({ id: 'c2' }), customer({ id: 'c3', source: 'self_booked' }), customer({ id: 'c4', marketingConsentGivenAt: '2026-12-10T10:00:00.000Z' })]);
+  const list = await api.getMarketingExport();
+  expect(list.included).toEqual([{ id: 'c1', name: 'Ada Okafor', phone: '+2348035550142', email: 'ada@example.com' }]);
+  expect(list.leftOut).toEqual({ imported: 1, neverAsked: 1, withdrew: 1 });
+});

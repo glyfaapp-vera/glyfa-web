@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { dangerButtonClass, darkButtonClass } from '@/components/ui/buttonStyles';
@@ -6,6 +6,7 @@ import { useDialog } from '@/components/ui/useDialog';
 import { customerCopy } from '@/data/customerCopy';
 import { cn } from '@/lib/cn';
 import type { ConsentMethod } from '@/services/customerTypes';
+import { ChipGroup } from '../services/ChipGroup';
 import { shortDay } from './customerRules';
 import blockDanger from '@/assets/icons/block-danger.svg';
 import check from '@/assets/icons/check.svg';
@@ -120,12 +121,19 @@ export function HowDialog({ open, name, recordedBy, saving, onSave, onClose }: H
   );
 }
 
-// M-38.5: a small card on both sizes
-export function WithdrawDialog({ open, name, saving, onConfirm, onClose }: { open: boolean; name: string; saving: boolean; onConfirm: () => void; onClose: () => void }) {
+// M-38.5: a small card on both sizes. how they said it isn't in the design, but the backend
+// won't save a withdrawal without it, and it's a record, so it's asked rather than guessed
+export function WithdrawDialog({ open, name, saving, onConfirm, onClose }: { open: boolean; name: string; saving: boolean; onConfirm: (method: ConsentMethod) => void; onClose: () => void }) {
   const copy = customerCopy.withdraw;
   const titleId = useId();
   const bodyId = useId();
+  const [method, setMethod] = useState<ConsentMethod | null>(null);
   const dialog = useDialog(open, onClose);
+
+  // asked afresh each time
+  useEffect(() => {
+    if (open) setMethod(null);
+  }, [open]);
 
   return (
     <dialog
@@ -144,11 +152,19 @@ export function WithdrawDialog({ open, name, saving, onConfirm, onClose }: { ope
         <p id={bodyId} className="font-body text-[14px] leading-[17px] text-[#4c5b73]">
           {copy.body}
         </p>
+        <ChipGroup
+          label={copy.how}
+          options={METHODS.map((option) => option.method)}
+          value={method}
+          onChange={setMethod}
+          format={(value) => customerCopy.how.options[value].title}
+          className="[&>div]:justify-center"
+        />
         <div className="grid w-full grid-cols-2 gap-2.5">
           <Button variant="outline" className="h-11 text-[14px] lg:h-[42px]" disabled={saving} onClick={onClose}>
             {copy.keep}
           </Button>
-          <Button variant="outline" loading={saving} className={cn(dangerButtonClass, 'h-11 text-[14px] lg:h-[42px]')} onClick={onConfirm}>
+          <Button variant="outline" loading={saving} disabled={method === null} className={cn(dangerButtonClass, 'h-11 text-[14px] lg:h-[42px]')} onClick={() => method && onConfirm(method)}>
             <span className="hidden lg:inline">
               <ButtonIcon name="block" />
             </span>
