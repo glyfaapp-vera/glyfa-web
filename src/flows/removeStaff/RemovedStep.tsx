@@ -34,9 +34,12 @@ export function RemovedStep({ memberId }: { memberId: string }) {
     { icon: calendar, text: moved },
     { icon: refresh, text: asked },
     { icon: block, text: cancelled },
+    { icon: block, text: removal.messagesFailed > 0 ? copy.messagesFailed(removal.messagesFailed) : null },
     { icon: signOut, text: copy.signedOut(removal.phones) },
-    { icon: check, text: (desktop ? copy.past : copy.pastPhone)(removal.pastVisits) },
+    { icon: check, text: removal.pastVisits === null ? copy.pastUncounted : (desktop ? copy.past : copy.pastPhone)(removal.pastVisits) },
   ].filter((line) => line.text !== null);
+  // nothing to open while the backend doesn't have their visits
+  const hasPast = removal.pastVisits !== null;
   const team = () => navigate('/app/team', { replace: true });
   const past = () => navigate(`/app/staff/${memberId}/past-work`);
 
@@ -57,10 +60,12 @@ export function RemovedStep({ memberId }: { memberId: string }) {
         </ul>
         {desktop ? (
           <div className="mt-3.5 flex gap-2.5">
-            <Button variant="outline" className="lg:h-[42px]" onClick={past}>
-              <ButtonIcon name="eye" />
-              {copy.seePast}
-            </Button>
+            {hasPast && (
+              <Button variant="outline" className="lg:h-[42px]" onClick={past}>
+                <ButtonIcon name="eye" />
+                {copy.seePast}
+              </Button>
+            )}
             <Button variant="outline" className={`${darkButtonClass} lg:h-[42px]`} onClick={team}>
               <ButtonIcon name="arrow-left" />
               {copy.backToTeam}
@@ -72,12 +77,14 @@ export function RemovedStep({ memberId }: { memberId: string }) {
               <ButtonIcon name="arrow-left" />
               {copy.backToTeam}
             </Button>
-            <TextLink onClick={past}>
-              <span className="inline-flex items-center gap-2">
-                <ButtonIcon name="eye-link" />
-                {copy.seePast}
-              </span>
-            </TextLink>
+            {hasPast && (
+              <TextLink onClick={past}>
+                <span className="inline-flex items-center gap-2">
+                  <ButtonIcon name="eye-link" />
+                  {copy.seePast}
+                </span>
+              </TextLink>
+            )}
           </StepActions>
         )}
       </div>

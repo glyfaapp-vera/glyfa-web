@@ -161,12 +161,6 @@ export const mockTeamApi: TeamApi = {
     team = { ...team, invites: team.invites.filter((invite) => invite.id !== inviteId) };
   },
 
-  async removeMember(memberId) {
-    await wait(600);
-    ownerOnly();
-    return { removedAt: dropMockMember(memberId) };
-  },
-
   async getPermissions() {
     await wait(350);
     ownerOnly();

@@ -5,6 +5,8 @@ import { writeStoredSession } from '@/session/sessionStore';
 import { AuthApiError } from '../authTypes';
 import { realTeamApi } from './teamReal';
 
+vi.mock('./availabilityReal', () => ({ readOwner: vi.fn(async () => ({ id: 'own-1', name: 'Amina', role: 'owner' })) }));
+
 vi.mock('../businessApi', () => ({
   businessApi: { getProfile: vi.fn(async () => ({ viewer: { displayName: 'Amina', role: 'owner' }, profile: { name: 'Amina Home Care' } })) },
 }));
@@ -61,7 +63,7 @@ describe('the team list', () => {
 
     expect(request(0)).toMatchObject({ url: '/business/staff', method: 'GET' });
     expect(team.members).toEqual([
-      { id: 'owner', name: 'Amina', phone: '', role: 'owner', joinedAt: '' },
+      { id: 'own-1', name: 'Amina', phone: '', role: 'owner', joinedAt: '' },
       { id: 'sm-1', name: 'Chioma', phone: '+2348031112233', role: 'staff', title: 'Senior stylist', joinedAt: '2026-12-02T09:00:00.000Z' },
     ]);
     expect(team.invites.map((invite) => invite.name)).toEqual(['Blessing', 'Tolu']);
@@ -178,7 +180,7 @@ describe('accepting an invite from the SMS link', () => {
 
 describe('not in the backend yet', () => {
   it('fails clearly instead of pretending', async () => {
-    for (const attempt of [realTeamApi.removeMember('sm-1'), realTeamApi.cancelInvite('sm-2'), realTeamApi.getStaffPreview('sm-1'), realTeamApi.getMyProfile()]) {
+    for (const attempt of [realTeamApi.cancelInvite('sm-2'), realTeamApi.getStaffPreview('sm-1'), realTeamApi.getMyProfile()]) {
       await expect(attempt).rejects.toBeInstanceOf(AuthApiError);
     }
     expect(fetchMock).not.toHaveBeenCalled();

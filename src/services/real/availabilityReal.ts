@@ -145,16 +145,18 @@ async function saveWeek(memberId: string, change: Exclude<AvailabilityChange, { 
   await apiRequest<unknown>(`${member(memberId)}/weekly-hours`, { method: 'PUT', body: toApiWeek(weekly, change.breaks) });
 }
 
+/** the owner isn't in the staff list; their own calendar has the id the other routes take */
+export async function readOwner(): Promise<TeamPerson> {
+  const { business } = await apiRequest<{ business: { id: string } }>('/business/profile');
+  const { member: me } = await apiRequest<ApiCalendar>(`/business/calendar/me?${new URLSearchParams({ businessId: business.id })}`);
+  return { id: me.id, name: me.name, role: me.role === 'OWNER' ? 'owner' : 'staff' };
+}
+
 export const realAvailabilityApi: AvailabilityApi = {
   // the owner first, from their own calendar, then active staff
   listPeople: () =>
     call(async () => {
-      const { business } = await apiRequest<{ business: { id: string } }>('/business/profile');
-      const [me, { staffMembers }] = await Promise.all([
-        apiRequest<ApiCalendar>(`/business/calendar/me?${new URLSearchParams({ businessId: business.id })}`),
-        apiRequest<{ staffMembers: ApiStaffMember[] }>('/business/staff'),
-      ]);
-      const owner: TeamPerson = { id: me.member.id, name: me.member.name, role: me.member.role === 'OWNER' ? 'owner' : 'staff' };
+      const [owner, { staffMembers }] = await Promise.all([readOwner(), apiRequest<{ staffMembers: ApiStaffMember[] }>('/business/staff')]);
       const staff = staffMembers
         .filter((person) => person.status === 'ACTIVE' && person.role !== 'OWNER' && person.id !== owner.id)
         .map((person): TeamPerson => ({ id: person.id, name: person.name, role: 'staff' }));

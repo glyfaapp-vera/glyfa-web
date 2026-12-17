@@ -35,6 +35,7 @@ export const removeStaffCopy = {
     nothingToSort: (name: string) => `${name} has no upcoming bookings, so there’s nothing to sort.`,
     bookings: (n: number) => `${count(n, 'upcoming booking')} ${n === 1 ? 'needs' : 'need'} a decision`,
     bookingsBody: 'Give each one to someone else, ask the customer to rebook, or cancel it.',
+    bookingsBodyNoCancel: 'Give each one to someone else, or ask the customer to rebook.',
     signedOut: 'They’re signed out within a minute',
     signedOutBody: 'On every phone they use. They can’t sign back in to your business.',
     signedOutShort: 'On every phone they use.',
@@ -63,6 +64,9 @@ export const removeStaffCopy = {
     accessEnds: 'Their access ends as soon as you remove them.',
     cancel: 'Cancel',
     failed: 'Nothing was changed',
+    /** no answer came back, so it may have gone through */
+    unsure: 'We’re not sure that went through',
+    unsureBody: 'Check your team before you try again.',
   },
   cancelVisit: {
     title: (customer: string) => `Cancel ${customer}’s visit?`,
@@ -95,7 +99,9 @@ export const removeStaffCopy = {
     asked: (customers: readonly string[]) => `${andList(customers)} asked to rebook`,
     cancelled: (customers: readonly string[]) => (customers.length === 1 ? `${customers[0]}’s visit cancelled` : `${customers.length} visits cancelled`),
     signedOut: (phones: number) => (phones === 0 ? 'Not signed in on any phone' : `Signed out of ${count(phones, 'phone')}`),
+    messagesFailed: (n: number) => `${count(n, 'WhatsApp message')} didn’t go through. Check with your customers`,
     past: (n: number) => `${count(n, 'past visit')} kept`,
+    pastUncounted: 'Past visits kept',
     pastPhone: (n: number) => `${count(n, 'past visit')} kept in your records`,
     backToTeam: 'Back to team',
     seePast: 'See their past work',

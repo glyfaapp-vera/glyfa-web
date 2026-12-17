@@ -66,6 +66,8 @@ function progress(memberId: string): Removal {
 }
 
 export const mockRemoveStaffApi: RemoveStaffApi = {
+  canCancelVisits: true,
+
   async listProfiles() {
     await wait(350);
     ownerOnly();
@@ -112,6 +114,7 @@ export const mockRemoveStaffApi: RemoveStaffApi = {
         outcomes: sorted.map((item, index) => ({ ...item, kind: decisions[bookings[index]!.booking.id]!.kind })),
         bookingsSorted: false,
         customersTold: false,
+        messagesFailed: 0,
         phones,
         endsBy: new Date(startedAt + 60_000).toISOString(),
         removedAt: new Date(startedAt + REMOVED_MS).toISOString(),

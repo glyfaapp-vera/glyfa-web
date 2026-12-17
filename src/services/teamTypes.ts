@@ -103,8 +103,6 @@ export interface TeamApi {
   inviteStaff(input: { name: string; phone: string }): Promise<TeamInvite>;
   resendInvite(inviteId: string): Promise<TeamInvite>;
   cancelInvite(inviteId: string): Promise<void>;
-  /** past bookings stay with the business */
-  removeMember(memberId: string): Promise<{ removedAt: string }>;
 
   // owner only, staff get 403
   getPermissions(): Promise<PermissionSettings>;

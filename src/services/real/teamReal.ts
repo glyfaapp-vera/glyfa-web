@@ -1,7 +1,7 @@
 // shapes from staging Swagger at /api/v1/docs (business staff and permission history)
 //
 // TODO(backend): not in the API yet, so these fail with 'server' until they are:
-//   cancelInvite, removeMember (GB0-169), getStaffPreview, getMyProfile, and the plan with its
+//   cancelInvite, getStaffPreview, getMyProfile, and the plan with its
 //   staff limit (GB0-184: 5 on Team, 20 on Studio). getTeam returns plan: null meanwhile
 
 import { PAGE_SIZE } from '@/lib/paging';
@@ -10,6 +10,7 @@ import { HttpError, apiRequest } from '../http';
 import { AuthApiError } from '../authTypes';
 import type { PermissionChange, Team, TeamApi, TeamInvite, TeamMember } from '../teamTypes';
 import { call, checkCode } from './authReal';
+import { readOwner } from './availabilityReal';
 
 interface ApiStaffMember {
   id: string;
@@ -78,6 +79,8 @@ function summarise(change: ApiPermissionChange): { summary: string; byStaff: boo
   if (change.field === 'canViewCustomerPhoneNumbers') {
     return { summary: `Phone numbers turned ${change.afterValue ? 'on' : 'off'} for ${who}`, byStaff: false };
   }
+  if (change.field === 'canSetDaysOff') return { summary: `${who} ${change.afterValue ? 'can now' : 'can no longer'} set their own days off`, byStaff: false };
+  if (change.field === 'canSetHours') return { summary: `${who} ${change.afterValue ? 'can now' : 'can no longer'} change their own hours`, byStaff: false };
   if (/accept|activ|join/i.test(change.action)) return { summary: `${who} joined the team`, byStaff: true };
   if (/invit/i.test(change.action)) return { summary: `${who} added as staff`, byStaff: false };
   const words = change.action.replace(/_/g, ' ');
@@ -85,12 +88,12 @@ function summarise(change: ApiPermissionChange): { summary: string; byStaff: boo
 }
 
 export const realTeamApi: TeamApi = {
-  // the owner isn't in the staff list, so their row comes from the business profile
+  // the owner isn't in the staff list, so their row comes from the business profile and calendar
   getTeam: () =>
     call(async (): Promise<Team> => {
-      const [members, { viewer }] = await Promise.all([listStaff(), businessApi.getProfile()]);
+      const [members, { viewer }, { id }] = await Promise.all([listStaff(), businessApi.getProfile(), readOwner()]);
       const staff = staffOnly(members);
-      const owner: TeamMember = { id: 'owner', name: viewer.displayName, phone: '', role: 'owner', joinedAt: '' };
+      const owner: TeamMember = { id, name: viewer.displayName, phone: '', role: 'owner', joinedAt: '' };
       return {
         members: [owner, ...staff.filter((member) => member.status === 'ACTIVE').map(toMember)],
         invites: staff.filter((member) => member.status !== 'ACTIVE').map(toInvite),
@@ -121,7 +124,6 @@ export const realTeamApi: TeamApi = {
     ),
 
   cancelInvite: notYet('Cancelling an invite'),
-  removeMember: notYet('Removing staff'),
 
   // the design has one switch for all staff; the backend keeps it per person, so the
   // switch reads as on only when every staff member has it on, and sets it for everyone

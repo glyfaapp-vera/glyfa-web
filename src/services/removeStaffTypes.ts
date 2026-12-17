@@ -1,4 +1,4 @@
-// TODO(backend): GB0-169. nothing in Swagger yet, these are the shapes M-35 needs
+// the shapes M-35 needs. real/removeStaffReal.ts lists what the API doesn't have yet
 
 import type { Page } from '@/lib/paging';
 import type { CalendarBooking, TeamPerson, WeeklyHours } from './availabilityTypes';
@@ -11,8 +11,9 @@ export interface StaffProfile extends TeamPerson {
   services: string[];
   weekly: WeeklyHours;
   upcomingBookings: number;
-  pastVisits: number;
-  phonesSignedIn: number;
+  /** null when the backend can't say, here and below */
+  pastVisits: number | null;
+  phonesSignedIn: number | null;
 }
 
 /** removing someone also allows cancelling a visit */
@@ -33,12 +34,14 @@ export interface Removal {
   outcomes: RemovalOutcome[];
   bookingsSorted: boolean;
   customersTold: boolean;
+  /** WhatsApp messages that didn't go through. nothing sends them again */
+  messagesFailed: number;
   phones: number;
   /** ISO 8601, the latest their access can end */
   endsBy: string;
   /** ISO 8601, null until it's done */
   removedAt: string | null;
-  pastVisits: number;
+  pastVisits: number | null;
 }
 
 export interface PastVisit {
@@ -61,6 +64,8 @@ export interface PastWork {
 
 /** owner only, staff get forbidden */
 export interface RemoveStaffApi {
+  /** false leaves Cancel out of the choices */
+  canCancelVisits: boolean;
   /** everyone, the owner first */
   listProfiles(): Promise<StaffProfile[]>;
   /** upcoming bookings that need a decision, soonest first */
