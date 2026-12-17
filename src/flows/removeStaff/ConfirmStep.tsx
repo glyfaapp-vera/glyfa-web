@@ -7,7 +7,7 @@ import { dangerButtonClass, darkButtonClass } from '@/components/ui/buttonStyles
 import { TextLink } from '@/components/ui/TextLink';
 import { removeStaffCopy } from '@/data/removeStaffCopy';
 import { cn } from '@/lib/cn';
-import type { StaffProfile } from '@/services/removeStaffApi';
+import { removeStaffApi, type StaffProfile } from '@/services/removeStaffApi';
 import { fullStepClass, HoursDialog } from '../hours/HoursParts';
 import { StepActions } from '../shared/StepActions';
 import calendar from '@/assets/icons/calendar.svg';
@@ -34,14 +34,14 @@ export function ConfirmStep({ person, desktop, busy, onNext, onClose }: ConfirmS
     <ul className="flex flex-col gap-1 lg:gap-4">
       {toSort && (
         <Effect icon={calendar} title={copy.bookings(bookings)}>
-          {copy.bookingsBody}
+          {removeStaffApi.canCancelVisits ? copy.bookingsBody : copy.bookingsBodyNoCancel}
         </Effect>
       )}
       <Effect icon={signOut} title={copy.signedOut}>
         {toSort ? copy.signedOutBody : copy.signedOutShort}
       </Effect>
       <Effect icon={check} title={copy.past}>
-        {toSort ? copy.pastBody(person.pastVisits) : copy.pastShort}
+        {toSort && person.pastVisits !== null ? copy.pastBody(person.pastVisits) : copy.pastShort}
       </Effect>
     </ul>
   );

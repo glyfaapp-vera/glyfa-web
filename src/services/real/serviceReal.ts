@@ -86,7 +86,7 @@ async function savedBy(service: ApiService): Promise<ServiceSaved> {
 const path = (id: string) => `/business/services/${encodeURIComponent(id)}`;
 
 // GET and PUT /business/services/staff/{staffMemberId}/services
-interface ApiStaffServices extends ApiPage {
+export interface ApiStaffServices extends ApiPage {
   staffMember: { id: string; name: string; role: 'OWNER' | 'STAFF'; roleInBusiness?: string | null };
   services: {
     serviceId: string;
@@ -98,6 +98,15 @@ interface ApiStaffServices extends ApiPage {
     staffCommissionPercentage: number;
     staffEarnings: number;
     businessKeeps: number;
+    upcomingBookings?: {
+      bookingId: string;
+      startsAt: string;
+      endsAt: string;
+      /** the end with the service's buffer */
+      blockedUntil?: string | null;
+      customerName?: string | null;
+      customerPhoneNumber: string;
+    }[];
   }[];
 }
 
@@ -126,7 +135,7 @@ export const toStaffServices = ({ staffMember, services }: ApiStaffServices): St
 
 const staffServicesPath = (memberId: string) => `/business/services/staff/${encodeURIComponent(memberId)}/services`;
 
-async function readStaffServices(memberId: string): Promise<ApiStaffServices> {
+export async function readStaffServices(memberId: string): Promise<ApiStaffServices> {
   const { first, all } = await readAllPages<ApiStaffServices, ApiStaffServices['services'][number]>(staffServicesPath(memberId), (page) => page.services);
   return { ...first, services: all };
 }

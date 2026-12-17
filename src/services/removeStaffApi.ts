@@ -1,8 +1,10 @@
-// mock only until the backend can remove staff (GB0-169)
+// mock until 'team' is live in backendLive.ts
 
+import { isLive } from './backendLive';
 import { mockRemoveStaffApi } from './mock/removeStaffMock';
+import { realRemoveStaffApi } from './real/removeStaffReal';
 import type { RemoveStaffApi } from './removeStaffTypes';
 
 export * from './removeStaffTypes';
 
-export const removeStaffApi: RemoveStaffApi = mockRemoveStaffApi;
+export const removeStaffApi: RemoveStaffApi = isLive('team') ? realRemoveStaffApi : mockRemoveStaffApi;

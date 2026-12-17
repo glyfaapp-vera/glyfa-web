@@ -15,6 +15,7 @@ import { formatPhoneForDisplay } from '@/lib/phone';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { AuthApiError } from '@/services/authTypes';
 import { removeStaffApi, type Removal, type RemovalDecisions, type StaffProfile } from '@/services/removeStaffApi';
 import { Avatar } from '../customers/CustomerParts';
 import { LoadFailed } from '../customers/LoadFailed';
@@ -81,7 +82,8 @@ function TeamMember({ memberId, step }: { memberId: string; step: string | undef
     try {
       setRemoval(await removeStaffApi.removeStaff(memberId, decisions));
     } catch (error) {
-      toast({ tone: 'error', title: removeStaffCopy.sort.failed, description: requestErrorMessage(error) });
+      const unsure = error instanceof AuthApiError && (error.code === 'timeout' || error.code === 'network');
+      toast({ tone: 'error', title: unsure ? removeStaffCopy.sort.unsure : removeStaffCopy.sort.failed, description: unsure ? removeStaffCopy.sort.unsureBody : requestErrorMessage(error) });
     }
     setStarting(false);
   }
@@ -171,8 +173,8 @@ function Profile({ person }: { person: StaffProfile }) {
       <div className="grid grid-cols-3 gap-2.5 lg:gap-3">
         <StatTile value={person.upcomingBookings} label={copy.upcoming} className={cn(tile, 'lg:hidden')} />
         <StatTile value={person.upcomingBookings} label={copy.upcomingLong(person.upcomingBookings)} className={cn(tile, 'hidden lg:block')} />
-        <StatTile value={person.pastVisits} label={copy.past(person.pastVisits)} className={tile} />
-        <StatTile value={person.phonesSignedIn} label={copy.phones(person.phonesSignedIn)} className={tile} />
+        {person.pastVisits !== null && <StatTile value={person.pastVisits} label={copy.past(person.pastVisits)} className={tile} />}
+        {person.phonesSignedIn !== null && <StatTile value={person.phonesSignedIn} label={copy.phones(person.phonesSignedIn)} className={tile} />}
       </div>
       <ul className="max-lg:rounded-[16px] max-lg:border max-lg:border-[#dce2eb] max-lg:bg-white max-lg:px-4 max-lg:py-0.5 lg:grid lg:grid-cols-3 lg:gap-3">
         <Setting icon={check} title={copy.services} to={`${path}/services`}>

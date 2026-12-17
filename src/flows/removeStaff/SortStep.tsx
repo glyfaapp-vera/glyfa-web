@@ -133,7 +133,7 @@ function Choices({ item: { booking, takers }, decision, busy, onDecide, onCancel
   return (
     <RateChips
       label={bookingTitle(booking)}
-      options={[...takers.map((person) => person.id), REBOOK, CANCEL]}
+      options={[...takers.map((person) => person.id), REBOOK, ...(removeStaffApi.canCancelVisits ? [CANCEL] : [])]}
       value={!decision ? null : decision.kind === 'give' ? decision.memberId : decision.kind}
       format={(id) => (id === REBOOK ? copy.rebook : id === CANCEL ? copy.cancelVisit : takers.find((person) => person.id === id)!.name)}
       onChange={(id) => {
