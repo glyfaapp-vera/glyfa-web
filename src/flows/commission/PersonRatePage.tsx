@@ -18,7 +18,7 @@ import { Avatar, SwitchRow } from '../customers/CustomerParts';
 import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
 import { formatNaira } from '../services/serviceRules';
-import { cleanRate, earns, formatMargin, formatRate, marginFor, rateKind, rateValue, sameRate, serviceRate } from './commissionRules';
+import { cleanRate, earns, formatMargin, formatRate, hasRate, marginFor, rateKind, rateValue, sameRate, serviceRate } from './commissionRules';
 import { RateChips, RateStepper } from './RateParts';
 import edit from '@/assets/icons/edit.svg';
 import eye from '@/assets/icons/eye.svg';
@@ -78,7 +78,7 @@ function PeopleList({ settings, selectedId }: { settings: CommissionSettings; se
               <span className="mt-px block text-[12px] leading-[15px] text-[#4c5b73]">{owner ? list.owner : (person.title ?? list.staff)}</span>
             </span>
             <span className={cn('font-head text-[15px] font-semibold', owner ? 'text-[#4c5b73]' : 'text-[#070b19]')}>
-              {owner ? list.none : formatRate(rateKind(person), rateValue(person, settings.defaultPercent))}
+              {owner ? list.none : hasRate(person, settings.defaultPercent) ? formatRate(rateKind(person), rateValue(person, settings.defaultPercent)) : list.none}
             </span>
           </>
         );
@@ -104,7 +104,7 @@ function PeopleList({ settings, selectedId }: { settings: CommissionSettings; se
   );
 }
 
-function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultPercent: number }) {
+function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultPercent: number | null }) {
   const navigate = useNavigate();
   const toast = useToast();
   const before: CommissionRate = { kind: person.kind, value: person.value, serviceRates: person.serviceRates };
@@ -128,7 +128,7 @@ function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultP
   function pickKind(to: CommissionKind) {
     if (to === kind) return;
     // a percent and an amount don't compare, so start from about the same money
-    const value = to === 'percent' ? defaultPercent : Math.max(STEP.fixed, Math.round(earns('percent', base, example?.price ?? 0) / STEP.fixed) * STEP.fixed);
+    const value = to === 'percent' ? (defaultPercent ?? 0) : Math.max(STEP.fixed, Math.round(earns('percent', base, example?.price ?? 0) / STEP.fixed) * STEP.fixed);
     parked.current = {};
     setDraft({ kind: to, value, serviceRates: {} });
   }
@@ -250,25 +250,27 @@ function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultP
       ) : (
         <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:gap-6">
           <div className="flex flex-col gap-3 lg:gap-4">
-            <div role="group" aria-label={copy.kindLabel} className="relative grid grid-cols-2 gap-1 rounded-full bg-[#edf1f6] p-1 lg:bg-[#f7f9fc]">
-              <GooeyPill activeKey={kind} fill="bg-white" className="drop-shadow-[0_2px_3px_rgba(5,13,31,0.12)]" />
-              {(['percent', 'fixed'] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={kind === option}
-                  data-goo-active={kind === option}
-                  disabled={saving}
-                  onClick={() => pickKind(option)}
-                  className={cn(
-                    'group font-body h-[37px] rounded-full text-[14px] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]',
-                    kind === option ? 'font-semibold text-[#070b19]' : 'font-medium text-[#4c5b73] hover:text-[#070b19]',
-                  )}
-                >
-                  <span className={gooeyLabel}>{copy.kinds[option]}</span>
-                </button>
-              ))}
-            </div>
+            {commissionApi.hasFixedRates && (
+              <div role="group" aria-label={copy.kindLabel} className="relative grid grid-cols-2 gap-1 rounded-full bg-[#edf1f6] p-1 lg:bg-[#f7f9fc]">
+                <GooeyPill activeKey={kind} fill="bg-white" className="drop-shadow-[0_2px_3px_rgba(5,13,31,0.12)]" />
+                {(['percent', 'fixed'] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={kind === option}
+                    data-goo-active={kind === option}
+                    disabled={saving}
+                    onClick={() => pickKind(option)}
+                    className={cn(
+                      'group font-body h-[37px] rounded-full text-[14px] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]',
+                      kind === option ? 'font-semibold text-[#070b19]' : 'font-medium text-[#4c5b73] hover:text-[#070b19]',
+                    )}
+                  >
+                    <span className={gooeyLabel}>{copy.kinds[option]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="py-1">
               {/* fixed amounts are longer, so they get a smaller figure */}
               <div className={cn('flex justify-center', kind === 'fixed' && '[&_.font-head]:text-[26px]')}>
@@ -299,7 +301,7 @@ function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultP
         <Button variant="outline" className="hidden lg:inline-flex lg:h-[42px]" disabled={saving} onClick={() => navigate('/app/commission')}>
           {copy.cancel}
         </Button>
-        <Button variant="outline" loading={saving} disabled={!changed} className={cn(darkButtonClass, 'h-11 text-[14px] lg:h-[42px]')} onClick={() => void save()}>
+        <Button variant="outline" loading={saving} disabled={!changed || (services.length === 0 && defaultPercent === null)} className={cn(darkButtonClass, 'h-11 text-[14px] lg:h-[42px]')} onClick={() => void save()}>
           <ButtonIcon name="check" />
           {copy.save}
         </Button>
@@ -308,7 +310,7 @@ function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultP
   );
 }
 
-function Example({ person, draft, defaultPercent, rateText, service }: { person: CommissionPerson; draft: CommissionRate; defaultPercent: number; rateText: string; service: CommissionPerson['services'][number] }) {
+function Example({ person, draft, defaultPercent, rateText, service }: { person: CommissionPerson; draft: CommissionRate; defaultPercent: number | null; rateText: string; service: CommissionPerson['services'][number] }) {
   const margin = marginFor({ ...draft, role: 'staff' }, service, defaultPercent);
   const rows = [
     { label: copy.price, value: formatNaira(service.price) },

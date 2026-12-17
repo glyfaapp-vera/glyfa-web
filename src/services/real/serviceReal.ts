@@ -133,7 +133,7 @@ export const toStaffServices = ({ staffMember, services }: ApiStaffServices): St
     })),
 });
 
-const staffServicesPath = (memberId: string) => `/business/services/staff/${encodeURIComponent(memberId)}/services`;
+export const staffServicesPath = (memberId: string) => `/business/services/staff/${encodeURIComponent(memberId)}/services`;
 
 export async function readStaffServices(memberId: string): Promise<ApiStaffServices> {
   const { first, all } = await readAllPages<ApiStaffServices, ApiStaffServices['services'][number]>(staffServicesPath(memberId), (page) => page.services);

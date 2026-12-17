@@ -64,6 +64,9 @@ async function settings(): Promise<CommissionSettings> {
 }
 
 export const mockCommissionApi: CommissionApi = {
+  hasFixedRates: true,
+  hasTotals: true,
+
   async getCommission() {
     await wait(350);
     ownerOnly();

@@ -27,6 +27,7 @@ export function MarginsPage() {
 function OwnerMarginsPage() {
   const navigate = useNavigate();
   const { state, retry, showSkeleton, showContent } = useLoad<CommissionSettings>(() => commissionApi.getCommission());
+  const totals = commissionApi.hasTotals;
   const [picked, setPicked] = useState<string | null>(null);
 
   // every service someone does, once
@@ -40,7 +41,7 @@ function OwnerMarginsPage() {
     <div className="animate-step flex flex-col lg:pt-2">
       <BackLink label={copy.back} onClick={() => navigate('/app/commission')} className="lg:mb-5" />
       <div className="mb-4 flex flex-col gap-3 lg:mb-5 lg:flex-row lg:items-center lg:justify-between">
-        <AuthHeading title={copy.title} description={copy.description} mobileDescription={service && copy.descriptionPhone(service.name)} className="mb-0 lg:mb-0 lg:[&_h1]:text-[28px] [&>p]:mt-1 lg:[&>p]:text-[15px]" />
+        <AuthHeading title={copy.title} description={totals ? copy.description : copy.descriptionNow} mobileDescription={service && (totals ? copy.descriptionPhone : copy.descriptionNowPhone)(service.name)} className="mb-0 lg:mb-0 lg:[&_h1]:text-[28px] [&>p]:mt-1 lg:[&>p]:text-[15px]" />
         {options.length > 1 && <RateChips label={copy.pick} options={options} value={serviceId} format={(id) => services.get(id)?.name ?? ''} onChange={setPicked} />}
       </div>
       {state.status === 'failed' ? (
@@ -49,10 +50,10 @@ function OwnerMarginsPage() {
         showSkeleton && <ListRowsSkeleton rows={3} withPill={false} />
       ) : service ? (
         <SkeletonReveal>
-          <div className="grid items-start gap-3 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className={cn('grid items-start gap-3 lg:gap-5', totals && 'xl:grid-cols-[minmax(0,1fr)_300px]')}>
             <Bars settings={state.data} service={service} />
             <p className="font-body text-[13px] leading-4 text-[#4c5b73] lg:hidden">{copy.notePhone}</p>
-            <Totals service={service} />
+            {totals && <Totals service={service} />}
           </div>
         </SkeletonReveal>
       ) : (

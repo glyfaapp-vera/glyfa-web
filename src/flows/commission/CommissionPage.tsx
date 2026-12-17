@@ -14,7 +14,7 @@ import { commissionApi, type CommissionPerson, type CommissionSettings } from '@
 import { Avatar } from '../customers/CustomerParts';
 import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
-import { formatRate, rateKind, rateValue } from './commissionRules';
+import { formatRate, hasRate, rateKind, rateValue } from './commissionRules';
 import { RateStepper } from './RateParts';
 import arrowRight from '@/assets/icons/arrow-right.svg';
 import eye from '@/assets/icons/eye.svg';
@@ -128,16 +128,18 @@ function Content({ initial, justSaved }: { initial: CommissionSettings; justSave
       </section>
 
       <div className="contents xl:order-2 xl:flex xl:flex-col xl:gap-4">
-        <div className="order-1 flex items-center justify-between gap-3 rounded-[16px] border border-[#dce2eb] bg-white px-4 py-3.5 xl:flex-col xl:items-stretch xl:rounded-[20px] xl:p-5">
-          <div className="font-body">
-            <p className="text-[15px] font-semibold leading-[18px] text-[#070b19]">{copy.defaultTitle}</p>
-            <p className="mt-0.5 text-[12px] leading-[15px] text-[#4c5b73] lg:text-[13px] lg:leading-4">
-              <span className="lg:hidden">{copy.defaultBodyPhone}</span>
-              <span className="hidden lg:inline">{copy.defaultBody}</span>
-            </p>
+        {defaultPercent !== null && (
+          <div className="order-1 flex items-center justify-between gap-3 rounded-[16px] border border-[#dce2eb] bg-white px-4 py-3.5 xl:flex-col xl:items-stretch xl:rounded-[20px] xl:p-5">
+            <div className="font-body">
+              <p className="text-[15px] font-semibold leading-[18px] text-[#070b19]">{copy.defaultTitle}</p>
+              <p className="mt-0.5 text-[12px] leading-[15px] text-[#4c5b73] lg:text-[13px] lg:leading-4">
+                <span className="lg:hidden">{copy.defaultBodyPhone}</span>
+                <span className="hidden lg:inline">{copy.defaultBody}</span>
+              </p>
+            </div>
+            <RateStepper size="md" label={copy.defaultTitle} value={defaultPercent} onChange={changeDefault} format={(value) => `${value}%`} step={5} max={100} />
           </div>
-          <RateStepper size="md" label={copy.defaultTitle} value={defaultPercent} onChange={changeDefault} format={(value) => `${value}%`} step={5} max={100} />
-        </div>
+        )}
         <p className="font-body order-3 flex items-center gap-2.5 rounded-[14px] bg-[#edf1f6] px-3.5 py-3 text-[13px] font-medium leading-4 text-[#070b19]">
           <img src={lock} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
           {copy.onlyYou}
@@ -150,14 +152,14 @@ function Content({ initial, justSaved }: { initial: CommissionSettings; justSave
 
 const COLUMNS = 'grid-cols-[220px_minmax(0,1fr)_210px] items-center px-5';
 
-function PersonRow({ person, defaultPercent }: { person: CommissionPerson; defaultPercent: number }) {
+function PersonRow({ person, defaultPercent }: { person: CommissionPerson; defaultPercent: number | null }) {
   const navigate = useNavigate();
   const owner = person.role === 'owner';
   const name = owner ? copy.you(person.name) : person.name;
   const role = owner ? copy.owner : (person.title ?? copy.staff);
   const own = Object.keys(person.serviceRates).length;
-  const rate = owner ? copy.none : formatRate(rateKind(person), rateValue(person, defaultPercent));
-  const note = owner ? copy.owner : own > 0 ? copy.differ(own) : person.value === null ? copy.isDefault : copy.own;
+  const rate = owner || !hasRate(person, defaultPercent) ? copy.none : formatRate(rateKind(person), rateValue(person, defaultPercent));
+  const note = owner ? copy.owner : own > 0 ? copy.differ(own) : defaultPercent === null ? null : person.value === null ? copy.isDefault : copy.own;
   const path = `/app/commission/person/${person.memberId}`;
 
   return (
@@ -183,7 +185,7 @@ function PersonRow({ person, defaultPercent }: { person: CommissionPerson; defau
       <span className="flex items-center gap-2.5 lg:justify-between">
         <span className="max-lg:text-right">
           <span className={cn('font-head block text-[17px] font-semibold leading-[26px]', owner ? 'text-[#4c5b73]' : 'text-[#070b19]')}>{rate}</span>
-          <span className="block text-[11px] font-medium leading-[13px] text-[#4c5b73]">{note}</span>
+          {note && <span className="block text-[11px] font-medium leading-[13px] text-[#4c5b73]">{note}</span>}
         </span>
         {!owner && (
           <>
