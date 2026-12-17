@@ -154,7 +154,12 @@ function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChan
       setDialog(null);
       const eventId = next.history[0]?.id;
       if (done && eventId) {
-        toast({ title: done, topic: `consent-${customer.id}`, action: { label: copy.undo, onClick: () => void run(() => customerApi.undoConsent(customer.id, eventId)) } });
+        const undo = customerApi.undoConsent;
+        toast({
+          title: done,
+          topic: `consent-${customer.id}`,
+          ...(undo && { action: { label: copy.undo, onClick: () => void run(() => undo(customer.id, eventId)) } }),
+        });
       }
     } catch (error) {
       toast({ tone: 'error', title: copy.failed, description: requestErrorMessage(error) });
@@ -164,7 +169,7 @@ function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChan
   }
 
   const record = (method: ConsentMethod) => run(() => customerApi.recordConsent(customer.id, method), copy.saved(name));
-  const withdraw = () => run(() => customerApi.withdrawConsent(customer.id), copy.withdrawn(name));
+  const withdraw = (method: ConsentMethod) => run(() => customerApi.withdrawConsent(customer.id, method), copy.withdrawn(name));
   const message = () => window.open(whatsAppLink(customer.phone), '_blank', 'noopener');
   const phone = formatPhoneForDisplay(customer.phone);
 
@@ -250,7 +255,7 @@ function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChan
       </div>
 
       <HowDialog open={dialog === 'how'} name={name} recordedBy={business.ownerName} saving={saving} onSave={(method) => void record(method)} onClose={() => setDialog(null)} />
-      <WithdrawDialog open={dialog === 'withdraw'} name={name} saving={saving} onConfirm={() => void withdraw()} onClose={() => setDialog(null)} />
+      <WithdrawDialog open={dialog === 'withdraw'} name={name} saving={saving} onConfirm={(method) => void withdraw(method)} onClose={() => setDialog(null)} />
     </div>
   );
 }
@@ -275,7 +280,7 @@ function History({ events }: { events: ConsentEvent[] }) {
         <li key={event.id} className="flex gap-3 py-2.5">
           <span aria-hidden="true" className={cn('mt-1 h-2.5 w-2.5 shrink-0 rounded-full', event.kind === 'agreed' ? 'bg-[#147a3d]' : 'bg-[#4c5b73]')} />
           <span>
-            <span className="block text-[14px] font-semibold leading-[17px] text-[#070b19]">{event.kind === 'agreed' && event.method ? copy.agreed(event.method) : copy.withdrew}</span>
+            <span className="block text-[14px] font-semibold leading-[17px] text-[#070b19]">{event.kind === 'agreed' ? copy.agreed(event.method) : copy.withdrew}</span>
             <span className="mt-0.5 block text-[12px] leading-[15px] text-[#4c5b73]">{copy.recorded(stamp(event.at), event.recordedBy)}</span>
           </span>
         </li>

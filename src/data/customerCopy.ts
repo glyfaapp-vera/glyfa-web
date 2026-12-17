@@ -12,6 +12,8 @@ const consentWay: Record<ConsentMethod, string> = {
   'in-writing': 'in writing',
 };
 
+const agreedHow = (method: ConsentMethod | null) => (method ? `Agreed ${consentWay[method]}` : 'Agreed');
+
 export const customerCopy = {
   list: {
     title: 'Customers',
@@ -30,7 +32,7 @@ export const customerCopy = {
     columns: { customer: 'Customer', phone: 'Phone', lastVisit: 'Last visit', added: 'Added how', marketing: 'Marketing' },
     lastVisit: (day: string) => `Last visit ${day}`,
     noVisits: 'No visits yet',
-    source: { booking: 'Added', import: 'Imported' },
+    source: { booking: 'Added', manual: 'Added', import: 'Imported' },
     importedOn: (day: string) => `Imported ${day}`,
     agreed: 'Agreed',
     notAgreed: 'Not agreed',
@@ -57,15 +59,15 @@ export const customerCopy = {
     visitWith: (service: string, staff: string) => `${service} with ${staff}`,
     switchTitle: 'Happy to hear from you',
     switchOff: (name: string) => `Not agreed · off until ${name} says yes`,
-    switchOn: (method: ConsentMethod, day: string) => `Agreed ${consentWay[method]} · ${day}`,
+    switchOn: (method: ConsentMethod | null, day: string) => `${agreedHow(method)} · ${day}`,
     switchWithdrew: (day: string) => `Withdrew · ${day}`,
     hint: (name: string) => `Switch on only when ${name} has told you they’re happy to get offers and news.`,
     changedMind: (name: string) => `${name} changed their mind? Withdraw`,
     leftOut: (name: string) => `${name} is left out of marketing exports.`,
     history: 'Consent history',
-    agreed: (method: ConsentMethod) => `Agreed ${consentWay[method]}`,
+    agreed: (method: ConsentMethod | null) => agreedHow(method),
     withdrew: 'Withdrew',
-    recorded: (when: string, by: string) => `${when} · recorded by ${by}`,
+    recorded: (when: string, by: string) => (by ? `${when} · recorded by ${by}` : when),
     saved: (name: string) => `${name} is on your marketing list now.`,
     withdrawn: (name: string) => `Consent withdrawn for ${name}.`,
     undo: 'Undo',
@@ -93,6 +95,7 @@ export const customerCopy = {
   withdraw: {
     title: (name: string) => `Withdraw ${name}’s consent?`,
     body: 'They’ll be left out of every marketing list from now on. You can record a yes again if they change their mind.',
+    how: 'How did they tell you?',
     keep: 'Keep',
     confirm: 'Withdraw',
   },
@@ -152,6 +155,7 @@ export const customerCopy = {
     merged: 'Merged',
     skipped: 'Skipped',
     mergesTitle: 'Duplicates we’ll merge',
+    replaces: 'If the name or email in your file is different, it will replace the saved one.',
     skipsTitle: 'Skipped',
     merge: 'Merge',
     skip: 'Skip',
@@ -162,6 +166,7 @@ export const customerCopy = {
     skipReason: {
       'no-phone': 'No phone number',
       'bad-phone': 'Phone number can’t be read',
+      'no-name': 'No name',
     } satisfies Record<ImportSkipReason, string>,
     row: (line: number, name: string) => `Row ${line} · ${name}`,
     import: (count: number) => `Import ${plural(count, 'contact', 'contacts')}`,

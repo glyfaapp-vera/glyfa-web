@@ -1,0 +1,211 @@
+// shapes from staging Swagger at /api/v1/docs (customers). owner only
+//
+// TODO(backend): not in the API yet
+//   visits and last visit: come back empty until bookings exist
+//   search: every customer is read and searched here
+//   undo of a consent entry: left out, the screen hides its Undo button
+//   consent from a booking (staff): customerApi.ts keeps it on the mock, with the bookings
+
+import { toCsv } from '@/lib/csv';
+import { matchesSearch, PAGE_SIZE, pageOf } from '@/lib/paging';
+import { AuthApiError } from '../authTypes';
+import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerFilter, ImportContact, ImportPreview, ImportSkipReason } from '../customerTypes';
+import { apiRequest } from '../http';
+import { call } from './authReal';
+import { readAllPages, type ApiPage } from './readAllPages';
+
+type ApiMethod = 'in_person' | 'in_chat' | 'in_writing';
+type Tag = 'added' | 'agreed' | 'not_agreed' | 'self_booked';
+
+interface ApiCustomer {
+  id: string;
+  name: string;
+  phoneNumber: string;
+  email?: string | null;
+  source: 'imported' | 'manual' | 'self_booked';
+  agreedToMarketing: boolean;
+  marketingConsentGivenAt: string | null;
+  marketingConsentMethod: ApiMethod | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface ApiCustomerPage {
+  customers: ApiCustomer[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+interface ApiHistoryEntry {
+  id: string;
+  action: string;
+  method?: ApiMethod | null;
+  actorName?: string | null;
+  changes?: { agreedToMarketing?: { before?: boolean | null; after?: boolean | null } } | null;
+  createdAt: string;
+}
+
+interface ApiAnalysis {
+  analysisId: string;
+  missingMappings: string[];
+  counts: { new: number; merged: number; skipped: number };
+  merged: { rowNumber: number; name?: string | null; mergeReason: string }[];
+  skipped: { rowNumber: number; name?: string | null; skipReason: string }[];
+}
+
+const BASE = '/business/customers';
+const path = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+const METHOD_TO_API: Record<ConsentMethod, ApiMethod> = { 'in-person': 'in_person', whatsapp: 'in_chat', 'in-writing': 'in_writing' };
+const METHOD_FROM_API: Record<ApiMethod, ConsentMethod> = { in_person: 'in-person', in_chat: 'whatsapp', in_writing: 'in-writing' };
+const SOURCE: Record<ApiCustomer['source'], Customer['source']> = { imported: 'import', manual: 'manual', self_booked: 'booking' };
+
+const toMethod = (method: ApiMethod | null | undefined) => (method ? METHOD_FROM_API[method] : null);
+
+export const toCustomer = (customer: ApiCustomer): Customer => ({
+  id: customer.id,
+  name: customer.name,
+  phone: customer.phoneNumber,
+  source: SOURCE[customer.source],
+  addedAt: customer.createdAt,
+  lastVisitAt: null,
+  consent: customer.agreedToMarketing
+    ? { agreedAt: customer.marketingConsentGivenAt ?? customer.updatedAt, method: toMethod(customer.marketingConsentMethod) }
+    : null,
+  withdrewAt: null,
+});
+
+// the history also has the customer being added and edited. what the entry changed says which
+// ones are about consent, and whether it was given or withdrawn
+export function toConsentEvents(history: readonly ApiHistoryEntry[]): ConsentEvent[] {
+  return history.flatMap((entry) => {
+    const change = entry.changes?.agreedToMarketing;
+    const agreed = change?.after === true;
+    // someone added without a yes hasn't withdrawn one
+    if (!change || (!agreed && change.before !== true)) return [];
+    return [{ id: entry.id, kind: agreed ? 'agreed' : 'withdrew', at: entry.createdAt, method: toMethod(entry.method), recordedBy: entry.actorName ?? '' } as const];
+  });
+}
+
+const listAll = async (tag?: Tag) => (await readAllPages<ApiCustomerPage, ApiCustomer>(BASE, (page) => page.customers, tag ? { tag } : {})).all;
+
+function listPage(page: number, limit: number, tag?: Tag) {
+  return apiRequest<ApiCustomerPage>(`${BASE}?${new URLSearchParams({ page: String(page), limit: String(limit), ...(tag ? { tag } : {}) })}`);
+}
+
+const countOf = async (tag?: Tag) => (await listPage(1, 1, tag)).pagination.total;
+
+// 'added' also has the ones typed in by hand (the mobile app can), so imports are picked out here
+const isImported = (customer: ApiCustomer) => customer.source === 'imported';
+
+const TAGS: Record<CustomerFilter, Tag | undefined> = { all: undefined, agreed: 'agreed', 'not-agreed': 'not_agreed', imported: 'added' };
+
+async function readCustomer(id: string): Promise<CustomerDetail> {
+  const [customer, { all }] = await Promise.all([
+    apiRequest<ApiCustomer>(path(id)),
+    readAllPages<{ history: ApiHistoryEntry[] } & ApiPage, ApiHistoryEntry>(`${path(id)}/history`, (page) => page.history),
+  ]);
+  const history = toConsentEvents(all);
+  const latest = history[0];
+  return {
+    ...toCustomer(customer),
+    withdrewAt: !customer.agreedToMarketing && latest?.kind === 'withdrew' ? latest.at : null,
+    history,
+    visits: [],
+  };
+}
+
+async function setConsent(id: string, route: 'agree' | 'disagree', method: object): Promise<CustomerDetail> {
+  const { matchedCount } = await apiRequest<{ matchedCount: number }>(`${BASE}/marketing-consent/${route}`, { method: 'PATCH', body: { customerIds: [id], ...method } });
+  // ids it doesn't know are ignored, not refused
+  if (matchedCount === 0) throw new AuthApiError('not-found', 'Customer not found');
+  return readCustomer(id);
+}
+
+// sent as a clean file with headers the backend knows, so the columns the owner checked are the
+// ones used, and row numbers still match their file. JSON contacts stop at 500, a file at 10,000.
+// a number we can't read goes as it was: the backend also takes ones from abroad
+export function importFile(contacts: readonly ImportContact[]): File {
+  const rows = contacts.map((contact) => [contact.name, contact.phone ?? contact.rawPhone.replace('(0)', ' ').replace(/[().\s-]+/g, ' ').trim(), contact.email]);
+  // no byte-order mark: it would become part of the first header
+  return new File([toCsv([['Name', 'Phone', 'Email'], ...rows])], 'contacts.csv', { type: 'text/csv' });
+}
+
+function skipReason(reason: string): ImportSkipReason {
+  if (reason === 'missing_phone_number') return 'no-phone';
+  // the docs only name the one above
+  return /name/i.test(reason) ? 'no-name' : 'bad-phone';
+}
+
+export function toPreview(analysis: ApiAnalysis, contacts: readonly ImportContact[]): ImportPreview {
+  const byLine = new Map(contacts.map((contact) => [contact.line, contact]));
+  const nameOf = (row: { rowNumber: number; name?: string | null }) => row.name || byLine.get(row.rowNumber)?.rawPhone || `Row ${row.rowNumber}`;
+  const { counts } = analysis;
+  return {
+    id: analysis.analysisId,
+    rows: counts.new + counts.merged + counts.skipped,
+    newCount: counts.new,
+    merges: analysis.merged.map((row) => ({ line: row.rowNumber, name: nameOf(row), reason: row.mergeReason === 'existing_customer' ? 'existing' : 'twice' })),
+    skips: analysis.skipped.map((row) => ({ line: row.rowNumber, name: nameOf(row), reason: skipReason(row.skipReason) })),
+  };
+}
+
+export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisitConsent' | 'undoVisitConsent'> = {
+  getStats: () =>
+    call(async () => {
+      const [customers, agreedToMarketing, notAgreed, added] = await Promise.all([countOf(), countOf('agreed'), countOf('not_agreed'), listAll('added')]);
+      return { customers, agreedToMarketing, notAgreed, imported: added.filter(isImported).length };
+    }),
+
+  previewImport: (contacts) =>
+    call(async () => {
+      const form = new FormData();
+      form.append('file', importFile(contacts));
+      const analysis = await apiRequest<ApiAnalysis>(`${BASE}/import/analyze`, { method: 'POST', body: form, timeoutMs: UPLOAD_TIMEOUT_MS });
+      if (analysis.missingMappings.length > 0) throw new AuthApiError('server', 'The columns were not recognised');
+      return toPreview(analysis, contacts);
+    }),
+
+  // safe to repeat: the same analysis is only brought in once
+  importContacts: (_contacts, previewId) =>
+    call(
+      async () => {
+        const { counts } = await apiRequest<Pick<ApiAnalysis, 'counts'>>(`${BASE}/import/analyses/${encodeURIComponent(previewId)}/import`, { method: 'POST', timeoutMs: UPLOAD_TIMEOUT_MS });
+        return { rows: counts.new + counts.merged + counts.skipped, added: counts.new, merged: counts.merged, skipped: counts.skipped };
+      },
+      // customers changed meanwhile, or the check is over 24 hours old. it has to be done again
+      { 409: 'conflict', 410: 'conflict' },
+    ),
+
+  listCustomers: ({ page, search, filter }) =>
+    call(async () => {
+      const tag = TAGS[filter];
+      if (search || filter === 'imported') {
+        const all = await listAll(tag);
+        const matching = all.filter((customer) => (filter !== 'imported' || isImported(customer)) && matchesSearch(search, [customer.name, customer.phoneNumber]));
+        return pageOf(matching.map(toCustomer), page);
+      }
+      const { customers, pagination } = await listPage(page, PAGE_SIZE, tag);
+      return { items: customers.map(toCustomer), page: pagination.page, totalPages: Math.max(1, pagination.totalPages), total: pagination.total };
+    }),
+
+  getCustomer: (id) => call(() => readCustomer(id)),
+
+  recordConsent: (id, method) => call(() => setConsent(id, 'agree', { consentMethod: METHOD_TO_API[method] })),
+
+  withdrawConsent: (id, method) => call(() => setConsent(id, 'disagree', { withdrawalMethod: METHOD_TO_API[method] })),
+
+  undoConsent: null,
+
+  getMarketingExport: () =>
+    call(async () => {
+      const [agreed, rest] = await Promise.all([listAll('agreed'), listAll('not_agreed')]);
+      // a withdrawal keeps the date of the yes before it
+      const neverAgreed = rest.filter((customer) => !customer.marketingConsentGivenAt);
+      const imported = neverAgreed.filter(isImported).length;
+      return {
+        included: agreed.map(({ id, name, phoneNumber, email }) => ({ id, name, phone: phoneNumber, email: email ?? '' })),
+        leftOut: { imported, neverAsked: neverAgreed.length - imported, withdrew: rest.length - neverAgreed.length },
+      };
+    }),
+};

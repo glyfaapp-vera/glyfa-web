@@ -10,6 +10,7 @@ import { businessApi } from '../businessApi';
 import { apiRequest } from '../http';
 import type { DepositKind, DepositMode, Service, ServiceApi, ServiceChange, ServiceDraft, ServiceSaved, StaffServices } from '../serviceTypes';
 import { call } from './authReal';
+import { readAllPages, type ApiPage } from './readAllPages';
 
 interface ApiService {
   id: string;
@@ -84,25 +85,8 @@ async function savedBy(service: ApiService): Promise<ServiceSaved> {
 
 const path = (id: string) => `/business/services/${encodeURIComponent(id)}`;
 
-// list routes come a page at a time (50 by default, 100 at most), so read every page
-const PAGE_LIMIT = 100;
-
-interface Page {
-  pagination?: { totalPages: number };
-}
-
-async function readAllPages<T extends Page, I>(url: string, items: (page: T) => I[]): Promise<{ first: T; all: I[] }> {
-  const pageUrl = (page: number) => `${url}?${new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) })}`;
-  const first = await apiRequest<T>(pageUrl(1));
-  const all = [...items(first)];
-  for (let page = 2; page <= (first.pagination?.totalPages ?? 1); page++) {
-    all.push(...items(await apiRequest<T>(pageUrl(page))));
-  }
-  return { first, all };
-}
-
 // GET and PUT /business/services/staff/{staffMemberId}/services
-interface ApiStaffServices extends Page {
+interface ApiStaffServices extends ApiPage {
   staffMember: { id: string; name: string; role: 'OWNER' | 'STAFF'; roleInBusiness?: string | null };
   services: {
     serviceId: string;
@@ -149,7 +133,7 @@ async function readStaffServices(memberId: string): Promise<ApiStaffServices> {
 
 export const realServiceApi: ServiceApi = {
   listServices: () =>
-    call(async () => (await readAllPages<{ services: ApiService[] } & Page, ApiService>('/business/services', (page) => page.services)).all.map(toService)),
+    call(async () => (await readAllPages<{ services: ApiService[] } & ApiPage, ApiService>('/business/services', (page) => page.services)).all.map(toService)),
 
   getService: (id) => call(async () => toService(await apiRequest<ApiService>(path(id)))),
 
