@@ -7,21 +7,20 @@
 //   past work of someone who left: needs bookings, the screen isn't offered
 
 import { bookingFits } from '@/lib/availability';
-import { formatPhoneForDisplay } from '@/lib/phone';
 import { firstClash } from '@/lib/slots';
 import { AuthApiError } from '../authTypes';
-import type { Availability, CalendarBooking, TeamPerson } from '../availabilityTypes';
+import type { Availability, TeamPerson } from '../availabilityTypes';
 import { apiRequest } from '../http';
 import type { BookingToSort, RemovalDecision, RemovalOutcome, RemoveStaffApi, StaffProfile } from '../removeStaffTypes';
 import { call } from './authReal';
 import { realAvailabilityApi } from './availabilityReal';
 import { readAllPages, type ApiPage } from './readAllPages';
 import { readStaffServices, type ApiStaffServices } from './serviceReal';
+import { upcomingOf } from './upcomingBookings';
 
 interface ApiStaffMember {
   id: string;
   phoneNumber: string;
-  roleInBusiness?: string | null;
 }
 
 interface ApiServiceStaff extends ApiPage {
@@ -38,34 +37,6 @@ interface ApiRemoved {
 const REMOVE_TIMEOUT_MS = 60_000;
 
 const staffPath = (memberId: string) => `/business/staff/${encodeURIComponent(memberId)}`;
-
-/** the name isn't always known, the number they booked with is */
-const customerName = (booking: { customerName?: string | null; customerPhoneNumber: string }) => booking.customerName?.trim().split(/\s+/)[0] || formatPhoneForDisplay(booking.customerPhoneNumber);
-
-/** upcoming bookings with how long each keeps its person busy, soonest first */
-function upcomingOf({ staffMember, services }: ApiStaffServices) {
-  return services
-    .flatMap((service) =>
-      (service.upcomingBookings ?? []).map((item) => ({
-        serviceId: service.serviceId,
-        archived: Boolean(service.archivedAt),
-        busyUntil: item.blockedUntil ?? item.endsAt,
-        booking: {
-          id: item.bookingId,
-          startsAt: item.startsAt,
-          endsAt: item.endsAt,
-          service: service.name,
-          customerFirstName: customerName(item),
-          // only scheduled bookings come back
-          status: 'confirmed',
-          staffId: staffMember.id,
-          staffName: staffMember.name,
-          customerPhone: item.customerPhoneNumber,
-        } satisfies CalendarBooking,
-      })),
-    )
-    .sort((a, b) => a.booking.startsAt.localeCompare(b.booking.startsAt));
-}
 
 interface Member {
   person: TeamPerson;
@@ -127,7 +98,6 @@ export const realRemoveStaffApi: RemoveStaffApi = {
       const members = await Promise.all(people.map(readMember));
       return members.map(({ person, services, availability }): StaffProfile => ({
         ...person,
-        title: details.get(person.id)?.roleInBusiness ?? undefined,
         phone: details.get(person.id)?.phoneNumber ?? '',
         services: services.services.filter((service) => service.enabled && !service.archivedAt).map((service) => service.name),
         weekly: availability.weekly,

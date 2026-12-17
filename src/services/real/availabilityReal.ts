@@ -1,9 +1,11 @@
 // hours, breaks and days off: /business/calendar on staging Swagger (business-calendar).
-// the calendar's bookings, open times and block time have no endpoints yet, so those keep the
-// proposed paths in the README and 'availability' stays off until they exist.
+// the calendar's bookings and block time have no endpoints yet, so those keep the proposed paths
+// in the README and 'availability' stays off until they exist. what hours and days off need is
+// live with the team, see hoursApi.ts.
 // the web only signs owners in for now (see businessReal's viewer), so everything goes through the
 // owner's members/{memberId} routes, which also take the owner's own id. staff will need the /me routes
 
+import { openTimes } from '@/lib/availability';
 import type {
   Availability,
   AvailabilityApi,
@@ -20,6 +22,8 @@ import { WEEKDAYS, type Weekday } from '../businessTypes';
 import { apiRequest } from '../http';
 import { call } from './authReal';
 import { API_DAYS, fromApiTime, toApiTime } from './businessReal';
+import { readStaffServices } from './serviceReal';
+import { upcomingOf } from './upcomingBookings';
 
 interface ApiBreak {
   id: string;
@@ -36,7 +40,7 @@ interface ApiDay<B = ApiBreak> {
   breaks?: B[];
 }
 
-interface ApiCalendar {
+export interface ApiCalendar {
   businessId: string;
   member: { id: string; name: string; role: 'OWNER' | 'STAFF' };
   timeZone: string;
@@ -45,19 +49,18 @@ interface ApiCalendar {
   daysOff: { id: string; startDate: string; endDate: string; reason: DayOffReason }[];
 }
 
-/** customer names are never sent here, the field is read in case the backend adds it */
 interface ApiConflict {
   bookingId: string;
   serviceName: string;
   startsAt: string;
   endsAt: string;
-  customerFirstName?: string;
 }
 
 interface ApiStaffMember {
   id: string;
   name: string;
   role: 'OWNER' | 'STAFF';
+  roleInBusiness?: string | null;
   status: 'ACTIVE' | 'PENDING' | 'EXPIRED';
 }
 
@@ -118,24 +121,26 @@ export function toApiWeek(weekly: WeeklyHours, breaks: Break[]): Record<string, 
   );
 }
 
-const getCalendar = (memberId: string) => apiRequest<ApiCalendar>(member(memberId));
+export const getCalendar = (memberId: string) => apiRequest<ApiCalendar>(member(memberId));
 
 async function getConflicts(memberId: string, from: string, to: string): Promise<CalendarBooking[]> {
   const query = new URLSearchParams({ startDate: from, endDate: to });
-  const [{ bookings }, calendar] = await Promise.all([
+  const [{ bookings }, services] = await Promise.all([
     apiRequest<{ bookings: ApiConflict[] }>(`${member(memberId)}/days-off/conflicts?${query}`),
-    getCalendar(memberId),
+    readStaffServices(memberId),
   ]);
+  // this route never says who the customer is, the person's upcoming bookings do
+  const names = new Map(upcomingOf(services).map(({ booking }) => [booking.id, booking.customerFirstName]));
   return bookings.map((booking) => ({
     id: booking.bookingId,
     startsAt: booking.startsAt,
     endsAt: booking.endsAt,
     service: booking.serviceName,
-    customerFirstName: booking.customerFirstName ?? '',
+    customerFirstName: names.get(booking.bookingId) ?? '',
     // only scheduled bookings come back
     status: 'confirmed',
     staffId: memberId,
-    staffName: calendar.member.name,
+    staffName: services.staffMember.name,
   }));
 }
 
@@ -159,7 +164,7 @@ export const realAvailabilityApi: AvailabilityApi = {
       const [owner, { staffMembers }] = await Promise.all([readOwner(), apiRequest<{ staffMembers: ApiStaffMember[] }>('/business/staff')]);
       const staff = staffMembers
         .filter((person) => person.status === 'ACTIVE' && person.role !== 'OWNER' && person.id !== owner.id)
-        .map((person): TeamPerson => ({ id: person.id, name: person.name, role: 'staff' }));
+        .map((person): TeamPerson => ({ id: person.id, name: person.name, role: 'staff', title: person.roleInBusiness ?? undefined }));
       return [owner, ...staff];
     }),
 
@@ -189,7 +194,8 @@ export const realAvailabilityApi: AvailabilityApi = {
         body: {
           startDate: change.from,
           endDate: change.to,
-          reason: change.reason,
+          // the API has no 'personal'
+          reason: change.reason === 'personal' ? 'other' : change.reason,
           bookingDecisions: clashes.map((booking) => ({ bookingId: booking.id, decision })),
         },
       });
@@ -199,11 +205,11 @@ export const realAvailabilityApi: AvailabilityApi = {
       };
     }),
 
-  // TODO(backend): no endpoint yet
+  // worked out here, like the mock: working time less breaks, days off and upcoming bookings
   getOpenTimes: (memberId, date) =>
     call(async () => {
-      const { times } = await apiRequest<{ times: string[] }>(`/availability/${encodeURIComponent(memberId)}/open-times?date=${encodeURIComponent(date)}`);
-      return times;
+      const [calendar, services] = await Promise.all([getCalendar(memberId), readStaffServices(memberId)]);
+      return openTimes(toAvailability(calendar), upcomingOf(services).map(({ booking, busyUntil }) => ({ ...booking, endsAt: busyUntil })), date);
     }),
 
   // TODO(backend): no endpoint yet

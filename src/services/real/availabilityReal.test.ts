@@ -151,6 +151,12 @@ describe('days off', () => {
 
   beforeEach(() => {
     routes[conflictsUrl] = () => ok(conflicts);
+    routes['GET /business/services/staff/sm-2/services?page=1&limit=100'] = () =>
+      ok({
+        staffMember: { id: 'sm-2', name: 'Chioma', role: 'STAFF' },
+        services: [{ serviceId: 's1', name: 'Braids', enabled: true, upcomingBookings: [{ bookingId: 'bk-1', startsAt: '2026-12-24T09:00:00.000Z', endsAt: '2026-12-24T12:00:00.000Z', customerName: 'Ada Okafor', customerPhoneNumber: '+2348035556677' }] }],
+        pagination: { totalPages: 1 },
+      });
     routes['POST /business/calendar/members/sm-2/days-off'] = () => ok({ dayOff: {}, notifications: { sentCount: 1, failedCount: 0, failures: [] } });
   });
 
@@ -161,7 +167,7 @@ describe('days off', () => {
         startsAt: '2026-12-24T09:00:00.000Z',
         endsAt: '2026-12-24T12:00:00.000Z',
         service: 'Braids',
-        customerFirstName: '',
+        customerFirstName: 'Ada',
         status: 'confirmed',
         staffId: 'sm-2',
         staffName: 'Chioma',
@@ -177,6 +183,11 @@ describe('days off', () => {
       reason: 'sick',
       bookingDecisions: [{ bookingId: 'bk-1', decision: 'ask_to_rebook' }],
     });
+  });
+
+  it('sends a reason the backend takes', async () => {
+    await realAvailabilityApi.applyChange('sm-2', { ...dayOff, reason: 'personal' }, 'keep');
+    expect(bodyOf('POST', '/business/calendar/members/sm-2/days-off')).toMatchObject({ reason: 'other' });
   });
 
   it('keeps the bookings when asked to', async () => {

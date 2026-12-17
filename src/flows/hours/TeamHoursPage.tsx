@@ -20,8 +20,9 @@ import { useLoad } from '../customers/useLoad';
 import { TickIllustration } from '../security/SecurityIcons';
 import { StepActions } from '../shared/StepActions';
 import { fullStepClass, Note, Tag, wideHeadingClass } from './HoursParts';
-import { compactRange, isLeave, nextTimeOff, shortDay, shortSpan, sortedSummary, worksLine } from './hoursRules';
+import { compactRange, isLeave, keptSummary, nextTimeOff, shortDay, shortSpan, sortedSummary, worksLine } from './hoursRules';
 import { LockedHours } from './LockedHours';
+import calendar from '@/assets/icons/calendar.svg';
 import check from '@/assets/icons/check.svg';
 import clock from '@/assets/icons/clock.svg';
 
@@ -44,8 +45,9 @@ function OwnerTeamHoursPage() {
 
   if (saved && !desktop) return <SavedStep saved={saved} />;
 
-  // TODO(design): nothing is drawn behind Add time off, so it opens the M-15.5 block time page
-  const add = () => navigate('/app/calendar/block');
+  // TODO(design): nothing is drawn behind Add time off, so it opens the M-15.5 block time page,
+  // or the hours screens (with days off) while the backend only takes whole days
+  const add = () => navigate(teamHoursApi.canBlockHours ? '/app/calendar/block' : '/app/calendar/hours');
 
   return (
     <div className="animate-step flex flex-col lg:pt-2">
@@ -188,7 +190,12 @@ function TeamTable({ people, savedId }: { people: PersonHours[]; savedId?: strin
 
 function TableNote({ saved }: { saved?: HoursSaved }) {
   const summary = saved && sortedSummary(saved.sorted);
-  return summary ? (
+  const kept = saved && keptSummary(saved);
+  return kept ? (
+    <Note icon={calendar} title={kept.title} className="mt-[18px]">
+      {kept.body}
+    </Note>
+  ) : summary ? (
     <Note icon={check} title={summary.title} tone="green" className="mt-[18px]">
       {summary.body}
     </Note>
@@ -205,6 +212,7 @@ function SavedStep({ saved }: { saved: HoursSaved }) {
   const { person, sorted } = saved;
   const text = teamHoursCopy.saved;
   const summary = sortedSummary(sorted);
+  const kept = keptSummary(saved);
   return (
     <div className={cn(fullStepClass, 'text-center')}>
       <TickIllustration className="mb-3 h-[154px]" />
@@ -212,6 +220,11 @@ function SavedStep({ saved }: { saved: HoursSaved }) {
       {summary && (
         <Callout tone="success" title={summary.title} className="text-left">
           {summary.body}
+        </Callout>
+      )}
+      {kept && (
+        <Callout tone="notice" title={kept.title} className="text-left">
+          {kept.body}
         </Callout>
       )}
       <StepActions>

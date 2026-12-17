@@ -2,7 +2,7 @@ import { teamHoursCopy } from '@/data/teamHoursCopy';
 import { addDays, parseDateKey } from '@/lib/availability';
 import type { WeeklyHours } from '@/services/availabilityTypes';
 import { WEEKDAYS, type Weekday } from '@/services/businessTypes';
-import type { HoursChange, PersonHours, SortedBooking, TimeOff } from '@/services/teamHoursTypes';
+import type { HoursChange, HoursSaved, PersonHours, SortedBooking, TimeOff } from '@/services/teamHoursTypes';
 import { formatDays, formatDaySpan, formatRange, summarizeWeekly, WEEKDAY_LONG } from '../calendar/calendarRules';
 
 /** "09:00" -> "9", "09:30" -> "9:30" */
@@ -120,6 +120,13 @@ export function sortedSummary(sorted: readonly SortedBooking[]): { title: string
   const title = asked.length === 0 ? copy.moved(given.length) : given.length === 0 ? copy.asked(asked.length) : copy.sorted(sorted.length);
   const customers = new Set(sorted.map((item) => item.customerFirstName)).size;
   return { title, body: `${joinWords(lines)}. ${copy.messages(customers)}` };
+}
+
+/** bookings the new hours left out, when nobody could be asked to take them */
+export function keptSummary({ person, keptOutside }: Pick<HoursSaved, 'person' | 'keptOutside'>): { title: string; body: string } | null {
+  if (keptOutside === 0) return null;
+  const copy = teamHoursCopy.saved;
+  return { title: copy.keptTitle(keptOutside), body: person.role === 'owner' ? copy.keptOwn(keptOutside) : copy.kept(person.name, keptOutside) };
 }
 
 /** "all day" or "10:00 – 12:00" */

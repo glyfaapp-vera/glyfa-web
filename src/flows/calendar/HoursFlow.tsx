@@ -10,14 +10,14 @@ import { useToast } from '@/components/ui/Toast';
 import { calendarCopy } from '@/data/calendarCopy';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import {
-  availabilityApi,
-  type Availability,
-  type AvailabilityChange,
-  type CalendarBooking,
-  type ClashChoice,
-  type TeamPerson,
+import type {
+  Availability,
+  AvailabilityChange,
+  CalendarBooking,
+  ClashChoice,
+  TeamPerson,
 } from '@/services/availabilityApi';
+import { hoursApi } from '@/services/hoursApi';
 import { useFlowStep } from '../useFlowStep';
 import { BreaksStep } from './BreaksStep';
 import { ClashStep } from './ClashStep';
@@ -82,7 +82,7 @@ export function HoursFlow() {
   const fetchPeople = useCallback(async () => {
     setFailed(false);
     try {
-      setPeople(await availabilityApi.listPeople());
+      setPeople(await hoursApi.listPeople());
     } catch {
       setFailed(true);
     }
@@ -95,7 +95,7 @@ export function HoursFlow() {
   useEffect(() => {
     if (!who) return;
     let cancelled = false;
-    availabilityApi
+    hoursApi
       .getAvailability(who)
       .then((result) => !cancelled && setAvailability(result))
       .catch(() => !cancelled && setFailed(true));
@@ -120,13 +120,13 @@ export function HoursFlow() {
 
   async function submit(change: AvailabilityChange) {
     if (!who) return;
-    const clashes = await availabilityApi.checkChange(who, change);
+    const clashes = await hoursApi.checkChange(who, change);
     if (clashes.length > 0) {
       setPending({ change, clashes });
       go('clash');
       return;
     }
-    const applied = await availabilityApi.applyChange(who, change, 'keep');
+    const applied = await hoursApi.applyChange(who, change, 'keep');
     setAvailability(applied.availability);
     if (change.kind === 'days-off') {
       setSaved({ change, rebookAsked: [], kept: 0 });
@@ -139,7 +139,7 @@ export function HoursFlow() {
 
   async function resolve(choice: ClashChoice) {
     if (!who || !pending) return;
-    const applied = await availabilityApi.applyChange(who, pending.change, choice);
+    const applied = await hoursApi.applyChange(who, pending.change, choice);
     setAvailability(applied.availability);
     setSaved({ change: pending.change, rebookAsked: applied.rebookAsked, kept: choice === 'keep' ? pending.clashes.length : 0 });
     go('saved', { replace: true });

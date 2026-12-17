@@ -1,5 +1,4 @@
-// TODO(backend): the API has weekly hours and days off per person, but no choice of who takes a
-// booking, no permission to block own time, and no time off request. these are the shapes M-34 needs
+// the shapes M-34 needs. real/teamHoursReal.ts lists what the API doesn't have yet
 
 import type { Break, CalendarBooking, TeamPerson, WeeklyHours } from './availabilityTypes';
 
@@ -55,6 +54,8 @@ export interface SortedBooking {
 export interface HoursSaved {
   person: PersonHours;
   sorted: SortedBooking[];
+  /** bookings left outside the new hours, when the backend can't move them */
+  keptOutside: number;
   /** for Undo */
   undoId: string;
 }
@@ -75,6 +76,8 @@ export interface TimeOffRequest extends TimeOffDraft {
 export type BlockMyTimeResult = { status: 'blocked' } | { status: 'has-bookings'; bookings: CalendarBooking[] };
 
 export interface TeamHoursApi {
+  /** false = whole days only, so Add time off opens the days off screens */
+  canBlockHours: boolean;
   /** owner only. the owner first */
   getTeamHours(): Promise<PersonHours[]>;
   getMyHours(): Promise<PersonHours>;
