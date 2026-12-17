@@ -174,6 +174,8 @@ function requestOf(id: string): StoredRequest {
 }
 
 export const mockTeamHoursApi: TeamHoursApi = {
+  canBlockHours: true,
+
   async getTeamHours() {
     await wait(350);
     ownerOnly();
@@ -200,7 +202,7 @@ export const mockTeamHoursApi: TeamHoursApi = {
     setMayBlockOwnTime(memberId, change.canBlockOwnTime);
     const undoId = newId('u');
     undo.set(undoId, restore);
-    return { person: personHours(memberId), sorted, undoId };
+    return { person: personHours(memberId), sorted, keptOutside: 0, undoId };
   },
 
   async undoHours(undoId) {

@@ -93,6 +93,9 @@ export const teamHoursCopy = {
     willRebook: (customer: string) => `${customer} was asked to rebook`,
     messages: (count: number) => (count === 1 ? 'They got a WhatsApp message.' : count === 2 ? 'Both got a WhatsApp message.' : 'All of them got a WhatsApp message.'),
     you: 'you',
+    keptTitle: (count: number) => `${count} ${count === 1 ? 'booking is' : 'bookings are'} outside the new hours`,
+    kept: (name: string, count: number) => `${count === 1 ? 'It’s' : 'They’re'} still booked with ${name}, and the ${count === 1 ? 'customer hasn’t' : 'customers haven’t'} been told.`,
+    keptOwn: (count: number) => `${count === 1 ? 'It’s' : 'They’re'} still booked with you, and the ${count === 1 ? 'customer hasn’t' : 'customers haven’t'} been told.`,
     back: 'Back to team hours',
   },
   mine: {

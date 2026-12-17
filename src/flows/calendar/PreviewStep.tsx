@@ -6,7 +6,7 @@ import { Callout } from '@/components/ui/Callout';
 import { Skeleton, SkeletonBox } from '@/components/ui/Skeleton';
 import { calendarCopy } from '@/data/calendarCopy';
 import { addDays, breaksOn, dateKey, workingWindow } from '@/lib/availability';
-import { availabilityApi } from '@/services/availabilityApi';
+import { hoursApi } from '@/services/hoursApi';
 import { StepActions, stepRootClass } from '../shared/StepActions';
 import { formatClock, formatDay, groupTimes } from './calendarRules';
 import type { HoursStepProps } from './stepProps';
@@ -24,7 +24,7 @@ export function PreviewStep({ person, availability, onBack }: HoursStepProps & {
   useEffect(() => {
     let cancelled = false;
     setTimes(null);
-    availabilityApi
+    hoursApi
       .getOpenTimes(person.id, selected)
       .then((result) => !cancelled && setTimes(result))
       .catch(() => !cancelled && setTimes('failed'));
