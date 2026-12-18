@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ActivityApi } from '../activityTypes';
+import { NO_FILTER, type ActivityApi } from '../activityTypes';
 import type { BookingApi } from '../bookingTypes';
 
 let bookings: BookingApi;
@@ -25,7 +25,7 @@ beforeEach(() => {
 
 const latest = async () => {
   setRole('owner');
-  return (await activity.listActivity({ page: 1, filter: 'all' })).items[0]!;
+  return (await activity.listActivity({ page: 1, query: NO_FILTER })).items[0]!;
 };
 
 describe('marking a visit', () => {
@@ -65,7 +65,7 @@ describe('someone else’s booking', () => {
     await expect(bookings.getBooking('b2')).rejects.toMatchObject({ code: 'forbidden' });
     await expect(bookings.markBooking('b2', 'no-show')).rejects.toMatchObject({ code: 'forbidden' });
     setRole('owner');
-    const { items } = await activity.listActivity({ page: 1, filter: 'refused' });
+    const { items } = await activity.listActivity({ page: 1, query: { ...NO_FILTER, refusedOnly: true } });
     expect(items.slice(0, 2).map((entry) => entry.summary)).toEqual(['tried to mark Funke no-show', 'tried to open Funke’s booking']);
     expect((await bookings.getBooking('b2')).marks).toBeUndefined();
   });
@@ -80,9 +80,9 @@ describe('asking the owner', () => {
     expect(await latest()).toMatchObject({ kind: 'request', summary: 'asked to move Funke’s 11am', note: 'Can she come at 3pm' });
   });
 
-  it('is for staff only, and activity for the owner only', async () => {
+  it('is for staff only, and the week chart for the owner only', async () => {
     await start(9, 0);
-    await expect(activity.listActivity({ page: 1, filter: 'all' })).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(activity.getWeek()).rejects.toMatchObject({ code: 'forbidden' });
     setRole('owner');
     await expect(bookings.requestChange({ bookingId: 'b3', change: 'cancel', note: '' })).rejects.toMatchObject({ code: 'forbidden' });
   });
