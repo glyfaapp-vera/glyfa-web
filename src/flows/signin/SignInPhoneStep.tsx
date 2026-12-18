@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
@@ -18,6 +18,8 @@ interface SignInPhoneStepProps {
   onCodeSent: (input: { phoneInput: string; e164: string; result: SendOtpResult }) => void;
   onCreateAccount: () => void;
   onChangedNumber: (e164: string) => void;
+  /** Apple and Google, under Send code (M-58.1) */
+  social?: ReactNode;
 }
 
 export function SignInPhoneStep({
@@ -25,6 +27,7 @@ export function SignInPhoneStep({
   onCodeSent,
   onCreateAccount,
   onChangedNumber,
+  social,
 }: SignInPhoneStepProps) {
   const [phoneInput, setPhoneInput] = useState(initialValue);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -124,6 +127,7 @@ export function SignInPhoneStep({
           >
             {copy.submit}
           </Button>
+          {social}
           <TextLink className="mt-6" onClick={onCreateAccount}>
             {copy.createAccount}
           </TextLink>

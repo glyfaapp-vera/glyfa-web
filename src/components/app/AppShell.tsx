@@ -48,7 +48,7 @@ const STAFF_NAV: GooeyNavItem[] = [
 function activeKeyFor(pathname: string): string {
   const segment = pathname.replace(/^\/app\/?/, '').split('/')[0] ?? '';
   if (!segment) return 'home';
-  if (['backup-owner', 'services', 'team', 'booking-link', 'customers', 'commission', 'team-hours', 'my-hours', 'me', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
+  if (['backup-owner', 'sign-in-methods', 'services', 'team', 'booking-link', 'customers', 'commission', 'team-hours', 'my-hours', 'me', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
   if (pathname.startsWith('/app/alerts/settings')) return 'more';
   if (['time-off', 'bookings', 'ask-owner', 'alerts', 'take-over'].includes(segment)) return 'home';
   return segment;
@@ -138,7 +138,7 @@ export function AppShell() {
   // the business profile starts at the top of the screen on phones, with its own buttons there
   const ownHeader = /^\/app\/booking-link(\/(?!link)|$)/.test(pathname);
   // the calendar's person columns and the customer, commission, hours and service pages use the design's full width
-  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(backup-owner(\/pick)?|take-over(\/ask)?|alerts(\/settings)?|calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share|link))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
+  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(sign-in-methods|backup-owner(\/pick)?|take-over(\/ask)?|alerts(\/settings)?|calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share|link))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (

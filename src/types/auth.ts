@@ -16,7 +16,11 @@ export type SignInStep =
   | 'signed-in'
   /** staff only: this account is signed in on another phone */
   | 'other-phone'
-  | 'devices';
+  | 'devices'
+  /** M-58.4: no glyfa account has that Google account linked */
+  | 'google-unlinked'
+  /** M-58.3: starting an account from that Google account. mock only */
+  | 'google-number';
 
 export type RecoveryStep =
   | 'cant-get-code'
