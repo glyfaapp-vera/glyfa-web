@@ -176,7 +176,7 @@ The bank list in [src/data/banks.ts](src/data/banks.ts) is a placeholder; the pa
 
 **Services (M-10)**
 
-Path clash: staging already uses `GET /services` for the trade list. The catalogue needs a different path (or the trades move to `/trades`) before this goes live.
+Live on the backend's `/business/services`. Retiring a service archives it, and `?includeArchived=true` lists the retired ones. Pausing until a date (with a choice to show "Back 10 Jan"), restoring and deleting a never-booked service (X-06) aren't in the API yet, so those actions are hidden with the real API. The table below is the original proposal.
 
 Owner only: staff get 403. Money is whole naira. Client code is in [src/services/real/serviceReal.ts](src/services/real/serviceReal.ts) and shapes are in [serviceTypes.ts](src/services/serviceTypes.ts).
 
@@ -214,7 +214,7 @@ The server must never offer a time outside working hours, inside a break or on a
 
 **Customers and marketing consent**
 
-The backend has `/business/customers` (list, add, edit, change history, CSV import, marketing consent agree and withdraw). The screens aren't connected to it yet and run on [customerMock.ts](src/services/mock/customerMock.ts). What they need that the API doesn't have:
+The backend has `/business/customers` (list, add, edit, change history, CSV import, marketing consent agree and withdraw). Live, in [customerReal.ts](src/services/real/customerReal.ts). What the screens need that the API doesn't have:
 
 - staff recording a yes for the customer of their own booking (M-38.8); agree is owner only
 - taking back one consent entry just after it was saved (Undo)
@@ -226,7 +226,7 @@ Everyone starts as not agreed, imported contacts too. A withdrawal takes effect 
 
 **Staff commission (proposed)**
 
-Today the API has one `staffCommissionPercentage` on each service. M-36 replaces it with a rate per person. Until then the screens run on [commissionMock.ts](src/services/mock/commissionMock.ts). Shapes are in [commissionTypes.ts](src/services/commissionTypes.ts). Owner only.
+Today the API has one `staffCommissionPercentage` on each service. M-36 replaces it with a rate per person. The screens follow the `team` switch: [commissionReal.ts](src/services/real/commissionReal.ts) saves a percent per person and service, and the rest of this section is still proposed. Shapes are in [commissionTypes.ts](src/services/commissionTypes.ts). Owner only.
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |

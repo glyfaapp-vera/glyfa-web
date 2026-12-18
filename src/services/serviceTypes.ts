@@ -25,6 +25,41 @@ export interface Service extends ServiceDraft {
   id: string;
 }
 
+/** no new bookings for a while (X-06). booked visits stay booked */
+export interface ServicePause {
+  /** "YYYY-MM-DD", the first day customers can book it again */
+  until: string;
+  /** customers see "Back 10 Jan". false hides it until then */
+  showBack: boolean;
+}
+
+/** a service in the owner's list, with what's booked on it */
+export interface ListedService extends Service {
+  /** visits still to come and done. null when the backend can't say */
+  upcoming: number | null;
+  past: number | null;
+  /** visits this month, for the chart */
+  monthVisits: number | null;
+  /** null when it's taking bookings */
+  pause: ServicePause | null;
+}
+
+/** what the services brought in, whole naira */
+export interface ServiceEarnings {
+  thisMonth: number;
+  lastMonth: number;
+}
+
+export interface RetiredService {
+  id: string;
+  name: string;
+  price: number;
+  minutes: number;
+  /** ISO 8601 */
+  retiredAt: string;
+  past: number | null;
+}
+
 export interface ServiceSaved {
   service: Service;
   /** ISO 8601 */
@@ -71,15 +106,31 @@ export interface StaffServices {
 }
 
 export interface ServiceApi {
-  listServices(): Promise<Service[]>;
+  /** the ones on offer, paused ones too */
+  listServices(): Promise<ListedService[]>;
   getService(id: string): Promise<Service>;
   createService(draft: ServiceDraft): Promise<ServiceSaved>;
   /** dry run */
   checkChange(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceChangeCheck>;
   /** existing bookings keep their old terms */
   updateService(id: string, change: ServiceChange): Promise<ServiceSaved & { upcomingKept: number }>;
-  /** archived rather than deleted, so past bookings keep their service */
+
+  // X-06. what the backend can't do yet is left out of the menu
+  canPause: boolean;
+  canRestore: boolean;
+  canDelete: boolean;
+  listRetired(): Promise<RetiredService[]>;
+  /** null when the backend can't say */
+  getEarnings(): Promise<ServiceEarnings | null>;
+  /** visits still to come, for the retire and pause screens */
+  countUpcoming(id: string): Promise<number>;
+  pauseService(id: string, pause: ServicePause): Promise<void>;
+  resumeService(id: string): Promise<void>;
+  /** off the booking page. booked visits keep their price, past ones keep their service */
   archiveService(id: string): Promise<void>;
+  restoreService(id: string): Promise<void>;
+  /** for good. 'conflict' when it has ever been booked */
+  deleteService(id: string): Promise<void>;
 
   // services per staff member (M-11). owner only. the owner always does every service
   getStaffServices(memberId: string): Promise<StaffServices>;

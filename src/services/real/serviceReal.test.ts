@@ -73,8 +73,8 @@ describe('services', () => {
     );
 
     await expect(realServiceApi.listServices()).resolves.toEqual([
-      { id: 'svc-1', ...braidsDraft },
-      { id: 'svc-2', name: 'Trim', price: 8000, minutes: 180, depositMode: 'none', depositKind: 'percent', depositValue: 0, materials: 0, commissionPercent: 0, bufferMinutes: 0 },
+      { id: 'svc-1', ...braidsDraft, upcoming: null, past: null, monthVisits: null, pause: null },
+      { id: 'svc-2', name: 'Trim', price: 8000, minutes: 180, depositMode: 'none', depositKind: 'percent', depositValue: 0, materials: 0, commissionPercent: 0, bufferMinutes: 0, upcoming: null, past: null, monthVisits: null, pause: null },
     ]);
     expect(request(0)).toMatchObject({ url: '/business/services?page=1&limit=100', method: 'GET' });
   });
@@ -233,5 +233,21 @@ describe('services per staff member (M-11)', () => {
   it('passes on the not-found for someone who left', async () => {
     fetchMock.mockResolvedValue(fail(404, 'The member is not active in the authenticated business'));
     await expect(realServiceApi.getStaffServices('sm-9')).rejects.toBeInstanceOf(AuthApiError);
+  });
+});
+
+describe('retired services', () => {
+  it('lists only archived ones, latest first', async () => {
+    const list = vi.fn(async () =>
+      ok({ services: [braids, { ...braids, id: 'a', name: 'Wash', archivedAt: '2026-10-01T10:00:00.000Z' }, { ...braids, id: 'b', name: 'Relaxer', archivedAt: '2026-12-01T10:00:00.000Z' }], pagination: { totalPages: 1 } }),
+    );
+    vi.stubGlobal('fetch', list);
+    expect((await realServiceApi.listRetired()).map((service) => service.name)).toEqual(['Relaxer', 'Wash']);
+    expect(list).toHaveBeenCalledWith('/business/services?page=1&limit=100&includeArchived=true', expect.anything());
+  });
+
+  it('adds up everyone’s upcoming bookings', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ok({ staff: [{ upcomingBookingCount: 2 }, { upcomingBookingCount: 1 }, {}], pagination: { totalPages: 1 } })));
+    expect(await realServiceApi.countUpcoming('svc-1')).toBe(3);
   });
 });

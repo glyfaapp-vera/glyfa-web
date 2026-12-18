@@ -1,27 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
-import { ActionRow, ListRow } from '@/components/ui/ListRow';
-import { PagedRows } from '@/components/ui/PagedList';
-import { SearchField } from '@/components/ui/SearchField';
-import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
+import { ListRow } from '@/components/ui/ListRow';
 import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { SERVICES_HERO_IMAGE_URL } from '@/data/assets';
-import { searchCopy } from '@/data/listCopy';
 import { serviceCopy, servicesHeroCopy } from '@/data/serviceCopy';
-import { useClientList } from '@/hooks/usePagedList';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { formatDayTime } from '@/lib/time';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AuthApiError } from '@/services/authTypes';
 import {
-  mockServiceControls,
   serviceApi,
   type DepositKind,
   type DepositMode,
@@ -46,7 +40,6 @@ import {
   marginPercent,
   MAX_PRICE,
   PRICE_STEP,
-  serviceSummary,
 } from './serviceRules';
 import type { ServiceHandoff } from './serviceHandoff';
 import { StepperRow } from './StepperRow';
@@ -79,8 +72,6 @@ const EMPTY_DRAFT: ServiceDraft = {
 
 const DRAFT_KEY = 'glyfa.service.draft';
 
-type Load = { status: 'loading' } | { status: 'failed' } | { status: 'forbidden' } | { status: 'ready'; services: Service[] };
-
 interface Editing {
   service: Service;
   change: ServiceChange;
@@ -90,7 +81,7 @@ interface Editing {
 export function ServiceFlow() {
   const navigate = useNavigate();
   const { step, goTo } = useFlowStep('/app/services', SLUGS);
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [forbidden, setForbidden] = useState(false);
   // the add-a-service draft survives a refresh (sessionStorage, this tab only)
   const [draft, setDraft, clearDraft] = usePersistentState<ServiceDraft>(DRAFT_KEY, EMPTY_DRAFT);
   const [saved, setSaved] = useState<ServiceSaved | null>(null);
@@ -99,20 +90,11 @@ export function ServiceFlow() {
   const [editing, setEditing] = useState<Editing | null>(() => (handoff?.kind === 'overlap' ? { service: handoff.service, change: handoff.change } : null));
   const [check, setCheck] = useState<ServiceChangeCheck | null>(() => (handoff?.kind === 'overlap' ? handoff.check : null));
   const [updated, setUpdated] = useState<(ServiceSaved & { upcomingKept: number; before: Service }) | null>(() => (handoff?.kind === 'updated' ? { ...handoff.result, before: handoff.before } : null));
-  const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
 
-  const fetchServices = useCallback(async () => {
-    setLoad({ status: 'loading' });
-    try {
-      setLoad({ status: 'ready', services: await serviceApi.listServices() });
-    } catch (error) {
-      setLoad({ status: error instanceof AuthApiError && error.code === 'forbidden' ? 'forbidden' : 'failed' });
-    }
-  }, []);
-
+  // only owners set services. the backend says who that is
   useEffect(() => {
-    void fetchServices();
-  }, [fetchServices]);
+    serviceApi.listServices().catch((error) => setForbidden(error instanceof AuthApiError && error.code === 'forbidden'));
+  }, []);
 
   // clear after navigating, otherwise the redirects below fire on the way out
   useEffect(() => {
@@ -127,7 +109,7 @@ export function ServiceFlow() {
 
   if (step === null) return <NotFoundPage />;
   // staff get the owner-only notice until there's a staff view of services
-  if (load.status === 'forbidden') return <Navigate to="/app/locked" replace />;
+  if (forbidden) return <Navigate to="/app/locked" replace />;
 
   // steps that need something done this visit
   if (['deposit', 'costs', 'review'].includes(step) && basicsMissing(draft)) return <Navigate to="/app/services/add" replace />;
@@ -147,33 +129,14 @@ export function ServiceFlow() {
   async function saveEdit(current: Editing) {
     const result = await serviceApi.updateService(current.service.id, current.change);
     setUpdated({ ...result, before: current.service });
-    void fetchServices();
     goTo('updated', { replace: true });
   }
 
   let content;
   switch (step) {
     case 'list':
-      content = (
-        <ListStep
-          load={load}
-          showSkeleton={showSkeleton}
-          onRetry={() => void fetchServices()}
-          onAdd={() => {
-            clearDraft();
-            goTo('basics');
-          }}
-          onOpen={(service) => navigate(`/app/services/item/${service.id}`)}
-          onDevFill={
-            mockServiceControls
-              ? () => {
-                  mockServiceControls?.fillWithSamples();
-                  void fetchServices();
-                }
-              : undefined
-          }
-        />
-      );
+      // the list lives in the app (ServicesPage, X-06)
+      content = <Navigate to="/app/services" replace />;
       break;
     case 'basics':
       content = <BasicsStep draft={draft} onChange={update} onNext={() => goTo('deposit')} onCancel={cancelAdd} />;
@@ -191,8 +154,7 @@ export function ServiceFlow() {
           onKeepEditing={() => goTo('basics')}
           onSaved={(result) => {
             setSaved(result);
-            void fetchServices();
-            goTo('added', { replace: true });
+                    goTo('added', { replace: true });
           }}
         />
       );
@@ -267,7 +229,6 @@ export function ServiceFlow() {
   }
 
   const BACK: Partial<Record<ServiceStep, () => void>> = {
-    list: () => navigate('/app/more'),
     basics: cancelAdd,
     deposit: () => goTo('basics'),
     costs: () => goTo('deposit'),
@@ -290,69 +251,6 @@ export function ServiceFlow() {
         </div>
       </AuthLayout>
     </>
-  );
-}
-
-const NO_SERVICES: Service[] = [];
-
-// search and pages run here: the backend sends every service in one go
-function ListStep({
-  load,
-  showSkeleton,
-  onRetry,
-  onAdd,
-  onOpen,
-  onDevFill,
-}: {
-  load: Load;
-  showSkeleton: boolean;
-  onRetry: () => void;
-  onAdd: () => void;
-  onOpen: (service: Service) => void;
-  onDevFill?: () => void;
-}) {
-  const copy = serviceCopy.list;
-  const services = load.status === 'ready' ? load.services : NO_SERVICES;
-  const list = useClientList(services, (service) => [service.name]);
-  return (
-    <div className={stepRootClass}>
-      <AuthHeading title={copy.title} description={copy.description} />
-      {services.length > 0 && <SearchField value={list.query} onChange={list.setQuery} label={searchCopy.services} className="mb-4" />}
-      {load.status === 'failed' && (
-        <>
-          <Callout tone="error" live>
-            {copy.loadFailed}
-          </Callout>
-          <Button variant="outline" fullWidth className="mt-4" onClick={onRetry}>
-            {copy.retry}
-          </Button>
-        </>
-      )}
-      {load.status === 'loading' && showSkeleton && <ListRowsSkeleton rows={4} withPill={false} />}
-      {load.status === 'ready' && (
-        <PagedRows
-          page={list.page}
-          search={list.query}
-          empty={copy.empty}
-          getKey={(service) => service.id}
-          renderItem={(service) => (
-            <ActionRow title={service.name} description={serviceSummary(service)} onClick={() => onOpen(service)} />
-          )}
-          onPage={list.goToPage}
-          listRef={list.listRef}
-        />
-      )}
-      <StepActions>
-        <Button fullWidth onClick={onAdd}>
-          {copy.add}
-        </Button>
-        {onDevFill && load.status === 'ready' && load.services.length === 0 && (
-          <TextLink className="mt-1" onClick={onDevFill}>
-            {copy.devFill}
-          </TextLink>
-        )}
-      </StepActions>
-    </div>
   );
 }
 

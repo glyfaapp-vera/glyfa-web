@@ -94,6 +94,8 @@ export const publicProfileCopy = {
     deposit: (amount: string) => `Deposit ${amount}`,
     depositOptional: 'Deposit optional',
     noDeposit: 'No deposit',
+    /** a paused service (X-06) */
+    backOn: (day: string) => `Back ${day}`,
     none: 'There is nothing to book online yet.',
     footer: 'Bookings by glyfa',
   },
