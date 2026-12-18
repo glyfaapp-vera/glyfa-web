@@ -103,6 +103,8 @@ export const router = createBrowserRouter([
       { path: 'unlock/:step?', lazy: screen(() => import('@/flows/security/UnlockFlow'), 'UnlockFlow') },
       // the link in a staff invite (M-32), and the old phone after a sign-in moved
       { path: 'join/:invitationId/:step?', lazy: screen(() => import('@/flows/staff/StaffJoinFlow'), 'StaffJoinFlow') },
+      // Google's pop-up comes back here (M-58, src/lib/googleSignIn.ts)
+      { path: 'auth/google', lazy: screen(() => import('@/pages/auth/GoogleReturnPage'), 'GoogleReturnPage') },
       { path: 'signed-out', lazy: screen(() => import('@/pages/SignedOutPage'), 'SignedOutPage') },
       // where a business's link opens (M-17), then picking a time (M-15). no sign-in
       { path: 'book/:slug/:step?', lazy: screen(() => import('@/flows/book/BusinessPage'), 'BusinessPage') },
@@ -144,6 +146,8 @@ export const router = createBrowserRouter([
               // X-04. owner only, and the backup owner's side for staff
               { path: 'backup-owner/:step?', lazy: screen(() => import('@/flows/backupOwner/BackupOwnerPage'), 'BackupOwnerPage') },
               { path: 'take-over/:step?', lazy: screen(() => import('@/flows/backupOwner/TakeoverPage'), 'TakeoverPage') },
+              // M-58.5. mock only until Google linking has its code step
+              { path: 'sign-in-methods', lazy: screen(() => import('@/flows/signInMethods/SignInMethodsPage'), 'SignInMethodsPage') },
               { path: 'activity', lazy: screen(() => import('@/flows/activity/ActivityPage'), 'ActivityPage') },
               { path: 'activity/:entryId', lazy: screen(() => import('@/flows/activity/ActivityPage'), 'ActivityEntryPage') },
               // owner only, the page sends staff to the locked page itself

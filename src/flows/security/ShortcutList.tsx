@@ -4,7 +4,8 @@ import { shortcutCopy } from '@/data/securityCopy';
 import { cn } from '@/lib/cn';
 import type { ShortcutKind } from '@/services/securityTypes';
 
-const KINDS: readonly ShortcutKind[] = ['passkey', 'google', 'apple'];
+// Apple and Google moved to Sign-in methods (M-58.5)
+const KINDS: readonly ShortcutKind[] = ['passkey'];
 
 interface ShortcutListProps {
   values: Record<ShortcutKind, boolean>;

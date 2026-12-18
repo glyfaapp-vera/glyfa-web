@@ -148,7 +148,7 @@ export interface AuthApi {
    * null when the person dismissed the prompt or no passkey on this device matched
    */
   signInWithPasskey(): Promise<SignedIn | null>;
-  /** a nonce for Google's button (src/lib/googleIdentity.ts). one per attempt */
+  /** a nonce for Google's sign-in pop-up (src/lib/googleSignIn.ts). one per attempt */
   startGoogleSignIn(): Promise<GoogleChallenge>;
   /**
    * sign in with Google's ID token. only works for a Google account already linked in

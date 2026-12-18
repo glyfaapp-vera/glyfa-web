@@ -9,6 +9,8 @@ export interface SignInDraft {
   e164: string;
   otpSession: { channel: OtpChannel; resendAt: number } | null;
   summary: SignInSummary | null;
+  /** the Google account that wasn't linked (M-58.4, 58.3) */
+  google?: { name: string; email: string } | null;
 }
 
 export const EMPTY_DRAFT: SignInDraft = { phoneInput: '', e164: '', otpSession: null, summary: null };
@@ -21,6 +23,9 @@ export function missingRequirement(step: SignInStep, draft: SignInDraft, signedI
     case 'signed-in':
     case 'devices':
       return signedIn ? null : 'phone';
+    case 'google-unlinked':
+    case 'google-number':
+      return draft.google ? null : 'phone';
     default:
       return null;
   }

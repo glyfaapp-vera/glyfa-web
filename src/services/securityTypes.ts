@@ -80,7 +80,7 @@ export interface SecurityApi {
   // Google sign-in linked to this account. linking takes a 'link-google' grant, unlinking an
   // 'unlink-google' one. linking never merges accounts; phone sign-in always stays
   getGoogleLink(): Promise<GoogleLink>;
-  /** a nonce for Google's button, for this grant */
+  /** a nonce for Google's sign-in pop-up, for this grant */
   startGoogleLink(grant: string): Promise<GoogleChallenge>;
   /** throws AuthApiError 'google-taken' when that Google account is on another glyfa account */
   linkGoogle(grant: string, challengeId: string, idToken: string): Promise<GoogleLink>;

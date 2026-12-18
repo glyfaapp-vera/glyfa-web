@@ -21,6 +21,8 @@ import type { DeviceSession } from '@/types/auth';
 import { StepActions, stepRootClass } from '../shared/StepActions';
 import { useFlowStep } from '../useFlowStep';
 import { ShortcutList } from './ShortcutList';
+import { ActionRow } from '@/components/ui/ListRow';
+import { googleCopy } from '@/data/googleCopy';
 import { TickIllustration } from './SecurityIcons';
 import { usePasskeyAvailable } from './usePasskeyAvailable';
 
@@ -113,6 +115,10 @@ export function SecurityFlow() {
           busy={busy}
           onChange={(kind, enabled) => void changeShortcut(kind, enabled)}
         />
+
+        {!setup && (
+          <ActionRow title={googleCopy.methods.row} description={googleCopy.methods.rowBody} onClick={() => navigate('/app/sign-in-methods')} className="mt-2.5" />
+        )}
 
         {(passkeyAvailable !== false || !setup) && (
           <Callout tone="info" title={securityCopy.setup.extraCheckTitle} className="mt-2.5">
