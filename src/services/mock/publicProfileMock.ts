@@ -7,7 +7,8 @@ import { addDays, dateKey } from '@/lib/availability';
 import { AuthApiError } from '../authTypes';
 import type { PublicProfile, PublicProfileApi } from '../publicProfileTypes';
 import { MOCK_PEOPLE } from './availabilityMock';
-import { MOCK_BOOKING_SLUG, mockBusinessControls, mockPublishedProfile } from './businessMock';
+import { mockBookingPause, mockKnownSlug, mockSlug } from './bookingLinkMock';
+import { mockBusinessControls, mockPublishedProfile } from './businessMock';
 import { mockFreeStarts } from './publicBookingMock';
 import { mockBookableService, mockOfferedServices, mockStaffDoes } from './serviceMock';
 
@@ -37,7 +38,9 @@ function build(): PublicProfile {
   const day = (hours ?? DEFAULT_HOURS)[weekdayOf(new Date())];
   const starts = catalog.filter((service) => !service.backOn).flatMap((service) => firstFree(service.id, service.minutes)?.startsAt ?? []).sort();
   return {
-    slug: MOCK_BOOKING_SLUG,
+    slug: mockSlug(),
+    paused: mockBookingPause(),
+    whatsApp: '+2348031112233',
     name: name ?? 'My business',
     trade,
     area: location?.area ?? 'Lekki, Lagos',
@@ -52,7 +55,7 @@ function build(): PublicProfile {
 }
 
 function known(slug: string) {
-  if (slug !== MOCK_BOOKING_SLUG) throw new AuthApiError('not-found', 'No booking page at this link');
+  if (!mockKnownSlug(slug)) throw new AuthApiError('not-found', 'No booking page at this link');
 }
 
 export const mockPublicProfileApi: PublicProfileApi = {

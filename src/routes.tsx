@@ -139,6 +139,7 @@ export const router = createBrowserRouter([
               { path: 'ask-owner', lazy: screen(() => import('@/flows/staffBookings/AskOwnerPage'), 'AskOwnerPage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/TeamActivityPage'), 'TeamActivityPage') },
               // owner only, the page sends staff to the locked page itself
+              { path: 'booking-link/link/:step?', lazy: screen(() => import('@/flows/share/BookingLinkPage'), 'BookingLinkPage') },
               { path: 'booking-link/:step?', lazy: screen(() => import('@/flows/share/ShareProfilePage'), 'ShareProfilePage') },
               { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
               // their profile, and removing them (M-35)

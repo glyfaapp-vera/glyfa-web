@@ -1,11 +1,14 @@
 // a business's public link
 
 /**
- * how it's written on screen. TODO(backend): glyfa.link is the design's placeholder until the
+ * how it's written on screen. TODO(backend): glyfa.me is the design's placeholder until the
  * backend provides the real address. what's copied, sent and put in the QR code is bookingUrl,
  * so it opens. switch both to the backend's address then
  */
-export const shownLink = (slug: string) => `glyfa.link/${slug}`;
+export const shownLink = (slug: string) => `glyfa.me/${slug}`;
+
+/** the part before the name, as the design writes it */
+export const LINK_PREFIX = 'glyfa.me/';
 
 /** where it really opens: this site */
 export const bookingUrl = (slug: string) => `${globalThis.location?.origin ?? ''}${import.meta.env.BASE_URL.replace(/\/$/, '')}/book/${encodeURIComponent(slug)}`;
