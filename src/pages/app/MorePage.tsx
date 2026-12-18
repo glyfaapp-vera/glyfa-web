@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { GreetingBanner } from '@/components/app/GreetingBanner';
@@ -9,6 +9,7 @@ import { TextLink } from '@/components/ui/TextLink';
 import { useToast } from '@/components/ui/Toast';
 import { homeCopy } from '@/data/homeCopy';
 import { toastCopy } from '@/data/authCopy';
+import { backupOwnerApi } from '@/services/backupOwnerApi';
 import { mockBusinessControls } from '@/services/businessApi';
 import { mockHomeControls } from '@/services/homeApi';
 import { useSession } from '@/session/SessionProvider';
@@ -26,6 +27,7 @@ const OWNER_ROWS = [
   { key: 'hours', to: '/app/calendar/hours' },
   { key: 'blockTime', to: '/app/calendar/block' },
   { key: 'activity', to: '/app/activity' },
+  { key: 'backupOwner', to: '/app/backup-owner' },
   { key: 'payout', to: '/app/payout' },
   { key: 'security', to: '/security' },
 ] as const;
@@ -47,7 +49,20 @@ export function MorePage() {
   const [signingOut, setSigningOut] = useState(false);
   usePageTitle(copy.title);
   const staff = business.viewer.role === 'staff';
-  const rows = staff ? STAFF_ROWS : OWNER_ROWS;
+  const [isBackup, setIsBackup] = useState(false);
+  // the backup owner gets a way to ask to take over (X-04.4)
+  useEffect(() => {
+    if (!staff) return;
+    let current = true;
+    backupOwnerApi.getMyBackupRole().then(
+      (role) => current && setIsBackup(role.isBackup || Boolean(role.request)),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [staff]);
+  const rows: readonly { key: keyof typeof copy.rows; to: string }[] = staff ? [...STAFF_ROWS, ...(isBackup ? [{ key: 'takeOver' as const, to: '/app/take-over' }] : [])] : OWNER_ROWS;
 
   return (
     <div className="animate-step flex flex-col">

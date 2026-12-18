@@ -8,6 +8,7 @@ import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
 import { QUICK_ACTION_ICON_URLS } from '@/data/assets';
 import { NeedsYouStrip } from '@/flows/alerts/NeedsYouStrip';
+import { TakeoverAlert } from '@/flows/backupOwner/TakeoverAlert';
 import { homeCopy } from '@/data/homeCopy';
 import {
   canShareBookingLink,
@@ -63,6 +64,7 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
   return (
     <div className="animate-step flex flex-col">
       <GreetingBanner title={`${greetingFor(new Date())}, ${name}`} subtitle={businessName} />
+      <TakeoverAlert className="mt-5" />
       <NeedsYouStrip className="mt-5" />
       <TimeOffRequests className="mt-4" />
 
@@ -159,6 +161,7 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
         title={`${greetingFor(new Date())}, ${name}`}
         subtitle={copy.todayLine(formatShortDate(new Date()), home.today.length)}
       />
+      <TakeoverAlert className="mt-5" />
       <NeedsYouStrip className="mt-5" />
       <TimeOffRequests className="mt-4" />
 

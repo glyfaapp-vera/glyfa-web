@@ -48,9 +48,9 @@ const STAFF_NAV: GooeyNavItem[] = [
 function activeKeyFor(pathname: string): string {
   const segment = pathname.replace(/^\/app\/?/, '').split('/')[0] ?? '';
   if (!segment) return 'home';
-  if (['services', 'team', 'booking-link', 'customers', 'commission', 'team-hours', 'my-hours', 'me', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
+  if (['backup-owner', 'services', 'team', 'booking-link', 'customers', 'commission', 'team-hours', 'my-hours', 'me', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
   if (pathname.startsWith('/app/alerts/settings')) return 'more';
-  if (['time-off', 'bookings', 'ask-owner', 'alerts'].includes(segment)) return 'home';
+  if (['time-off', 'bookings', 'ask-owner', 'alerts', 'take-over'].includes(segment)) return 'home';
   return segment;
 }
 
@@ -134,11 +134,11 @@ export function AppShell() {
   // hours editing, a staff member's profile and services, a person's rate or hours and the screens inside customers hide the tab bar so their actions can sit at the bottom
   // Team hours itself only has actions there once hours were saved, or for staff, who get the locked screen
   const teamHoursStep = /^\/app\/team-hours\/?$/.test(pathname) && (role === 'staff' || Boolean((state as { saved?: unknown } | null)?.saved));
-  const hideTabBar = teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|activity\/.+|ask-owner|booking-link(?!\/link(\/?$))|booking-link\/link\/name)/.test(pathname);
+  const hideTabBar = teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|activity\/.+|backup-owner\/pick|take-over\/ask|ask-owner|booking-link(?!\/link(\/?$))|booking-link\/link\/name)/.test(pathname);
   // the business profile starts at the top of the screen on phones, with its own buttons there
   const ownHeader = /^\/app\/booking-link(\/(?!link)|$)/.test(pathname);
   // the calendar's person columns and the customer, commission, hours and service pages use the design's full width
-  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(alerts(\/settings)?|calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share|link))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
+  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(backup-owner(\/pick)?|take-over(\/ask)?|alerts(\/settings)?|calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share|link))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (

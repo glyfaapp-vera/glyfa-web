@@ -141,6 +141,9 @@ export const router = createBrowserRouter([
               { path: 'alerts', lazy: screen(() => import('@/flows/alerts/AlertsPage'), 'AlertsPage') },
               { path: 'alerts/settings', lazy: screen(() => import('@/flows/alerts/AlertSettingsPage'), 'AlertSettingsPage') },
               // M-46. staff see their own
+              // X-04. owner only, and the backup owner's side for staff
+              { path: 'backup-owner/:step?', lazy: screen(() => import('@/flows/backupOwner/BackupOwnerPage'), 'BackupOwnerPage') },
+              { path: 'take-over/:step?', lazy: screen(() => import('@/flows/backupOwner/TakeoverPage'), 'TakeoverPage') },
               { path: 'activity', lazy: screen(() => import('@/flows/activity/ActivityPage'), 'ActivityPage') },
               { path: 'activity/:entryId', lazy: screen(() => import('@/flows/activity/ActivityPage'), 'ActivityEntryPage') },
               // owner only, the page sends staff to the locked page itself
