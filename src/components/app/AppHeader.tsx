@@ -1,6 +1,6 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { GLYFA_WORDMARK_URL } from '@/data/assets';
-import { navCopy } from '@/data/homeCopy';
 import { cn } from '@/lib/cn';
 import { LANDING_STATE } from '@/lib/landingLink';
 import { LogoBadge } from '@/flows/profile/LogoBadge';
@@ -11,10 +11,12 @@ interface AppHeaderProps {
   businessName: string | null;
   /** business logo, initials when there's none */
   logoUrl: string | null;
+  /** the alerts bell, once the business is known */
+  bell?: ReactNode;
   className?: string;
 }
 
-export function AppHeader({ businessName, logoUrl, className }: AppHeaderProps) {
+export function AppHeader({ businessName, logoUrl, bell, className }: AppHeaderProps) {
   return (
     <header className={cn('sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#eef1f5] bg-white/90 px-4 backdrop-blur-md lg:h-[72px] lg:px-8', className)}>
       <Link
@@ -33,14 +35,11 @@ export function AppHeader({ businessName, logoUrl, className }: AppHeaderProps) 
             className="h-8 w-8 rounded-full border-[1.5px] text-[11px]"
           />
         )}
-        {/* TODO(design): notifications */}
-        <button
-          type="button"
-          aria-label={navCopy.notifications}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e7ec] text-[#344054] transition hover:border-[#0b0f19] hover:bg-[#fdffe3] hover:text-[#0b0f19] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2"
-        >
-          <BellIcon />
-        </button>
+        {bell ?? (
+          <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e7ec] text-[#344054]">
+            <BellIcon />
+          </span>
+        )}
       </div>
     </header>
   );
