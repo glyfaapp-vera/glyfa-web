@@ -19,13 +19,18 @@ import { formatMargin, formatRate, marginFor, rateKind, rateRange, serviceRate }
 import { RateChips } from '../commission/RateParts';
 import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
-import arrowRight from '@/assets/icons/arrow-right.svg';
+import chevronRight from '@/assets/icons/solar-chevron-right.svg';
+import infoMuted from '@/assets/icons/solar-info-muted.svg';
+import pen from '@/assets/icons/solar-pen.svg';
+import users from '@/assets/icons/solar-users.svg';
+import wallet from '@/assets/icons/solar-wallet.svg';
+import { TileRow } from '../commission/CommissionParts';
 import type { ServiceHandoff } from './serviceHandoff';
 import { DURATION_OPTIONS, formatNaira, MAX_PRICE, PRICE_STEP } from './serviceRules';
 import { StepperRow } from './StepperRow';
 
 const copy = commissionCopy.service;
-const CARD = 'flex flex-col gap-4 rounded-[20px] border border-[#dce2eb] bg-white p-4 lg:p-5';
+const CARD = 'flex flex-col gap-4 rounded-[24px] bg-white p-[18px] lg:p-6';
 const CARD_TITLE = 'font-body text-[15px] font-semibold leading-[18px] text-[#070b19]';
 const LABEL = 'font-body text-[14px] text-[#4c5b73]';
 
@@ -35,7 +40,7 @@ interface Loaded {
   commission: CommissionSettings | null;
 }
 
-// M-36.6: one service's price, deposit and costs, with what the owner keeps per person
+// M-36.5: one service's costs and what the owner keeps per person, with its price, time and deposit (kept from M-10, the redesign doesn't draw them)
 export function ServicePage() {
   const { business } = useAppData();
   if (business.viewer.role === 'staff') return <Navigate to="/app/locked" replace />;
@@ -80,6 +85,7 @@ function Editor({ service: saved, commission }: Loaded) {
     return { price, minutes, depositMode, depositKind, depositValue, materials };
   });
   const [saving, setSaving] = useState(false);
+  const [editingMaterials, setEditingMaterials] = useState(false);
   const update = (patch: Partial<Draft>) => setDraft((previous) => ({ ...previous, ...patch }));
 
   const percent = draft.depositKind === 'percent';
@@ -144,62 +150,72 @@ function Editor({ service: saved, commission }: Loaded) {
         {saveButton('hidden lg:inline-flex lg:h-10')}
       </div>
 
-      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-2">
-        <section className={cn(CARD, 'max-xl:order-2')}>
-          <h2 className={CARD_TITLE}>{copy.priceAndTime}</h2>
-          <StepperRow label={copy.price} labelClassName="font-body font-normal text-[14px] lg:text-[14px] text-[#4c5b73]" value={draft.price} onChange={(price) => update({ price })} min={PRICE_STEP} step={PRICE_STEP} max={MAX_PRICE} format={formatNaira} valueWidth={104} editable />
-          <div className="flex flex-col gap-3">
-            <p className={LABEL}>{copy.time}</p>
-            <RateChips label={copy.time} options={durations} value={draft.minutes} format={copy.minutes} onChange={(minutes) => update({ minutes })} />
-          </div>
-          <div className="flex flex-col gap-3">
-            <p className={LABEL}>{copy.deposit}</p>
-            <RateChips
-              label={copy.deposit}
-              options={['required', 'optional', 'none'] as const}
-              value={draft.depositMode}
-              format={(mode) => (mode !== 'none' && mode === draft.depositMode ? `${copy.modes[mode]} · ${depositText}` : copy.modes[mode])}
-              onChange={pickDeposit}
-            />
-          </div>
-          {bookingChanged && (
-            <Callout tone="notice" title={serviceCopy.edit.keepTitle(formatNaira(service.price))}>
-              {serviceCopy.edit.keepBody}
-            </Callout>
-          )}
-        </section>
-
-        <section className="flex flex-col gap-3 lg:gap-4 lg:rounded-[20px] lg:border lg:border-[#dce2eb] lg:bg-white lg:p-5">
-          <h2 className={cn(CARD_TITLE, 'max-lg:sr-only')}>{copy.costs}</h2>
-          {/* phones: a card of its own, with the margin below it */}
-          <div className="max-lg:divide-y max-lg:divide-[#dce2eb] max-lg:rounded-[16px] max-lg:border max-lg:border-[#dce2eb] max-lg:bg-white max-lg:px-4 max-lg:py-1 lg:contents">
-            <div className="flex items-center justify-between gap-3 max-lg:py-3">
-              <div className="font-body">
-                <p className="text-[14px] font-semibold leading-[17px] text-[#070b19]">{copy.materials}</p>
-                <p className="mt-0.5 text-[12px] leading-[15px] text-[#4c5b73]">{copy.perVisit}</p>
+      <div className="grid items-start gap-[22px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-[22px] lg:gap-5">
+          {/* M-36.5: what it costs, then who does it */}
+          <ul className="font-body overflow-hidden rounded-[24px] bg-white">
+            <li className="flex flex-col">
+              <div className="flex min-h-[77px] items-center gap-3 p-[18px]">
+                <TileRow
+                  icon={wallet}
+                  title={copy.materials}
+                  text={copy.perVisit}
+                  trailing={
+                    <>
+                      <span className="text-[15px] font-semibold text-[#070b19]">{formatNaira(draft.materials)}</span>
+                      <button type="button" aria-label={copy.editMaterials} aria-expanded={editingMaterials} onClick={() => setEditingMaterials((open) => !open)} className="-mr-1 rounded-[10px] p-1.5 transition hover:bg-[#f4f6fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]">
+                        <img src={pen} alt="" aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    </>
+                  }
+                />
               </div>
-              <StepperRow label={copy.materials} labelClassName="sr-only" value={draft.materials} onChange={(materials) => update({ materials })} step={PRICE_STEP} max={draft.price} format={formatNaira} valueWidth={104} editable />
-            </div>
-            <div className="flex items-center justify-between gap-3 max-lg:py-3">
-              <div className="font-body min-w-0">
-                <p className="text-[14px] font-semibold leading-[17px] text-[#070b19]">{copy.commission}</p>
-                <p className="mt-0.5 text-[12px] leading-[15px] text-[#4c5b73]">
-                  <span className="lg:hidden">{copy.setPerPersonPhone(range)}</span>
-                  <span className="hidden lg:inline">{copy.setPerPerson(range)}</span>
-                </p>
-              </div>
-              <Link to="/app/commission" aria-label={copy.editRates} className="font-body -mr-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded px-1 text-[14px] font-semibold text-[#070b19] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19] lg:hidden">
-                {copy.editRatesPhone}
-                <img src={arrowRight} alt="" aria-hidden="true" className="h-4 w-4" />
+              {editingMaterials && (
+                <div className="flex justify-end px-[18px] pb-4 motion-safe:animate-step">
+                  <StepperRow label={copy.materials} labelClassName="sr-only" value={draft.materials} onChange={(materials) => update({ materials })} step={PRICE_STEP} max={draft.price} format={formatNaira} valueWidth={104} editable />
+                </div>
+              )}
+            </li>
+            <li>
+              <Link to="/app/commission" className="flex min-h-[76px] items-center gap-3 p-[18px] transition-colors hover:bg-[#fdffe3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#070b19]">
+                <TileRow icon={users} title={copy.commission} text={copy.setPerPersonPhone(range)} trailing={<img src={chevronRight} alt="" aria-hidden="true" className="h-4 w-4" />} />
               </Link>
-              <Button variant="outline" className="hidden shrink-0 text-[14px] lg:inline-flex lg:h-10" onClick={() => navigate('/app/commission')}>
-                <ButtonIcon name="arrow-right" />
-                {copy.editRates}
-              </Button>
+            </li>
+          </ul>
+          <p className="font-body -mt-2 flex gap-2.5 text-[13px] italic leading-4 text-[#666666]">
+            <img src={infoMuted} alt="" aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {copy.depends}
+          </p>
+        </div>
+        <div className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+          {commission ? <MarginPerPerson commission={commission} service={{ id: service.id, name: service.name, price: draft.price, materials: draft.materials }} /> : <p className="font-body text-[13px] text-[#666666]">{copy.ratesFailed}</p>}
+        </div>
+        {/* ours, kept from M-10: the redesign doesn't draw price, time and deposit */}
+        <div className="min-w-0 xl:col-start-1">
+          <section className={CARD}>
+            <h2 className={CARD_TITLE}>{copy.priceAndTime}</h2>
+            <StepperRow label={copy.price} labelClassName="font-body font-normal text-[14px] lg:text-[14px] text-[#4c5b73]" value={draft.price} onChange={(price) => update({ price })} min={PRICE_STEP} step={PRICE_STEP} max={MAX_PRICE} format={formatNaira} valueWidth={104} editable />
+            <div className="flex flex-col gap-3">
+              <p className={LABEL}>{copy.time}</p>
+              <RateChips label={copy.time} options={durations} value={draft.minutes} format={copy.minutes} onChange={(minutes) => update({ minutes })} />
             </div>
-          </div>
-          {commission ? <MarginPerPerson commission={commission} service={{ id: service.id, name: service.name, price: draft.price, materials: draft.materials }} /> : <p className="font-body text-[13px] text-[#4c5b73]">{copy.ratesFailed}</p>}
-        </section>
+            <div className="flex flex-col gap-3">
+              <p className={LABEL}>{copy.deposit}</p>
+              <RateChips
+                label={copy.deposit}
+                options={['required', 'optional', 'none'] as const}
+                value={draft.depositMode}
+                format={(mode) => (mode !== 'none' && mode === draft.depositMode ? `${copy.modes[mode]} · ${depositText}` : copy.modes[mode])}
+                onChange={pickDeposit}
+              />
+            </div>
+            {bookingChanged && (
+              <Callout tone="notice" title={serviceCopy.edit.keepTitle(formatNaira(service.price))}>
+                {serviceCopy.edit.keepBody}
+              </Callout>
+            )}
+          </section>
+        </div>
       </div>
 
       {saveButton('mt-5 text-[14px] lg:hidden')}
@@ -208,31 +224,30 @@ function Editor({ service: saved, commission }: Loaded) {
 }
 
 function MarginPerPerson({ commission, service }: { commission: CommissionSettings; service: { id: string; name: string; price: number; materials: number } }) {
-  const owner = commission.people.find((person) => person.role === 'owner');
-  const people = [
-    ...commission.people.filter((person) => person.role === 'staff' && person.services.some((item) => item.id === service.id)),
-    // the owner does every service
-    ...(owner ? [owner] : []),
-  ];
+  const people = commission.people
+    .filter((person) => person.role === 'owner' || person.services.some((item) => item.id === service.id))
+    .map((person) => ({ person, margin: marginFor(person, service, commission.defaultPercent) }))
+    .sort((a, b) => b.margin - a.margin);
   if (people.length === 0) return null;
+  const lowest = people.length > 1 ? people[people.length - 1]!.margin : null;
   return (
-    <>
-      <div className="font-body rounded-[16px] bg-[#e0f7e5] p-4 lg:rounded-[14px]">
-        <h3 className="text-[13px] font-semibold leading-4 text-[#147a3d]">{copy.marginOn(service.name)}</h3>
-        <dl className="mt-2.5 flex flex-col gap-2.5">
-          {people.map((person) => {
-            const margin = marginFor(person, service, commission.defaultPercent);
-            return (
-              <div key={person.memberId} className="flex justify-between gap-3 text-[14px] leading-[18px] text-[#070b19]">
-                <dt>{person.role === 'owner' ? copy.withYou(person.name) : copy.with(person.name, formatRate(rateKind(person), serviceRate(person, service.id, commission.defaultPercent)))}</dt>
-                <dd className={cn('text-[15px] font-semibold', margin < 0 && 'text-[#bf2626]')}>{formatMargin(margin)}</dd>
-              </div>
-            );
-          })}
-        </dl>
-      </div>
-      <p className="font-body text-[13px] leading-4 text-[#4c5b73] lg:hidden">{copy.depends}</p>
-    </>
+    <div className="font-body flex flex-col gap-3">
+      <h2 className="text-[13px] font-medium text-[#666666]">{copy.byWho}</h2>
+      <ul className="flex flex-col gap-4 rounded-[24px] bg-white p-[18px] lg:p-6">
+        {people.map(({ person, margin }) => (
+          <li key={person.memberId}>
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="text-[13px] font-medium text-[#666666]">{person.role === 'owner' ? commissionCopy.list.you(person.name) : `${person.name} · ${formatRate(rateKind(person), serviceRate(person, service.id, commission.defaultPercent))}`}</span>
+              <span className={cn('text-[14px] font-semibold', margin < 0 ? 'text-[#bf2626]' : 'text-[#070b19]')}>{formatMargin(margin)}</span>
+            </p>
+            {/* against the price, so a full bar would mean keeping all of it */}
+            <span aria-hidden="true" className="mt-2 block h-2.5 overflow-hidden rounded-full bg-[#f1f2f5]">
+              <span className={cn('block h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none', margin === lowest ? 'bg-[#eeff00]' : 'bg-[#070b19]')} style={{ width: `${Math.max(0, Math.min(100, (margin / Math.max(1, service.price)) * 100))}%` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

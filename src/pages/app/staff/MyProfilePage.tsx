@@ -1,23 +1,22 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
-import { BackLink } from '@/components/app/BackLink';
-import { AuthHeading } from '@/components/auth/AuthHeading';
 import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
 import { staffCopy } from '@/data/teamCopy';
-import { Avatar } from '@/flows/customers/CustomerParts';
+import { Initial, TileRow } from '@/flows/commission/CommissionParts';
+import { BackButton } from '@/flows/commission/PersonRatePage';
 import { LoadFailed } from '@/flows/customers/LoadFailed';
 import { useLoad } from '@/flows/customers/useLoad';
 import { teamApi, type MyProfile } from '@/services/teamApi';
-import arrowRight from '@/assets/icons/arrow-right.svg';
-import calendar from '@/assets/icons/calendar.svg';
-import check from '@/assets/icons/check.svg';
-import clock from '@/assets/icons/clock.svg';
-import lock from '@/assets/icons/lock.svg';
+import calendar from '@/assets/icons/solar-calendar.svg';
+import checkCircle from '@/assets/icons/solar-check-circle.svg';
+import chevronRight from '@/assets/icons/solar-chevron-right.svg';
+import clock from '@/assets/icons/solar-clock-circle.svg';
+import lock from '@/assets/icons/solar-lock.svg';
 
 const copy = staffCopy.profile;
 
-// M-36.7. no rates and no margins here, the locked row says why
+// M-36.7 (17 December redesign). no rates and no margins here, the locked row says why
 export function MyProfilePage() {
   const navigate = useNavigate();
   const { business } = useAppData();
@@ -26,8 +25,8 @@ export function MyProfilePage() {
   if (business.viewer.role === 'owner') return <Navigate to="/app/profile" replace />;
 
   return (
-    <div className="animate-step flex flex-col lg:pt-2">
-      <BackLink label={copy.back} onClick={() => navigate('/app/more')} className="lg:mb-5" />
+    <div className="animate-step flex flex-col gap-[22px] lg:pt-2">
+      <BackButton label={copy.back} onClick={() => navigate('/app/more')} />
       {state.status === 'failed' ? (
         <LoadFailed message={copy.loadFailed} retryLabel={copy.retry} onRetry={retry} />
       ) : state.status === 'loading' || !showContent ? (
@@ -43,24 +42,23 @@ export function MyProfilePage() {
 
 function Profile({ me, ownerName }: { me: MyProfile; ownerName: string }) {
   return (
-    <div className="flex flex-col gap-4 lg:gap-5">
+    <div className="flex flex-col gap-[22px]">
       <div className="flex items-center gap-3.5 lg:gap-4">
-        <Avatar name={me.name} className="h-16 w-16 text-[25.6px] lg:h-[72px] lg:w-[72px] lg:text-[28.8px]" />
-        <AuthHeading title={me.name} description={copy.at(me.title ?? copy.staff, me.businessName)} className="mb-0 lg:mb-0 lg:[&_h1]:text-[28px] [&>p]:mt-0.5 lg:[&>p]:text-[15px]" />
+        <Initial name={me.name} yellow className="h-14 w-14 text-[21px] lg:h-16 lg:w-16 lg:text-[24px]" />
+        <div className="min-w-0">
+          <h1 className="font-head text-[22px] font-semibold leading-[33px] text-[#070b19] lg:text-[28px] lg:leading-[42px]">{me.name}</h1>
+          <p className="font-body mt-0.5 text-[13px] leading-4 text-[#666666] lg:text-[15px] lg:leading-[18px]">{copy.at(me.title ?? copy.staff, me.businessName)}</p>
+        </div>
       </div>
-      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <ul className="rounded-[20px] border border-[#dce2eb] bg-white px-4 py-1 lg:px-5">
+      <div className="grid items-start gap-[22px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <ul className="font-body overflow-hidden rounded-[24px] bg-white">
           {/* TODO(design): the arrow has no screen to open yet */}
-          <Row icon={check} title={copy.services} text={me.services.length ? me.services.join(', ') : copy.noServices} />
+          <Row icon={checkCircle} title={copy.services} text={me.services.length ? me.services.join(', ') : copy.noServices} />
           <Row icon={clock} title={copy.hours} text={copy.setBy(ownerName)} to="/app/my-hours" />
           <Row icon={calendar} title={copy.bookings} text={copy.today(me.bookingsToday)} to="/app" />
         </ul>
-        <div className="font-body flex items-center gap-3 rounded-[14px] bg-[#edf1f6] px-4 py-3.5 lg:rounded-[20px] lg:p-5">
-          <img src={lock} alt="" aria-hidden="true" className="h-[18px] w-[18px] lg:h-5 lg:w-5" />
-          <div>
-            <p className="text-[14px] font-semibold leading-[17px] text-[#070b19] lg:text-[15px]">{copy.lockedTitle}</p>
-            <p className="mt-0.5 text-[12px] leading-[15px] text-[#4c5b73] lg:text-[13px]">{copy.lockedBody(ownerName)}</p>
-          </div>
+        <div className="font-body flex min-h-[78px] items-center gap-3.5 rounded-[20px] p-[18px] shadow-[inset_0_0_0_1px_#e2e4e9]">
+          <TileRow icon={lock} title={copy.lockedTitle} text={copy.lockedBody(ownerName)} muted />
         </div>
       </div>
     </div>
@@ -68,21 +66,12 @@ function Profile({ me, ownerName }: { me: MyProfile; ownerName: string }) {
 }
 
 function Row({ icon, title, text, to }: { icon: string; title: string; text: string; to?: string }) {
-  const content: ReactNode = (
-    <>
-      <img src={icon} alt="" aria-hidden="true" className="h-[18px] w-[18px] lg:h-5 lg:w-5" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-semibold leading-[17px] text-[#070b19] lg:text-[15px]">{title}</span>
-        <span className="mt-0.5 block text-[12px] leading-[15px] text-[#4c5b73] lg:text-[13px]">{text}</span>
-      </span>
-      <img src={arrowRight} alt="" aria-hidden="true" className="h-4 w-4" />
-    </>
-  );
-  const className = 'font-body flex min-h-[58px] items-center gap-3 py-3 lg:min-h-[67px]';
+  const content: ReactNode = <TileRow icon={icon} title={title} text={text} trailing={<img src={chevronRight} alt="" aria-hidden="true" className="h-4 w-4" />} />;
+  const className = 'flex min-h-[77px] items-center gap-3.5 p-[18px]';
   return (
-    <li className="border-t border-[#dce2eb] first:border-t-0">
+    <li>
       {to ? (
-        <Link to={to} className={`${className} -mx-2 rounded-[10px] px-2 transition-colors hover:bg-[#fdffe3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]`}>
+        <Link to={to} className={`${className} transition-colors hover:bg-[#fdffe3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#070b19]`}>
           {content}
         </Link>
       ) : (
