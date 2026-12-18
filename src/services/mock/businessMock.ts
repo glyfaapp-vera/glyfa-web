@@ -13,6 +13,8 @@ import type {
   Trade,
 } from '../businessTypes';
 
+import { mockSlug } from './bookingLinkMock';
+
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** the end of the business's link, as in the design */
@@ -145,7 +147,7 @@ export const mockBusinessApi: BusinessApi = {
       profile: structuredClone(profile),
       viewer: { role, displayName: role === 'owner' ? OWNER_NAME : 'Chioma' },
       ownerName: OWNER_NAME,
-      bookingPageUrl: bookingUrl(MOCK_BOOKING_SLUG),
+      bookingPageUrl: bookingUrl(mockSlug()),
     };
   },
 

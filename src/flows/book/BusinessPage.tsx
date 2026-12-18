@@ -1,19 +1,25 @@
-import { useEffect, type ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
-import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
+import { SkeletonReveal } from '@/components/ui/Skeleton';
+import { bookingLinkCopy } from '@/data/bookingLinkCopy';
 import { publicProfileCopy as copy } from '@/data/shareCopy';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AuthApiError } from '@/services/authTypes';
 import { publicProfileApi, type PublicProfile, type PublicService } from '@/services/publicProfileApi';
-import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
 import { backDay } from '../services/lifecycleRules';
 import { formatNaira } from '../services/serviceRules';
+import { darkAction, lightAction } from '../services/LifecycleDialogs';
+import { whatsAppLink } from '../calendar/visitRules';
+import offline from '@/assets/illustrations/offline.svg';
+import chat from '@/assets/icons/solar-chat-round-dots.svg';
+import clockCircle from '@/assets/icons/solar-clock-circle.svg';
+import restart from '@/assets/icons/solar-restart.svg';
 import { aboutLine, GLOW, placeLine, ProfileInfo, ProfilePhoto, ProfileStats, VerifiedBadge } from '../share/ProfileParts';
 import { useShareActions } from '../share/useShareActions';
 import { WhoStep } from './WhoStep';
@@ -39,6 +45,8 @@ function Business({ slug, picking }: { slug: string; picking: boolean }) {
     }),
   );
   if (state.status === 'ready' && state.data === null) return <NotFoundPage />;
+  // an old name forwards to the new one for 30 days (M-17b)
+  if (state.status === 'ready' && state.data && state.data.slug !== slug) return <Navigate to={`/book/${state.data.slug}${picking ? '/services' : ''}`} replace />;
 
   return (
     <div className={cn('relative isolate flex min-h-dvh flex-col', picking ? 'bg-white lg:bg-[#f6f8fa]' : 'bg-[#f6f8fa]')}>
@@ -48,13 +56,108 @@ function Business({ slug, picking }: { slug: string; picking: boolean }) {
         style={{ backgroundImage: GLOW }}
       />
       {state.status === 'ready' && showContent && state.data ? (
-        <SkeletonReveal className="flex flex-1 flex-col">{picking ? <PickService profile={state.data} /> : <ProfileCard profile={state.data} />}</SkeletonReveal>
+        <SkeletonReveal className="flex flex-1 flex-col">{picking ? <PickService profile={state.data} /> : state.data.paused ? <PausedCard profile={state.data} /> : <ProfileCard profile={state.data} />}</SkeletonReveal>
+      ) : state.status === 'failed' ? (
+        <CannotLoad onRetry={retry} />
       ) : (
-        <main className="mx-auto w-full max-w-[560px] px-4 pt-16 lg:pt-32">
-          {state.status === 'failed' ? <LoadFailed message={copy.loadFailed} retryLabel={copy.retry} onRetry={retry} /> : showSkeleton && <ListRowsSkeleton rows={4} withPill={false} />}
-        </main>
+        showSkeleton && <Loading />
       )}
     </div>
+  );
+}
+
+const said = bookingLinkCopy.customer;
+const longDay = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const backOnDay = (key: string) => longDay.format(new Date(`${key}T12:00:00`)).replace(',', '');
+const SLOW_MS = 4000;
+
+// M-17b.6: the page's shape while it loads, and a note once it's slow
+function Loading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const block = 'rounded-[20px] bg-[#eceef1] motion-safe:animate-pulse';
+  return (
+    <main aria-busy="true" className="mx-auto flex w-full max-w-[560px] flex-col gap-[22px] px-5 pt-14 lg:pt-20">
+      <div className={cn(block, 'h-[150px] rounded-[24px]')} />
+      <div className="flex flex-col items-center gap-2.5">
+        <div className="h-20 w-20 rounded-full bg-[#eceef1] motion-safe:animate-pulse" />
+        <div className="h-5 w-[180px] rounded-[10px] bg-[#eceef1]" />
+        <div className="h-3.5 w-[120px] rounded-[7px] bg-[#eceef1]" />
+      </div>
+      {[0, 1, 2].map((index) => (
+        <div key={index} className={cn(block, 'h-[76px]')} />
+      ))}
+      {slow && (
+        <p role="status" className="font-body flex items-center gap-2.5 text-[13px] italic text-[#666666]">
+          <img src={clockCircle} alt="" aria-hidden="true" className="h-4 w-4 opacity-60" />
+          {said.slow}
+        </p>
+      )}
+    </main>
+  );
+}
+
+// M-17b.7. the business's number isn't known when nothing loaded, so only Try again
+function CannotLoad({ onRetry }: { onRetry: () => void }) {
+  return (
+    <main className="mx-auto flex w-full max-w-[460px] flex-1 flex-col items-center px-5 pt-[clamp(72px,14vh,140px)] text-center max-lg:min-h-dvh lg:flex-none lg:rounded-[28px] lg:bg-white lg:p-10 lg:mt-24">
+      <img src={offline} alt="" aria-hidden="true" className="h-[153px] w-[180px] lg:h-[170px] lg:w-[200px]" />
+      <h1 className="font-head mt-3.5 text-[22px] font-semibold leading-[33px] text-[#070b19]">{said.failedTitle}</h1>
+      <p className="font-body mt-3.5 text-[14px] leading-[17px] text-[#666666]">{said.failedBody}</p>
+      <p className="font-body mt-3.5 text-[13px] italic text-[#666666]">{said.nothingBooked}</p>
+      <div className="mt-auto w-full pt-8 pb-[calc(2.125rem+env(safe-area-inset-bottom))] lg:mt-6 lg:pb-0">
+        <Button variant="outline" fullWidth className={darkAction} onClick={onRetry}>
+          {said.retry}
+          <img src={restart} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
+        </Button>
+      </div>
+    </main>
+  );
+}
+
+// M-17b.8: not taking bookings, with a way to still reach them
+function PausedCard({ profile }: { profile: PublicProfile }) {
+  const navigate = useNavigate();
+  const paused = profile.paused!;
+  const whatsApp = profile.whatsApp;
+  return (
+    <main className="animate-step mx-auto flex w-full max-w-[560px] flex-1 flex-col gap-[22px] px-5 pt-14 pb-[calc(2.125rem+env(safe-area-inset-bottom))] text-center lg:pt-20">
+      {/* TODO(design): no cover photos yet, so the profile photo stands in */}
+      <div className="flex h-[140px] items-center justify-center rounded-[24px] border border-[#dce2eb] bg-white" style={{ backgroundImage: GLOW }}>
+        <ProfilePhoto profile={profile} className="h-20 w-20 border-4 text-[28px]" />
+      </div>
+      <div>
+        <h1 className="font-head text-[22px] font-semibold leading-[33px] text-[#070b19] lg:text-[26px]">{profile.name}</h1>
+        <p className="font-body mt-1.5 text-[13px] text-[#666666]">{placeLine(profile)}</p>
+      </div>
+      <section className="font-body relative overflow-hidden rounded-[22px] bg-[#f6ff99] p-[18px] text-left">
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[55%] bg-[radial-gradient(circle,rgba(7,11,25,0.12)_1.2px,transparent_1.6px)] bg-[length:12px_12px] [mask-image:linear-gradient(to_left,black,transparent)]" />
+        <div className="relative flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white">
+            <img src={clockCircle} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
+          </span>
+          <div>
+            <p className="text-[15px] font-semibold leading-[18px] text-[#070b19]">{paused.until ? said.backOn(backOnDay(paused.until)) : said.notNow}</p>
+            {paused.until && <p className="mt-0.5 text-[12px] italic text-[#666666]">{said.notNow}</p>}
+          </div>
+        </div>
+        {paused.message && <p className="relative mt-3 text-[14px] leading-[18px] text-[#070b19]">“{paused.message}”</p>}
+      </section>
+      <div className="mt-auto flex flex-col gap-3 lg:mt-2 lg:flex-row-reverse">
+        {whatsApp && (
+          <Button variant="outline" fullWidth className={darkAction} onClick={() => window.open(whatsAppLink(whatsApp), '_blank', 'noopener')}>
+            {said.whatsApp}
+            <img src={chat} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
+          </Button>
+        )}
+        <Button variant="outline" fullWidth className={lightAction} onClick={() => navigate(`/book/${profile.slug}/services`)}>
+          {said.services}
+        </Button>
+      </div>
+    </main>
   );
 }
 
@@ -154,7 +257,7 @@ function PickService({ profile }: { profile: PublicProfile }) {
                 {services.map((service, index) => (
                   // an odd one out fills its row
                   <li key={service.id} className={index === services.length - 1 && index % 2 === 0 ? 'lg:col-span-2' : undefined}>
-                    <ServiceCard service={service} onPick={() => navigate(`/book/${slug}/${service.id}`)} />
+                    <ServiceCard service={profile.paused ? { ...service, backOn: profile.paused.until ?? 'paused' } : service} onPick={() => navigate(`/book/${slug}/${service.id}`)} />
                   </li>
                 ))}
               </ul>
@@ -177,7 +280,7 @@ function ServiceCard({ service, onPick }: { service: PublicService; onPick: () =
           <p className="text-[16px] font-semibold leading-[19px] break-words lg:text-[18px] lg:leading-[22px]">{service.name}</p>
           <p className="mt-1 text-[13px] leading-4 lg:mt-2 lg:text-[15px] lg:leading-[18px]">{copy.pick.line(service.minutes, formatNaira(service.price))}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-[#f6ff99] px-2.5 py-1 text-[12px] font-semibold leading-[15px] text-[#070b19]">{copy.pick.backOn(backDay(service.backOn))}</span>
+        <span className="shrink-0 rounded-full bg-[#f6ff99] px-2.5 py-1 text-[12px] font-semibold leading-[15px] text-[#070b19]">{service.backOn === 'paused' ? said.notNow : copy.pick.backOn(backDay(service.backOn))}</span>
       </div>
     );
   }

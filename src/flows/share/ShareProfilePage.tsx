@@ -212,7 +212,7 @@ function ManageTab({ profile, hours }: { profile: PublicProfile; hours: Business
         <Row icon="edit" title={rows.details.title} body={rows.details.body} phoneBody onClick={() => navigate('/app/profile')} />
         <Row icon="check" title={rows.services.title} body={rows.services.body(profile.services.length)} onClick={() => navigate('/app/services')} />
         <Row icon="clock" title={rows.hours.title} body={hours ? hoursLine(hours) : rows.hours.none} onClick={() => navigate('/app/profile/hours')} />
-        <Row icon="qr-code" title={rows.link.title} body={link} lastInGroup onClick={toShare} />
+        <Row icon="qr-code" title={rows.link.title} body={link} lastInGroup onClick={() => navigate(`${PATH}/link`)} />
         <Row icon="eye" title={rows.view.title} body={rows.view.body} onClick={openPage} />
         <Row icon="download" title={rows.qr.title} body={rows.qr.body} lastInGroup onClick={() => void downloadQr()} />
       </ul>

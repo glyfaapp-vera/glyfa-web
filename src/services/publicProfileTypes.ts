@@ -31,6 +31,10 @@ export interface PublicProfile {
   /** ISO 8601, the soonest start for any service with anyone. null = nothing in the next 7 days */
   nextFree: string | null;
   services: PublicService[];
+  /** not taking bookings for now (M-17b). null or left out when it is */
+  paused?: { until: string | null; message: string } | null;
+  /** E.164, for customers to message the business. null when it isn't shared */
+  whatsApp?: string | null;
 }
 
 /** someone who does a service */

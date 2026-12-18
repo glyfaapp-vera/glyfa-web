@@ -10,7 +10,7 @@ import { AuthApiError } from '../authTypes';
 import type { CalendarBooking } from '../availabilityTypes';
 import type { BookingPage, ConfirmedBooking, PayResult, PublicBookingApi, SlotHold, SlotOffer } from '../publicBookingTypes';
 import { MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE, mockAvailabilityOf, mockBusyAsBookings } from './availabilityMock';
-import { MOCK_BOOKING_SLUG } from './businessMock';
+import { mockKnownSlug } from './bookingLinkMock';
 import { mockBookableService, mockStaffDoes } from './serviceMock';
 import { ledger, logEvent } from './slotLedger';
 
@@ -21,7 +21,7 @@ const RIVAL = 'Funke';
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function page(slug: string, serviceId: string, staffId: string): BookingPage {
-  if (slug !== MOCK_BOOKING_SLUG) throw new AuthApiError('not-found', 'No booking page at this link');
+  if (!mockKnownSlug(slug)) throw new AuthApiError('not-found', 'No booking page at this link');
   const service = mockBookableService(serviceId);
   const staff = MOCK_PEOPLE.find((person) => person.id === staffId);
   if (!service || !staff || !mockStaffDoes(staffId, serviceId)) throw new AuthApiError('not-found', 'This service is not offered with this person');
@@ -75,7 +75,7 @@ const receipts = new Map<string, ConfirmedBooking>();
 /** confirms a hold, with its deposit or without */
 async function book(slug: string, holdId: string, requestId: string, paying: boolean): Promise<PayResult> {
   await wait(900);
-  if (slug !== MOCK_BOOKING_SLUG) throw new AuthApiError('not-found', 'No booking page at this link');
+  if (!mockKnownSlug(slug)) throw new AuthApiError('not-found', 'No booking page at this link');
 
   // the same request again, or another request for a hold that's already paid
   const firstId = ledger.payments.get(requestId) ?? ledger.paidHolds.get(holdId);
@@ -182,7 +182,7 @@ export const mockPublicBookingApi: PublicBookingApi = {
 
   async releaseHold(slug, holdId) {
     await wait(200);
-    if (slug !== MOCK_BOOKING_SLUG) throw new AuthApiError('not-found', 'No booking page at this link');
+    if (!mockKnownSlug(slug)) throw new AuthApiError('not-found', 'No booking page at this link');
     ledger.holds = ledger.holds.filter((hold) => hold.id !== holdId || ledger.paidHolds.has(hold.id));
   },
 
