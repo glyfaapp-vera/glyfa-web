@@ -1,110 +1,79 @@
 import { useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
-import { BackLink } from '@/components/app/BackLink';
-import { AuthHeading } from '@/components/auth/AuthHeading';
-import { TweenNumber } from '@/components/effects/TweenNumber';
 import { Button } from '@/components/ui/Button';
-import { ButtonIcon } from '@/components/ui/ButtonIcon';
-import { gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
-import { darkButtonClass } from '@/components/ui/buttonStyles';
 import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
+import { Switch } from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
 import { commissionCopy } from '@/data/commissionCopy';
 import { cn } from '@/lib/cn';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
+import { useIsDesktop } from '@/lib/useMediaQuery';
 import { commissionApi, type CommissionKind, type CommissionPerson, type CommissionRate, type CommissionSettings } from '@/services/commissionApi';
-import { Avatar, SwitchRow } from '../customers/CustomerParts';
 import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
+import { darkAction } from '../services/LifecycleDialogs';
 import { formatNaira } from '../services/serviceRules';
-import { cleanRate, earns, formatMargin, formatRate, hasRate, marginFor, rateKind, rateValue, sameRate, serviceRate } from './commissionRules';
-import { RateChips, RateStepper } from './RateParts';
-import edit from '@/assets/icons/edit.svg';
-import eye from '@/assets/icons/eye.svg';
+import { CommissionPage } from './CommissionPage';
+import { DarkChoices, Initial, SplitRing } from './CommissionParts';
+import { cleanRate, earns, formatMargin, formatRate, marginFor, rateKind, rateValue, sameRate, serviceRate } from './commissionRules';
+import { RateStepper } from './RateParts';
+import checkCircle from '@/assets/icons/solar-check-circle.svg';
+import chevronLeft from '@/assets/icons/solar-chevron-left.svg';
+import close from '@/assets/icons/solar-close-circle.svg';
+import infoMuted from '@/assets/icons/solar-info-muted.svg';
+import restart from '@/assets/icons/solar-restart.svg';
 
 const copy = commissionCopy.person;
 const list = commissionCopy.list;
 const QUICK: Record<CommissionKind, readonly number[]> = { percent: [10, 15, 20, 25], fixed: [500, 1000, 1500, 2000] };
 const STEP: Record<CommissionKind, number> = { percent: 5, fixed: 500 };
+const KINDS: readonly CommissionKind[] = ['percent', 'fixed'];
 
-const marginColor = (amount: number) => (amount < 0 ? 'text-[#bf2626]' : 'text-[#147a3d]');
-
-// M-36.2 and 36.3. owner only
+// M-36.2 and 36.3. phones get a page; desktop opens it beside the list (CommissionPage)
 export function PersonRatePage() {
   const { business } = useAppData();
+  const desktop = useIsDesktop();
+  const { memberId = '' } = useParams();
   if (business.viewer.role === 'staff') return <Navigate to="/app/locked" replace />;
-  return <OwnerPersonRatePage />;
+  if (desktop) return <CommissionPage selectedId={memberId} />;
+  return <PhonePersonRate memberId={memberId} />;
 }
 
-function OwnerPersonRatePage() {
-  const { memberId = '' } = useParams();
+function PhonePersonRate({ memberId }: { memberId: string }) {
   const navigate = useNavigate();
   const { state, retry, showSkeleton, showContent } = useLoad<CommissionSettings>(() => commissionApi.getCommission());
-
   const person = state.status === 'ready' ? state.data.people.find((item) => item.memberId === memberId) : undefined;
   // the owner earns none, and an old link can point at someone who left
   if (state.status === 'ready' && person?.role !== 'staff') return <Navigate to="/app/commission" replace />;
 
   return (
-    <div className="animate-step flex flex-col max-lg:pb-24 lg:pt-2">
-      <BackLink label={copy.back} onClick={() => navigate('/app/commission')} className="lg:mb-5" />
+    <div className="animate-step flex flex-col gap-[22px] pb-28">
+      <BackButton label={copy.back} onClick={() => navigate('/app/commission')} />
       {state.status === 'failed' ? (
         <LoadFailed message={list.loadFailed} retryLabel={list.retry} onRetry={retry} />
       ) : state.status === 'loading' || !showContent || !person ? (
         showSkeleton && <ListRowsSkeleton rows={4} withPill={false} />
       ) : (
         <SkeletonReveal>
-          <div className="grid items-start gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
-            <PeopleList settings={state.data} selectedId={memberId} />
-            <Editor key={memberId} person={person} defaultPercent={state.data.defaultPercent} />
-          </div>
+          <PersonEditor key={memberId} person={person} defaultPercent={state.data.defaultPercent} />
         </SkeletonReveal>
       )}
     </div>
   );
 }
 
-function PeopleList({ settings, selectedId }: { settings: CommissionSettings; selectedId: string }) {
+export function BackButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <ul className="hidden flex-col gap-1.5 rounded-[20px] border border-[#dce2eb] bg-white p-3 xl:flex">
-      {settings.people.map((person) => {
-        const owner = person.role === 'owner';
-        const row = (
-          <>
-            <Avatar name={person.name} className="h-[34px] w-[34px] text-[13.6px]" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-semibold leading-[17px] text-[#070b19]">{owner ? list.you(person.name) : person.name}</span>
-              <span className="mt-px block text-[12px] leading-[15px] text-[#4c5b73]">{owner ? list.owner : (person.title ?? list.staff)}</span>
-            </span>
-            <span className={cn('font-head text-[15px] font-semibold', owner ? 'text-[#4c5b73]' : 'text-[#070b19]')}>
-              {owner ? list.none : hasRate(person, settings.defaultPercent) ? formatRate(rateKind(person), rateValue(person, settings.defaultPercent)) : list.none}
-            </span>
-          </>
-        );
-        const rowClass = 'font-body flex min-h-[54px] items-center gap-2.5 rounded-[12px] px-2.5 py-2';
-        return (
-          <li key={person.memberId}>
-            {owner ? (
-              <div className={rowClass}>{row}</div>
-            ) : (
-              <Link
-                to={`/app/commission/person/${person.memberId}`}
-                replace
-                aria-current={person.memberId === selectedId ? 'true' : undefined}
-                className={cn(rowClass, 'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]', person.memberId === selectedId ? 'bg-[#f6ff99]' : 'hover:bg-[#fdffe3]')}
-              >
-                {row}
-              </Link>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <button type="button" onClick={onClick} className="font-body inline-flex items-center gap-1.5 self-start rounded text-[15px] font-medium text-[#070b19] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]">
+      <img src={chevronLeft} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
+      {label}
+    </button>
   );
 }
 
-function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultPercent: number | null }) {
+/** `inline`: inside the desktop panel, with a close button and the save row at its foot */
+export function PersonEditor({ person, defaultPercent, inline = false, onClose }: { person: CommissionPerson; defaultPercent: number | null; inline?: boolean; onClose?: () => void }) {
   const navigate = useNavigate();
   const toast = useToast();
   const before: CommissionRate = { kind: person.kind, value: person.value, serviceRates: person.serviceRates };
@@ -122,8 +91,8 @@ function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultP
   const ownCount = Object.keys(next.serviceRates).length;
   const { services } = person;
   const example = services[0];
-  const maxOf = (price: number) => (kind === 'percent' ? 100 : price);
   const highest = Math.max(0, ...services.map((service) => service.price));
+  const set = (value: number) => setDraft((previous) => ({ ...previous, kind, value }));
 
   function pickKind(to: CommissionKind) {
     if (to === kind) return;
@@ -170,173 +139,109 @@ function Editor({ person, defaultPercent }: { person: CommissionPerson; defaultP
   }
 
   const beforeText = formatRate(rateKind(before), rateValue(before, defaultPercent));
-  const onDefault = before.value === null;
+  const onDefault = before.value === null && defaultPercent !== null;
   const summary = different && ownCount > 0 ? copy.changed(ownCount) : changed ? copy.was(beforeText, onDefault) : copy.now(beforeText, onDefault);
+  const canSave = changed && (services.length > 0 || defaultPercent !== null);
 
-  return (
-    <section className="flex min-w-0 flex-col gap-3 lg:gap-[18px] lg:rounded-[20px] lg:border lg:border-[#dce2eb] lg:bg-white lg:p-7">
-      <div className="flex items-center gap-3">
-        <Avatar name={person.name} className="h-12 w-12 text-[19px] lg:h-[52px] lg:w-[52px] lg:text-[20.8px]" />
-        <AuthHeading
-          title={copy.title(person.name)}
-          description={different ? copy.unless(baseText) : services.map((service) => service.name).join(', ') || list.noServices}
-          className="mb-0 min-w-0 lg:mb-0 [&_h1]:text-[20px] lg:[&_h1]:text-[22px] [&>p]:mt-0.5 [&>p]:text-[13px]"
-        />
+  const header = (
+    <div className="flex items-start gap-3.5">
+      <Initial name={person.name} yellow className="h-12 w-12 text-[18px]" />
+      <div className="min-w-0 flex-1">
+        <h1 className="font-head text-[20px] font-semibold leading-[30px] text-[#070b19]">{!inline && different ? copy.perServiceTitle(person.name) : copy.title(person.name)}</h1>
+        <p className="font-body mt-0.5 text-[13px] leading-4 text-[#666666]">{different ? copy.unlessShort(baseText) : services.map((service) => service.name).join(', ') || list.noServices}</p>
       </div>
+      {inline && onClose && (
+        <button type="button" aria-label={copy.close} onClick={onClose} className="-mr-1 rounded-full p-1 transition hover:bg-[#f4f6fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]">
+          <img src={close} alt="" aria-hidden="true" className="h-6 w-6" />
+        </button>
+      )}
+    </div>
+  );
 
-      {different ? (
-        <>
-          <SwitchRow title={copy.differentTitle} description={copy.differentOn(ownCount)} checked disabled={saving} onChange={toggleDifferent} />
-          <div className="lg:overflow-hidden lg:rounded-[16px] lg:border lg:border-[#dce2eb]">
-            <div aria-hidden="true" className="font-body hidden h-[35px] grid-cols-[minmax(0,1.6fr)_1fr_1fr_160px] items-center px-[18px] text-[12px] font-semibold text-[#4c5b73] lg:grid">
-              <span>{copy.columns.service}</span>
-              <span>{copy.columns.price}</span>
-              <span>{copy.columns.margin}</span>
-              <span className="text-right">{copy.columns.rate}</span>
-            </div>
-            <ul className="max-lg:flex max-lg:flex-col max-lg:gap-2">
-              {services.map((service) => {
-                const rate = serviceRate(draft, service.id, defaultPercent);
-                const own = rate !== base;
-                const margin = marginFor({ ...draft, role: 'staff' }, service, defaultPercent);
-                return (
-                  <li
-                    key={service.id}
-                    className={cn(
-                      'font-body flex min-h-[59px] items-center gap-3 border-[#dce2eb] px-3.5 py-2.5 text-[14px] transition-colors max-lg:rounded-[16px] max-lg:border lg:grid lg:min-h-[55px] lg:grid-cols-[minmax(0,1.6fr)_1fr_1fr_160px] lg:gap-0 lg:border-t lg:px-[18px]',
-                      own && 'bg-[#f6ff99]',
-                    )}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="text-[15px] font-semibold leading-[18px] text-[#070b19] lg:text-[14px]">{service.name}</span>
-                        {own && <span className="hidden rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold leading-[13px] text-[#070b19] lg:inline">{copy.own}</span>}
-                      </span>
-                      <span className="mt-0.5 block text-[12px] leading-[15px] text-[#4c5b73] lg:hidden">{copy.line(formatNaira(service.price), formatMargin(margin))}</span>
-                    </span>
-                    <span className="hidden text-[#4c5b73] lg:block">{formatNaira(service.price)}</span>
-                    <span className={cn('hidden font-semibold lg:block', marginColor(margin))}>{formatMargin(margin)}</span>
-                    <span className="flex justify-end">
-                      <RateStepper
-                        label={service.name}
-                        value={rate}
-                        disabled={saving}
-                        onChange={(value) => setDraft((previous) => ({ ...previous, serviceRates: { ...previous.serviceRates, [service.id]: value } }))}
-                        format={(value) => formatRate(kind, value)}
-                        step={STEP[kind]}
-                        max={maxOf(service.price)}
-                      />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          {ownCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setDraft((previous) => ({ ...previous, serviceRates: {} }))}
-              className="font-body flex items-center gap-1.5 self-start rounded text-[13px] font-semibold text-[#070b19] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-2"
-            >
-              <img src={edit} alt="" aria-hidden="true" className="h-3.5 w-3.5" />
-              {copy.reset(baseText)}
-            </button>
-          )}
-          <p className="font-body flex items-center gap-2.5 rounded-[14px] bg-[#edf1f6] px-3.5 py-3 text-[13px] font-medium leading-4 text-[#070b19] lg:hidden">
-            <img src={eye} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
-            {copy.highlighted}
-          </p>
-        </>
-      ) : (
-        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:gap-6">
-          <div className="flex flex-col gap-3 lg:gap-4">
-            {commissionApi.hasFixedRates && (
-              <div role="group" aria-label={copy.kindLabel} className="relative grid grid-cols-2 gap-1 rounded-full bg-[#edf1f6] p-1 lg:bg-[#f7f9fc]">
-                <GooeyPill activeKey={kind} fill="bg-white" className="drop-shadow-[0_2px_3px_rgba(5,13,31,0.12)]" />
-                {(['percent', 'fixed'] as const).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-pressed={kind === option}
-                    data-goo-active={kind === option}
-                    disabled={saving}
-                    onClick={() => pickKind(option)}
-                    className={cn(
-                      'group font-body h-[37px] rounded-full text-[14px] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]',
-                      kind === option ? 'font-semibold text-[#070b19]' : 'font-medium text-[#4c5b73] hover:text-[#070b19]',
-                    )}
-                  >
-                    <span className={gooeyLabel}>{copy.kinds[option]}</span>
-                  </button>
-                ))}
+  const differentSwitch = services.length > 0 && (
+    <div className="font-body flex items-center gap-3 rounded-[20px] bg-white px-[18px] py-4 shadow-[inset_0_0_0_1px_#eef0f3]">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold leading-[18px] text-[#070b19]">{copy.differentTitle}</p>
+        <p className="mt-0.5 text-[13px] leading-4 text-[#666666]">{different ? copy.differentOn(ownCount) : copy.differentOff(baseText)}</p>
+      </div>
+      <Switch size="lg" checked={different} disabled={saving} label={copy.differentTitle} onChange={toggleDifferent} />
+    </div>
+  );
+
+  const body = different ? (
+    <>
+      {differentSwitch}
+      <ul className="font-body overflow-hidden rounded-[24px] bg-white">
+        {services.map((service) => {
+          const rate = serviceRate(draft, service.id, defaultPercent);
+          const own = rate !== base;
+          const margin = marginFor({ ...draft, role: 'staff' }, service, defaultPercent);
+          return (
+            <li key={service.id} className={cn('flex min-h-[70px] items-center gap-3 px-[18px] py-4 transition-colors', own && 'bg-[#f6ff99]')}>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold leading-[18px] text-[#070b19]">{service.name}</p>
+                <p className="mt-1 text-[13px] leading-4 text-[#666666]">{copy.line(formatNaira(service.price), formatMargin(margin))}</p>
               </div>
-            )}
-            <div className="py-1">
-              {/* fixed amounts are longer, so they get a smaller figure */}
-              <div className={cn('flex justify-center', kind === 'fixed' && '[&_.font-head]:text-[26px]')}>
-                <RateStepper size="lg" label={copy.rate} value={base} disabled={saving} onChange={(value) => setDraft((previous) => ({ ...previous, kind, value }))} format={(value) => formatRate(kind, value)} step={STEP[kind]} max={kind === 'percent' ? 100 : highest} />
-              </div>
-            </div>
-            <RateChips label={copy.quick} options={QUICK[kind]} value={base} format={(value) => formatRate(kind, value)} onChange={(value) => setDraft((previous) => ({ ...previous, kind, value }))} />
-          </div>
-          {example && <Example person={person} draft={draft} defaultPercent={defaultPercent} rateText={baseText} service={example} />}
-          {services.length > 0 ? (
-            <div className="lg:col-start-1">
-              <SwitchRow title={copy.differentTitle} description={copy.differentOff(baseText)} checked={false} disabled={saving} onChange={toggleDifferent} />
-            </div>
-          ) : (
-            <p className="font-body text-[13px] text-[#4c5b73]">{copy.noServices(person.name)}</p>
-          )}
+              <RateStepper label={service.name} value={rate} disabled={saving} onChange={(value) => setDraft((previous) => ({ ...previous, serviceRates: { ...previous.serviceRates, [service.id]: value } }))} format={(value) => formatRate(kind, value)} step={STEP[kind]} max={kind === 'percent' ? 100 : service.price} />
+            </li>
+          );
+        })}
+      </ul>
+      {ownCount > 0 && (
+        <button type="button" onClick={() => setDraft((previous) => ({ ...previous, serviceRates: {} }))} className="font-body -mt-2 flex items-center gap-1.5 self-start rounded text-[13px] font-semibold text-[#007782] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]">
+          <img src={restart} alt="" aria-hidden="true" className="h-4 w-4 [filter:invert(29%)_sepia(80%)_saturate(1200%)_hue-rotate(155deg)]" />
+          {copy.reset(baseText)}
+        </button>
+      )}
+      <p className="font-body -mt-1 flex gap-2.5 text-[13px] italic leading-4 text-[#666666]">
+        <img src={infoMuted} alt="" aria-hidden="true" className="h-4 w-4 shrink-0" />
+        {copy.highlighted}
+      </p>
+    </>
+  ) : (
+    <>
+      {commissionApi.hasFixedRates && <DarkChoices label={copy.kindLabel} options={KINDS} value={kind} format={(option) => copy.kinds[option]} onChange={pickKind} disabled={saving} className="grid grid-cols-2" itemClassName="h-9 w-full" />}
+      <div className={cn('flex justify-center', kind === 'fixed' && '[&_.font-head]:text-[26px]')}>
+        <RateStepper size="lg" label={copy.rate} value={base} disabled={saving} onChange={set} format={(value) => formatRate(kind, value)} step={STEP[kind]} max={kind === 'percent' ? 100 : highest} />
+      </div>
+      <DarkChoices label={copy.quick} options={QUICK[kind]} value={base} format={(value) => formatRate(kind, value)} onChange={set} disabled={saving} className="justify-center" />
+      {example && (
+        <div className="flex flex-col gap-3">
+          <p className="font-body text-[13px] font-medium text-[#666666]">{copy.split(formatNaira(example.price), example.name)}</p>
+          <SplitRing
+            total={example.price}
+            caption={example.name}
+            className={inline ? 'p-0 lg:p-0' : undefined}
+            materials={{ label: copy.materials, amount: example.materials }}
+            commission={{ label: copy.theirs(person.name, formatRate(kind, serviceRate(draft, example.id, defaultPercent))), amount: earns(kind, serviceRate(draft, example.id, defaultPercent), example.price) }}
+            margin={{ label: copy.yourMargin, amount: marginFor({ ...draft, role: 'staff' }, example, defaultPercent) }}
+          />
         </div>
       )}
-
-      <footer className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:bg-white max-lg:px-5 max-lg:pt-3.5 max-lg:pb-[calc(1.25rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 border-[#dce2eb] lg:border-t lg:pt-4">
-        <div className="font-body min-w-0 flex-1">
-          <p className="text-[15px] font-semibold leading-[18px] text-[#070b19] lg:text-[14px]">{summary}</p>
-          <p className="mt-0.5 text-[12px] leading-[15px] text-[#4c5b73]">
-            <span className="lg:hidden">{copy.appliesShort}</span>
-            <span className="hidden lg:inline">{copy.applies}</span>
-          </p>
-        </div>
-        <Button variant="outline" className="hidden lg:inline-flex lg:h-[42px]" disabled={saving} onClick={() => navigate('/app/commission')}>
-          {copy.cancel}
-        </Button>
-        <Button variant="outline" loading={saving} disabled={!changed || (services.length === 0 && defaultPercent === null)} className={cn(darkButtonClass, 'h-11 text-[14px] lg:h-[42px]')} onClick={() => void save()}>
-          <ButtonIcon name="check" />
-          {copy.save}
-        </Button>
-      </footer>
-    </section>
+      {/* not drawn in the redesign, but it's the way to 36.3 */}
+      {differentSwitch}
+      {services.length === 0 && <p className="font-body text-[13px] text-[#666666]">{copy.noServices(person.name)}</p>}
+    </>
   );
-}
 
-function Example({ person, draft, defaultPercent, rateText, service }: { person: CommissionPerson; draft: CommissionRate; defaultPercent: number | null; rateText: string; service: CommissionPerson['services'][number] }) {
-  const margin = marginFor({ ...draft, role: 'staff' }, service, defaultPercent);
-  const rows = [
-    { label: copy.price, value: formatNaira(service.price) },
-    { label: copy.materials, value: `− ${formatNaira(service.materials)}` },
-    { label: copy.theirs(person.name, rateText), value: `− ${formatNaira(earns(rateKind(draft), rateValue(draft, defaultPercent), service.price))}` },
-  ];
-  return (
-    <div className="font-body rounded-[16px] bg-white px-4 py-2 text-[14px] max-lg:border max-lg:border-[#dce2eb] lg:row-span-2">
-      <div className="flex justify-between gap-3 py-2 text-[13px] text-[#4c5b73]">
-        <span className="font-semibold">{copy.example(service.name)}</span>
-        <span>{copy.perVisit}</span>
+  const footer = (
+    <footer className={cn('font-body flex items-center gap-3', inline ? 'pt-1' : 'fixed inset-x-0 bottom-0 z-30 border-t border-[#e2e4e9] bg-white px-5 pt-4 pb-[calc(2.125rem+env(safe-area-inset-bottom))]')}>
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-semibold leading-[17px] text-[#070b19]">{summary}</p>
+        <p className="mt-0.5 text-[12px] italic leading-[15px] text-[#666666]">{copy.appliesShort}</p>
       </div>
-      <dl>
-        {rows.map((row) => (
-          <div key={row.label} className="flex justify-between gap-3 py-[7px] lg:py-[9px]">
-            <dt className="text-[#4c5b73]">{row.label}</dt>
-            <dd className="font-semibold text-[#070b19]">{row.value}</dd>
-          </div>
-        ))}
-        <div className="mt-0.5 flex items-center justify-between gap-3 border-t border-[#dce2eb] py-2.5">
-          <dt className="font-semibold text-[#070b19]">{copy.margin}</dt>
-          <dd className={cn('text-[16px] font-semibold lg:text-[18px]', marginColor(margin))}>
-            <TweenNumber value={margin} format={formatMargin} duration={320} />
-          </dd>
-        </div>
-      </dl>
-    </div>
+      <Button variant="outline" loading={saving} disabled={!canSave} className={cn(darkAction, 'h-[46px] rounded-[16px] px-[22px] lg:h-[46px] lg:rounded-[16px]')} onClick={() => void save()}>
+        <img src={checkCircle} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
+        {copy.save}
+      </Button>
+    </footer>
+  );
+
+  return (
+    <section className={cn('flex min-w-0 flex-col gap-[22px]', inline && 'rounded-[24px] bg-white p-6')}>
+      {header}
+      {body}
+      {footer}
+    </section>
   );
 }
