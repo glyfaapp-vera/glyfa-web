@@ -137,6 +137,9 @@ export const router = createBrowserRouter([
               { path: 'time-off/:requestId', lazy: screen(() => import('@/flows/hours/TimeOffRequests'), 'TimeOffRequestPage') },
               { path: 'bookings/:bookingId', lazy: screen(() => import('@/flows/staffBookings/VisitPage'), 'VisitPage') },
               { path: 'ask-owner', lazy: screen(() => import('@/flows/staffBookings/AskOwnerPage'), 'AskOwnerPage') },
+              // M-41. the settings send staff to the locked page themselves
+              { path: 'alerts', lazy: screen(() => import('@/flows/alerts/AlertsPage'), 'AlertsPage') },
+              { path: 'alerts/settings', lazy: screen(() => import('@/flows/alerts/AlertSettingsPage'), 'AlertSettingsPage') },
               { path: 'activity', lazy: screen(() => import('@/pages/app/TeamActivityPage'), 'TeamActivityPage') },
               // owner only, the page sends staff to the locked page itself
               { path: 'booking-link/link/:step?', lazy: screen(() => import('@/flows/share/BookingLinkPage'), 'BookingLinkPage') },

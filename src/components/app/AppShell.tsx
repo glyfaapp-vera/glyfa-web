@@ -10,6 +10,7 @@ import { businessApi, type BusinessProfileState } from '@/services/businessApi';
 import { homeApi, type HomeSummary } from '@/services/homeApi';
 import { securityApi } from '@/services/securityApi';
 import { useSession } from '@/session/SessionProvider';
+import { AlertsBell } from '@/flows/alerts/AlertsBell';
 import { AppHeader } from './AppHeader';
 import { cn } from '@/lib/cn';
 import { InAppShellContext } from './inAppShell';
@@ -48,7 +49,8 @@ function activeKeyFor(pathname: string): string {
   const segment = pathname.replace(/^\/app\/?/, '').split('/')[0] ?? '';
   if (!segment) return 'home';
   if (['services', 'team', 'booking-link', 'customers', 'commission', 'team-hours', 'my-hours', 'me', 'activity', 'staff', 'payout', 'payout-phone', 'share-record', 'review-bookings'].includes(segment)) return 'more';
-  if (['time-off', 'bookings', 'ask-owner'].includes(segment)) return 'home';
+  if (pathname.startsWith('/app/alerts/settings')) return 'more';
+  if (['time-off', 'bookings', 'ask-owner', 'alerts'].includes(segment)) return 'home';
   return segment;
 }
 
@@ -136,13 +138,17 @@ export function AppShell() {
   // the business profile starts at the top of the screen on phones, with its own buttons there
   const ownHeader = /^\/app\/booking-link(\/(?!link)|$)/.test(pathname);
   // the calendar's person columns and the customer, commission, hours and service pages use the design's full width
-  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share|link))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
+  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(alerts(\/settings)?|calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share|link))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (
     // the design's light grey page behind white cards on desktop
     <div className="min-h-screen bg-white lg:bg-[#f7f9fc]">
-      <AppHeader businessName={business?.profile.name ?? null} logoUrl={logoUrl} className={ownHeader ? 'max-lg:hidden' : undefined} />
+      <AppHeader
+        businessName={business?.profile.name ?? null}
+        logoUrl={logoUrl}
+        bell={business && <AlertsBell staff={business.viewer.role === 'staff'} bookingUrl={business.bookingPageUrl} />}
+        className={ownHeader ? 'max-lg:hidden' : undefined} />
 
       <div
         className={cn(

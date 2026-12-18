@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
 import { QUICK_ACTION_ICON_URLS } from '@/data/assets';
+import { NeedsYouStrip } from '@/flows/alerts/NeedsYouStrip';
 import { homeCopy } from '@/data/homeCopy';
 import {
   canShareBookingLink,
@@ -62,6 +63,7 @@ function SetupHome({ name, businessName, setup }: { name: string; businessName: 
   return (
     <div className="animate-step flex flex-col">
       <GreetingBanner title={`${greetingFor(new Date())}, ${name}`} subtitle={businessName} />
+      <NeedsYouStrip className="mt-5" />
       <TimeOffRequests className="mt-4" />
 
       <div className="mt-5 mb-3 flex items-center gap-3">
@@ -157,6 +159,7 @@ function DailyHome({ name, home }: { name: string; home: Extract<HomeSummary, { 
         title={`${greetingFor(new Date())}, ${name}`}
         subtitle={copy.todayLine(formatShortDate(new Date()), home.today.length)}
       />
+      <NeedsYouStrip className="mt-5" />
       <TimeOffRequests className="mt-4" />
 
       <div className="mt-4 grid grid-cols-3 gap-2.5">
