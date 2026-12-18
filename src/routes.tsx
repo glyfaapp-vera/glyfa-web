@@ -127,6 +127,7 @@ export const router = createBrowserRouter([
               { path: 'commission', lazy: screen(() => import('@/flows/commission/CommissionPage'), 'CommissionPage') },
               { path: 'commission/margins', lazy: screen(() => import('@/flows/commission/MarginsPage'), 'MarginsPage') },
               { path: 'commission/person/:memberId', lazy: screen(() => import('@/flows/commission/PersonRatePage'), 'PersonRatePage') },
+              { path: 'services', lazy: screen(() => import('@/flows/services/ServicesPage'), 'ServicesPage') },
               { path: 'services/item/:serviceId', lazy: screen(() => import('@/flows/services/ServicePage'), 'ServicePage') },
               { path: 'me', lazy: screen(() => import('@/pages/app/staff/MyProfilePage'), 'MyProfilePage') },
               // the screens themselves send staff to M-34.7 and owners away from My hours
@@ -160,7 +161,7 @@ export const router = createBrowserRouter([
           // the list itself is inside the app (TeamPage); add, invited and permissions stay here
           { path: 'app/team/:step', lazy: screen(() => import('@/flows/team/TeamFlow'), 'TeamFlow') },
           { path: 'app/payout/:step?', lazy: screen(() => import('@/flows/payout/PayoutFlow'), 'PayoutFlow') },
-          { path: 'app/services/:step?', lazy: screen(() => import('@/flows/services/ServiceFlow'), 'ServiceFlow') },
+          { path: 'app/services/:step', lazy: screen(() => import('@/flows/services/ServiceFlow'), 'ServiceFlow') },
           { path: 'app/locked', lazy: screen(() => import('@/pages/app/staff/LockedPage'), 'LockedPage') },
         ],
       },

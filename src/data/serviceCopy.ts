@@ -5,10 +5,9 @@ export const servicesHeroCopy = {
 
 export const serviceCopy = {
   list: {
-    title: 'Services and prices',
-    description: 'Customers see these when they book. You choose which ones need a deposit.',
+    title: 'Services',
     empty: 'No services yet. Add your first so customers can book you.',
-    add: 'Add a service',
+    add: 'Add',
     loadFailed: 'We could not load your services.',
     retry: 'Try again',
     devFill: "Dev only: fill with the design's 4 services",

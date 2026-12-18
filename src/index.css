@@ -25,3 +25,7 @@
   @keyframes push-in { from { transform: translateX(24px); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
 }
+
+/* X-06: the most booked chart and the visits bars */
+@keyframes bar-rise { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+@keyframes bar-grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }

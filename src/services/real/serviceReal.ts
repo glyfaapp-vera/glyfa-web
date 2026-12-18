@@ -7,6 +7,7 @@
 // with any. checkChange reports none until they are
 
 import { businessApi } from '../businessApi';
+import { AuthApiError } from '../authTypes';
 import { apiRequest } from '../http';
 import type { DepositKind, DepositMode, Service, ServiceApi, ServiceChange, ServiceDraft, ServiceSaved, StaffServices } from '../serviceTypes';
 import { call } from './authReal';
@@ -140,9 +141,39 @@ export async function readStaffServices(memberId: string): Promise<ApiStaffServi
   return { ...first, services: all };
 }
 
+const listOfferings = async (query: Record<string, string> = {}) => (await readAllPages<{ services: ApiService[] } & ApiPage, ApiService>('/business/services', (page) => page.services, query)).all;
+
+const notYet = (what: string) => () => Promise.reject(new AuthApiError('server', `${what} is not available yet`));
+
 export const realServiceApi: ServiceApi = {
-  listServices: () =>
-    call(async () => (await readAllPages<{ services: ApiService[] } & ApiPage, ApiService>('/business/services', (page) => page.services)).all.map(toService)),
+  // TODO(backend): how often each was booked, and pauses
+  listServices: () => call(async () => (await listOfferings()).map((service) => ({ ...toService(service), upcoming: null, past: null, monthVisits: null, pause: null }))),
+
+  listRetired: () =>
+    call(async () =>
+      (await listOfferings({ includeArchived: 'true' }))
+        .flatMap(({ id, name, price, durationInMinutes, archivedAt }) => (archivedAt ? [{ id, name, price, minutes: durationInMinutes, retiredAt: archivedAt, past: null }] : []))
+        .sort((a, b) => b.retiredAt.localeCompare(a.retiredAt)),
+    ),
+
+  // TODO(backend): needs bookings
+  getEarnings: async () => null,
+
+  // everyone's upcoming bookings for it
+  countUpcoming: (id) =>
+    call(async () => {
+      const { all } = await readAllPages<{ staff: { upcomingBookingCount?: number }[] } & ApiPage, { upcomingBookingCount?: number }>(`${path(id)}/staffs`, (page) => page.staff);
+      return all.reduce((sum, person) => sum + (person.upcomingBookingCount ?? 0), 0);
+    }),
+
+  // TODO(backend): an archived service can't be changed back, and there's no pause or real delete
+  canPause: false,
+  canRestore: false,
+  canDelete: false,
+  pauseService: notYet('Pausing a service'),
+  resumeService: notYet('Pausing a service'),
+  restoreService: notYet('Restoring a service'),
+  deleteService: notYet('Deleting a service'),
 
   getService: (id) => call(async () => toService(await apiRequest<ApiService>(path(id)))),
 

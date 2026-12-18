@@ -11,7 +11,7 @@ import type { CalendarBooking } from '../availabilityTypes';
 import type { BookingPage, ConfirmedBooking, PayResult, PublicBookingApi, SlotHold, SlotOffer } from '../publicBookingTypes';
 import { MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE, mockAvailabilityOf, mockBusyAsBookings } from './availabilityMock';
 import { MOCK_BOOKING_SLUG } from './businessMock';
-import { mockServiceCatalog, mockStaffDoes } from './serviceMock';
+import { mockBookableService, mockStaffDoes } from './serviceMock';
 import { ledger, logEvent } from './slotLedger';
 
 const BUSINESS = { name: 'Ngozi’s Hair Studio', area: 'Lekki, Lagos' };
@@ -22,7 +22,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 function page(slug: string, serviceId: string, staffId: string): BookingPage {
   if (slug !== MOCK_BOOKING_SLUG) throw new AuthApiError('not-found', 'No booking page at this link');
-  const service = mockServiceCatalog().find((item) => item.id === serviceId);
+  const service = mockBookableService(serviceId);
   const staff = MOCK_PEOPLE.find((person) => person.id === staffId);
   if (!service || !staff || !mockStaffDoes(staffId, serviceId)) throw new AuthApiError('not-found', 'This service is not offered with this person');
   return {

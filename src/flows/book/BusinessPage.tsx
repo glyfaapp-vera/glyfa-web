@@ -12,6 +12,7 @@ import { AuthApiError } from '@/services/authTypes';
 import { publicProfileApi, type PublicProfile, type PublicService } from '@/services/publicProfileApi';
 import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
+import { backDay } from '../services/lifecycleRules';
 import { formatNaira } from '../services/serviceRules';
 import { aboutLine, GLOW, placeLine, ProfileInfo, ProfilePhoto, ProfileStats, VerifiedBadge } from '../share/ProfileParts';
 import { useShareActions } from '../share/useShareActions';
@@ -168,6 +169,18 @@ function PickService({ profile }: { profile: PublicProfile }) {
 }
 
 function ServiceCard({ service, onPick }: { service: PublicService; onPick: () => void }) {
+  // TODO(design): X-06 names it ("Back 10 Jan") but doesn't draw it here
+  if (service.backOn) {
+    return (
+      <div className="font-body flex h-full items-center gap-3 rounded-[16px] border border-[#dce2eb] bg-[#f7f9fc] px-4 py-3.5 text-[#4c5b73] lg:rounded-[20px] lg:p-5">
+        <div className="min-w-0 flex-1">
+          <p className="text-[16px] font-semibold leading-[19px] break-words lg:text-[18px] lg:leading-[22px]">{service.name}</p>
+          <p className="mt-1 text-[13px] leading-4 lg:mt-2 lg:text-[15px] lg:leading-[18px]">{copy.pick.line(service.minutes, formatNaira(service.price))}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-[#f6ff99] px-2.5 py-1 text-[12px] font-semibold leading-[15px] text-[#070b19]">{copy.pick.backOn(backDay(service.backOn))}</span>
+      </div>
+    );
+  }
   const deposit = service.depositMode === 'required' ? copy.pick.deposit(formatNaira(service.deposit)) : service.depositMode === 'optional' ? copy.pick.depositOptional : copy.pick.noDeposit;
   return (
     <button

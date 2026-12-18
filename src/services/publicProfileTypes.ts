@@ -10,6 +10,8 @@ export interface PublicService {
   depositMode: DepositMode;
   /** 0 when there's none */
   deposit: number;
+  /** "YYYY-MM-DD" when it's paused: shown, but not bookable until then */
+  backOn?: string | null;
 }
 
 export interface PublicProfile {

@@ -39,7 +39,3 @@ export function depositLabel(draft: Pick<ServiceDraft, 'price' | 'depositMode' |
   if (draft.depositMode === 'none') return 'No deposit';
   return `Deposit ${draft.depositMode} ${formatNaira(depositAmount(draft))}`;
 }
-
-export function serviceSummary(draft: ServiceDraft): string {
-  return `${draft.minutes} min · ${formatNaira(draft.price)}. ${depositLabel(draft)}. Margin ${marginPercent(draft)}% before commission.`;
-}

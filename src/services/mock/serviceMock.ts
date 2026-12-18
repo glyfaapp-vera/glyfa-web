@@ -1,9 +1,10 @@
 // starts empty, fillWithSamples adds four. kept in localStorage so Home sees them after reload.
 // Braids over 210 min overlaps the 1:30pm booking
 
+import { dateKey } from '@/lib/availability';
 import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
-import type { BookingOverlap, Service, ServiceApi, ServiceDraft, StaffServices } from '../serviceTypes';
+import type { BookingOverlap, ListedService, Service, ServiceApi, ServiceDraft, ServicePause, StaffServices } from '../serviceTypes';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
 import { mockEarns } from './commissionMock';
 import { MOCK_STAFF_BOOKINGS, mockTeamMembers } from './teamMock';
@@ -18,16 +19,47 @@ const SAMPLES: Service[] = [
   { id: 's4', name: 'Wash and style', price: 3000, minutes: 45, depositMode: 'none', depositKind: 'fixed', depositValue: 0, materials: 510, commissionPercent: 0, bufferMinutes: 0 },
 ];
 
-function read(): Service[] {
+interface Stored extends Service {
+  pause?: ServicePause | null;
+  /** ISO 8601 */
+  retiredAt?: string;
+}
+
+/** past visits of the samples. anything the owner added was never booked */
+const PAST: Record<string, number> = { s1: 48, s2: 21, s3: 17, s4: 30, s5: 12 };
+/** this month's visits of the samples */
+const MONTH: Record<string, number> = { s1: 38, s2: 22, s3: 15, s4: 11 };
+
+const retiredSample = (): Stored => {
+  const date = new Date();
+  date.setMonth(date.getMonth() - 2);
+  return { id: 's5', name: 'Silk press', price: 6000, minutes: 60, depositMode: 'none', depositKind: 'fixed', depositValue: 0, materials: 900, commissionPercent: 0, bufferMinutes: 10, retiredAt: date.toISOString() };
+};
+
+/** retired ones too */
+function readAll(): Stored[] {
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Service[]) : [];
+    return raw ? (JSON.parse(raw) as Stored[]) : [];
   } catch {
     return [];
   }
 }
 
-function write(services: Service[]) {
+const read = () => readAll().filter((service) => !service.retiredAt);
+
+/** a pause ends by itself on its day */
+const pauseOf = ({ pause }: Stored): ServicePause | null => (pause && pause.until > dateKey(new Date()) ? pause : null);
+
+function patch(id: string, next: (service: Stored) => Stored) {
+  const all = readAll();
+  if (!all.some((service) => service.id === id)) throw new AuthApiError('not-found', 'Service not found');
+  write(all.map((service) => (service.id === id ? next(service) : service)));
+}
+
+const withoutState = ({ pause: _pause, retiredAt: _retiredAt, ...service }: Stored): Service => service;
+
+function write(services: Stored[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(services));
   } catch {
@@ -36,7 +68,7 @@ function write(services: Service[]) {
 }
 
 export const mockServiceControls = {
-  fillWithSamples: () => write(SAMPLES),
+  fillWithSamples: () => write([...SAMPLES, retiredSample()]),
   clear: () => write([]),
 };
 
@@ -132,17 +164,29 @@ export function mockStaffDoes(memberId: string, serviceId: string): boolean {
   return member.role === 'owner' || (readAssignments()[memberId] ?? []).includes(serviceId);
 }
 
-/** for the customer booking page, which works before the owner adds services */
+/** every service there has been, for bookings. the samples until the owner adds some */
 export function mockServiceCatalog(): Service[] {
-  const current = read();
-  return structuredClone(current.length ? current : SAMPLES);
+  const all = readAll();
+  return structuredClone(all.length ? all.map(withoutState) : SAMPLES);
 }
+
+/** what the customer booking page shows, which works before the owner adds services. `backOn` = paused */
+export function mockOfferedServices(): (Service & { backOn: string | null })[] {
+  const offered: Stored[] = readAll().length ? read() : SAMPLES;
+  return offered.flatMap((service) => {
+    const pause = pauseOf(service);
+    return pause && !pause.showBack ? [] : [{ ...structuredClone(withoutState(service)), backOn: pause?.until ?? null }];
+  });
+}
+
+/** undefined when customers can't book it now */
+export const mockBookableService = (id: string) => mockOfferedServices().find((service) => service.id === id && !service.backOn);
 
 export const mockServiceApi: ServiceApi = {
   async listServices() {
     await wait(400);
     ownerOnly();
-    return structuredClone(read());
+    return read().map((service): ListedService => ({ ...structuredClone(withoutState(service)), upcoming: bookingsOf(service).length, past: PAST[service.id] ?? 0, monthVisits: MONTH[service.id] ?? 0, pause: pauseOf(service) }));
   },
 
   async getService(id) {
@@ -150,14 +194,14 @@ export const mockServiceApi: ServiceApi = {
     ownerOnly();
     const service = read().find((item) => item.id === id);
     if (!service) throw new AuthApiError('not-found', 'Service not found');
-    return structuredClone(service);
+    return structuredClone(withoutState(service));
   },
 
   async createService(draft: ServiceDraft) {
     await wait(700);
     ownerOnly();
     const service = { ...draft, name: draft.name.trim(), id: `s${Date.now()}` };
-    write([...read(), service]);
+    write([...readAll(), service]);
     return saved(service);
   },
 
@@ -175,18 +219,71 @@ export const mockServiceApi: ServiceApi = {
   async updateService(id, change) {
     await wait(700);
     ownerOnly();
-    const services = read();
-    const service = services.find((item) => item.id === id);
+    const service = read().find((item) => item.id === id);
     if (!service) throw new AuthApiError('not-found', 'Service not found');
     const updated = { ...service, ...change };
-    write(services.map((item) => (item.id === id ? updated : item)));
-    return { ...(await saved(updated)), upcomingKept: bookingsOf(service).length };
+    write(readAll().map((item) => (item.id === id ? updated : item)));
+    return { ...(await saved(withoutState(updated))), upcomingKept: bookingsOf(service).length };
   },
 
   async archiveService(id) {
     await wait(400);
     ownerOnly();
-    write(read().filter((item) => item.id !== id));
+    patch(id, (service) => ({ ...service, pause: null, retiredAt: new Date().toISOString() }));
+  },
+
+  canPause: true,
+  canRestore: true,
+  canDelete: true,
+
+  async listRetired() {
+    await wait(400);
+    ownerOnly();
+    return readAll()
+      .flatMap(({ id, name, price, minutes, retiredAt }) => (retiredAt ? [{ id, name, price, minutes, retiredAt, past: PAST[id] ?? 0 }] : []))
+      .sort((a, b) => b.retiredAt.localeCompare(a.retiredAt));
+  },
+
+  async getEarnings() {
+    await wait(300);
+    ownerOnly();
+    const thisMonth = read().reduce((sum, service) => sum + service.price * (MONTH[service.id] ?? 0), 0);
+    return { thisMonth, lastMonth: Math.round(thisMonth / 1.12) };
+  },
+
+  async countUpcoming(id) {
+    await wait(250);
+    ownerOnly();
+    const service = read().find((item) => item.id === id);
+    if (!service) throw new AuthApiError('not-found', 'Service not found');
+    return bookingsOf(service).length;
+  },
+
+  async pauseService(id, pause) {
+    await wait(450);
+    ownerOnly();
+    patch(id, (service) => ({ ...service, pause }));
+  },
+
+  async resumeService(id) {
+    await wait(400);
+    ownerOnly();
+    patch(id, (service) => ({ ...service, pause: null }));
+  },
+
+  async restoreService(id) {
+    await wait(400);
+    ownerOnly();
+    patch(id, ({ retiredAt: _retiredAt, ...service }) => service);
+  },
+
+  async deleteService(id) {
+    await wait(450);
+    ownerOnly();
+    const service = readAll().find((item) => item.id === id);
+    if (!service) throw new AuthApiError('not-found', 'Service not found');
+    if ((PAST[id] ?? 0) > 0 || bookingsOf(service).length > 0) throw new AuthApiError('conflict', 'It has been booked');
+    write(readAll().filter((item) => item.id !== id));
   },
 
   async getStaffServices(memberId) {

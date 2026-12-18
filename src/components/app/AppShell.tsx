@@ -136,7 +136,7 @@ export function AppShell() {
   // the business profile starts at the top of the screen on phones, with its own buttons there
   const ownHeader = /^\/app\/booking-link(\/|$)/.test(pathname);
   // the calendar's person columns and the customer, commission, hours and service pages use the design's full width
-  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
+  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share))?|activity|customers|customers\/(export|view\/[^/]+)|commission(\/.+)?|services|services\/item\/[^/]+|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (
