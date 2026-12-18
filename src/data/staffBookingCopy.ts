@@ -93,27 +93,3 @@ export const staffBookingCopy = {
     back: 'Back to my bookings',
   },
 } as const;
-
-export const teamActivityCopy = {
-  back: 'More',
-  title: 'Team activity',
-  description: 'Who changed what, and anything that was refused.',
-  filters: 'Show',
-  all: 'All',
-  refused: (count: number) => `Refused ${count}`,
-  requests: (count: number) => `Requests ${count}`,
-  today: (day: string) => `Today, ${day}`,
-  columns: { time: 'Time', who: 'Who', what: 'What happened', result: 'Result' },
-  line: (name: string, summary: string) => `${name} ${summary}`,
-  booking: (service: string, time: string) => `${service} · ${time} booking`,
-  withBooking: (summary: string, service: string, time: string) => `${summary} · ${service}, ${time}`,
-  withNote: (summary: string, note: string) => `${summary}: “${note}”`,
-  quote: (note: string) => `“${note}”`,
-  refusedWhy: (name: string) => `Refused: not assigned to ${name}`,
-  refusedTag: 'Refused · not theirs',
-  saved: 'Saved',
-  waiting: 'Waiting for you',
-  review: 'Review',
-  reviewRequest: 'Review request',
-  empty: 'Nothing recorded yet.',
-} as const;

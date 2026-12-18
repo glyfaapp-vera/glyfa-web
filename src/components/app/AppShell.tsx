@@ -134,7 +134,7 @@ export function AppShell() {
   // hours editing, a staff member's profile and services, a person's rate or hours and the screens inside customers hide the tab bar so their actions can sit at the bottom
   // Team hours itself only has actions there once hours were saved, or for staff, who get the locked screen
   const teamHoursStep = /^\/app\/team-hours\/?$/.test(pathname) && (role === 'staff' || Boolean((state as { saved?: unknown } | null)?.saved));
-  const hideTabBar = teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|ask-owner|booking-link(?!\/link(\/?$))|booking-link\/link\/name)/.test(pathname);
+  const hideTabBar = teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|activity\/.+|ask-owner|booking-link(?!\/link(\/?$))|booking-link\/link\/name)/.test(pathname);
   // the business profile starts at the top of the screen on phones, with its own buttons there
   const ownHeader = /^\/app\/booking-link(\/(?!link)|$)/.test(pathname);
   // the calendar's person columns and the customer, commission, hours and service pages use the design's full width

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
+import { PopMenu } from '@/components/ui/PopMenu';
 import { useSkeletonTiming } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { alertsCopy } from '@/data/alertsCopy';
@@ -131,51 +132,11 @@ export function actionLabel(action: AlertAction, alert: Alert): string {
   return menu[action];
 }
 
-// the ⋯ menu, beside its button. Escape or a press outside closes it
+/** the ⋯ menu for an alert */
 export function AlertMenu({ alert, staff, onPick, onClose }: { alert: Alert; staff: boolean; onPick: (action: AlertAction) => void; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
   const actions = actionsFor(alert, staff);
-
-  useEffect(() => {
-    const menu = ref.current;
-    menu?.querySelector<HTMLButtonElement>('button')?.focus();
-    const away = (event: PointerEvent) => !menu?.contains(event.target as Node) && onClose();
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-      event.preventDefault();
-      const buttons = [...(menu?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
-      const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-      buttons[(at + (event.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus();
-    };
-    // the press that opened it is still going
-    const timer = window.setTimeout(() => document.addEventListener('pointerdown', away));
-    document.addEventListener('keydown', key);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', key);
-    };
-  }, [onClose]);
-
-  return (
-    <div ref={ref} role="menu" aria-label={copy.options(titleOf(alert, staff))} className="absolute top-full right-0 z-30 mt-1 w-[232px] rounded-[18px] border border-[#e2e4e9] bg-white p-1.5 shadow-[0_12px_32px_rgba(5,13,31,0.14)] motion-safe:animate-dialog-pop">
-      {actions.map((action) => (
-        <div key={action}>
-          {(action === 'read' || action === 'unread') && actions[0] !== action && <hr className="mx-px my-1 border-[#e2e4e9]" />}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => onPick(action)}
-            className="font-body flex h-[42px] w-full items-center gap-3 rounded-[12px] px-3 text-left text-[14px] font-medium transition-colors hover:bg-[#f4f6fa] focus-visible:bg-[#f4f6fa] focus-visible:outline-none"
-          >
-            <img src={ICONS[action]} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
-            <span className={action === 'mute' ? 'text-[#bf2626]' : 'text-[#070b19]'}>{actionLabel(action, alert)}</span>
-          </button>
-        </div>
-      ))}
-    </div>
-  );
+  const items = actions.map((action, index) => ({ key: action, icon: ICONS[action], label: actionLabel(action, alert), danger: action === 'mute', divider: index > 0 && (action === 'read' || action === 'unread') }));
+  return <PopMenu label={copy.options(titleOf(alert, staff))} items={items} onPick={onPick} onClose={onClose} />;
 }
 
 /** one alert: the row opens it, ⋯ opens its menu */

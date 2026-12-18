@@ -33,6 +33,7 @@ const OWNER_ROWS = [
 // TODO(design): no staff More yet
 const STAFF_ROWS = [
   { key: 'me', to: '/app/me' },
+  { key: 'myActivity', to: '/app/activity' },
   // breaks are only here until the hours designs have a place for them. time off is on My hours
   { key: 'hours', to: '/app/calendar/hours' },
   { key: 'security', to: '/security' },
