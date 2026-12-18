@@ -61,6 +61,8 @@ export const homeCopy = {
       blockTime: { title: 'Block time', description: 'Close off part of a day so customers can’t book it' },
       // DESIGN-PENDING: not in the More design yet
       activity: { title: 'Activity', description: 'Who changed what, and anything that was refused' },
+      backupOwner: { title: 'Backup owner', description: 'Someone you trust, if you ever lose access' },
+      takeOver: { title: 'Take over the business', description: 'If the owner can’t be reached' },
       myActivity: { title: 'My activity', description: 'What you changed, and anything that was refused' },
       payout: { title: 'Payout account', description: 'Your earnings go to this bank account' },
       security: { title: 'Sign in and security', description: 'Face ID and extra checks' },
