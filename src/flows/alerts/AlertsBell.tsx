@@ -1,3 +1,4 @@
+import './bell.css';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BellIcon } from '@/components/app/NavIcons';
@@ -17,6 +18,10 @@ import checkRead from '@/assets/icons/solar-check-read.svg';
 import settingsIcon from '@/assets/icons/solar-settings.svg';
 
 const copy = alertsCopy;
+/** matches bell-panel-out in bell.css */
+const CLOSE_MS = 220;
+
+type PanelState = 'closed' | 'open' | 'closing';
 
 /** owners count what waits on them, staff what they haven't read */
 export const badgeCount = (alerts: readonly Alert[], staff: boolean) => alerts.filter((alert) => !alert.read && (staff || alert.needsYou)).length;
@@ -27,18 +32,31 @@ export function AlertsBell({ staff, bookingUrl }: { staff: boolean; bookingUrl: 
   const toast = useToast();
   const desktop = useIsDesktop();
   const ref = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<PanelState>('closed');
+  const open = panel === 'open';
+  // bumped on each press so the swing plays again
+  const [rings, setRings] = useState(0);
+  const closeTimer = useRef<number | undefined>(undefined);
   const [filter, setFilter] = useState<AlertFilter>(staff ? 'all' : 'needs');
   const { alerts, setRead } = useAlerts();
   const { run, sheet } = useAlertActions({ staff, bookingUrl, setRead });
   const count = alerts ? badgeCount(alerts, staff) : 0;
   const shown = alerts ? shownFor(alerts, filter) : [];
 
+  function setOpen(next: boolean) {
+    window.clearTimeout(closeTimer.current);
+    if (next) return setPanel('open');
+    setPanel((was) => (was === 'closed' ? was : 'closing'));
+    closeTimer.current = window.setTimeout(() => setPanel('closed'), CLOSE_MS);
+  }
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
   useEffect(() => {
     if (!open) return;
-    const panel = ref.current;
+    const box = ref.current;
     // the fill sheet is a dialog outside the popover: a press in it doesn't close the popover
-    const away = (event: PointerEvent) => !panel?.contains(event.target as Node) && !(event.target as Element).closest?.('dialog') && setOpen(false);
+    const away = (event: PointerEvent) => !box?.contains(event.target as Node) && !(event.target as Element).closest?.('dialog') && setOpen(false);
     const key = (event: KeyboardEvent) => event.key === 'Escape' && !document.querySelector('dialog[open]') && setOpen(false);
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', key);
@@ -67,13 +85,19 @@ export function AlertsBell({ staff, bookingUrl }: { staff: boolean; bookingUrl: 
         aria-label={count ? `${navCopy.notifications}, ${count}` : navCopy.notifications}
         aria-haspopup={desktop ? 'dialog' : undefined}
         aria-expanded={desktop ? open : undefined}
-        onClick={() => (desktop ? setOpen((was) => !was) : navigate('/app/alerts'))}
+        onClick={() => {
+          setRings((n) => n + 1);
+          if (desktop) setOpen(!open);
+          else navigate('/app/alerts');
+        }}
         className={cn(
           'relative flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e7ec] text-[#344054] transition hover:border-[#0b0f19] hover:bg-[#fdffe3] hover:text-[#0b0f19] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19] focus-visible:ring-offset-2',
           open && 'border-[#0b0f19] bg-[#fdffe3] text-[#0b0f19]',
         )}
       >
-        <BellIcon />
+        <span key={rings} className={cn('flex', rings > 0 && 'bell-ring')}>
+          <BellIcon />
+        </span>
         {count > 0 && (
           <span aria-hidden="true" className="font-body absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-[#d92d20] px-[3px] text-[9px] font-bold leading-none text-white motion-safe:animate-dialog-pop">
             {count > 9 ? '9+' : count}
@@ -81,17 +105,22 @@ export function AlertsBell({ staff, bookingUrl }: { staff: boolean; bookingUrl: 
         )}
       </button>
 
-      {open && desktop && (
-        <div role="dialog" aria-label={copy.title} className="font-body absolute top-full right-0 z-50 mt-3 w-[400px] rounded-[28px] border border-[#eef0f3] bg-white p-5 shadow-[0_24px_48px_rgba(5,13,31,0.16)] motion-safe:animate-dialog-pop">
-          <div className="flex items-center justify-between gap-3">
+      {panel !== 'closed' && desktop && (
+        <div
+          role="dialog"
+          aria-label={copy.title}
+          inert={panel === 'closing' || undefined}
+          className={cn('bell-panel font-body absolute top-full right-0 z-50 mt-3 w-[400px] rounded-[28px] border border-[#eef0f3] bg-white p-5 shadow-[0_24px_48px_rgba(5,13,31,0.16)]', panel === 'closing' && 'bell-closing')}
+        >
+          <div className="bell-part flex items-center justify-between gap-3">
             <h2 className="font-head text-[20px] font-semibold text-[#070b19]">{staff ? copy.mine : copy.title}</h2>
             <div className="flex gap-2">
               <IconButton icon={checkRead} label={copy.markAll} onClick={() => void markAll()} disabled={!alerts?.some((alert) => !alert.read)} />
               {!staff && <IconButton icon={settingsIcon} label={copy.settings} onClick={() => go('/app/alerts/settings')} />}
             </div>
           </div>
-          {alerts && !staff && <AlertTabs value={filter} onChange={setFilter} alerts={alerts} className="mt-4 [&>button]:h-8 [&>button]:px-3.5" />}
-          <div className="-mx-2 mt-3 max-h-[min(420px,60dvh)] overflow-y-auto">
+          {alerts && !staff && <AlertTabs value={filter} onChange={setFilter} alerts={alerts} className="bell-part mt-4 [&>button]:h-8 [&>button]:px-3.5 [--bell-i:1]" />}
+          <div className="bell-part bell-rows -mx-2 mt-3 max-h-[min(420px,60dvh)] overflow-y-auto">
             {alerts &&
               (shown.length ? (
                 <AlertList
@@ -111,7 +140,7 @@ export function AlertsBell({ staff, bookingUrl }: { staff: boolean; bookingUrl: 
                 <CaughtUp className="py-8 [&_img]:h-[96px] [&_h2]:mt-4 [&_h2]:text-[18px]" />
               ))}
           </div>
-          <Button variant="outline" fullWidth onClick={() => go('/app/alerts')} className={cn(lightAction, 'mt-3 h-11 gap-2.5 lg:h-11 lg:rounded-[14px] lg:text-[14px]')}>
+          <Button variant="outline" fullWidth onClick={() => go('/app/alerts')} className={cn(lightAction, 'bell-part mt-3 h-11 [--bell-i:6] gap-2.5 lg:h-11 lg:rounded-[14px] lg:text-[14px]')}>
             {copy.seeAllAlerts}
             <img src={arrow} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
           </Button>

@@ -1,0 +1,74 @@
+/* M-41.1: the bell swings when pressed, and on desktop the panel grows out of it and folds back.
+ * standard properties only (see the CSS minifier note) */
+
+@keyframes bell-ring {
+  0% { transform: rotate(0deg); }
+  14% { transform: rotate(18deg); }
+  30% { transform: rotate(-15deg); }
+  46% { transform: rotate(10deg); }
+  62% { transform: rotate(-6deg); }
+  78% { transform: rotate(3deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* pivots on the bell's hook */
+.bell-ring {
+  transform-origin: 50% 12%;
+  animation: bell-ring 640ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* the bell's centre: the panel sits 12px below a 32px button, flush right */
+.bell-panel {
+  transform-origin: calc(100% - 16px) -28px;
+  animation: bell-panel-in 460ms cubic-bezier(0.32, 1.28, 0.55, 1) both;
+}
+
+@keyframes bell-panel-in {
+  0% { opacity: 0; transform: translateY(-8px) scale(0.18); }
+  35% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.bell-panel.bell-closing {
+  animation: bell-panel-out 220ms cubic-bezier(0.55, 0, 0.8, 0.35) both;
+}
+
+@keyframes bell-panel-out {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-6px) scale(0.3); }
+}
+
+/* the panel's parts follow it in, one after another */
+.bell-panel .bell-part,
+.bell-panel .bell-part li {
+  animation: bell-part-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(120ms + var(--bell-i, 0) * 45ms);
+}
+
+.bell-panel .bell-part li:nth-child(1) { --bell-i: 2; }
+.bell-panel .bell-part li:nth-child(2) { --bell-i: 3; }
+.bell-panel .bell-part li:nth-child(3) { --bell-i: 4; }
+.bell-panel .bell-part li:nth-child(4) { --bell-i: 5; }
+
+/* the list itself doesn't move, only its rows */
+.bell-panel .bell-part.bell-rows { animation: none; }
+
+@keyframes bell-part-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.bell-closing .bell-part,
+.bell-closing .bell-part li {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell-ring,
+  .bell-panel,
+  .bell-panel.bell-closing,
+  .bell-panel .bell-part,
+  .bell-panel .bell-part li {
+    animation: none;
+  }
+}
