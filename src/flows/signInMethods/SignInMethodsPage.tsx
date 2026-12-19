@@ -8,10 +8,10 @@ import { useDialog } from '@/components/ui/useDialog';
 import { googleCopy } from '@/data/googleCopy';
 import { dateKey } from '@/lib/availability';
 import { cn } from '@/lib/cn';
-import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { usePageTitle } from '@/pages/app/usePageTitle';
 import { signInMethodsApi, type LinkKind, type LinkedMethod, type SignInMethods } from '@/services/signInMethodsApi';
+import { CheckDialog, changeErrorMessage, type Change } from './CheckDialog';
 import { BackButton } from '../commission/PersonRatePage';
 import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
@@ -34,13 +34,19 @@ const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
 /** "+234 801 234 5678" */
 const spaced = (e164: string) => e164.replace(/^\+234(\d{3})(\d{3})(\d{4})$/, '+234 $1 $2 $3');
 
+/** "Linked 12 Dec · last used today", or just "Linked" when the backend has no dates */
+function linkedLine(method: LinkedMethod): string {
+  return method.linkedAt ? copy.linked(dayMonth.format(new Date(method.linkedAt)), lastUsed(method.lastUsedAt)) : copy.linkedNoDate(method.account);
+}
+
 function lastUsed(iso: string | null): string | null {
   if (!iso) return null;
   const key = dateKey(new Date(iso));
   return key === dateKey(new Date()) ? 'today' : dayMonth.format(new Date(iso));
 }
 
-// M-58.5 and 58.6: the phone number and the shortcuts linked to it. mock only for now
+// M-58.5 and 58.6: the phone number and the shortcuts linked to it. each change asks for a phone
+// code first (CheckDialog)
 export function SignInMethodsPage() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -49,19 +55,28 @@ export function SignInMethodsPage() {
   const [methods, setMethods] = useState<SignInMethods | null>(null);
   const [busy, setBusy] = useState<LinkKind | null>(null);
   const [unlinking, setUnlinking] = useState<LinkKind | null>(null);
+  const [changing, setChanging] = useState<Change | null>(null);
   usePageTitle(copy.title);
   const current = methods ?? (state.status === 'ready' ? state.data : null);
 
-  async function change(kind: LinkKind, linked: boolean) {
+  /** sends the code, then the code box takes over */
+  async function start(kind: LinkKind, change: 'link' | 'unlink') {
     setBusy(kind);
     try {
-      setMethods(await (linked ? signInMethodsApi.link(kind) : signInMethodsApi.unlink(kind)));
-      toast({ title: linked ? copy.linkedToast(NAMES[kind]) : copy.unlinkedToast(NAMES[kind]) });
+      const check = await signInMethodsApi.startCheck(kind, change);
       setUnlinking(null);
+      setChanging({ kind, change, check });
     } catch (error) {
-      toast({ tone: 'error', title: copy.failed, description: requestErrorMessage(error) });
+      toast({ tone: 'error', title: copy.failed, description: changeErrorMessage(error) });
     }
     setBusy(null);
+  }
+
+  function done(next: SignInMethods) {
+    if (!changing) return;
+    setMethods(next);
+    toast({ title: changing.change === 'link' ? copy.linkedToast(NAMES[changing.kind]) : copy.unlinkedToast(NAMES[changing.kind]) });
+    setChanging(null);
   }
 
   const back = !desktop && <BackButton label={copy.back} onClick={() => navigate('/security')} />;
@@ -84,7 +99,7 @@ export function SignInMethodsPage() {
 
   const other = (kind: LinkKind) => {
     const rest = kind === 'apple' ? 'google' : 'apple';
-    return current[rest] ? NAMES[rest] : null;
+    return signInMethodsApi.kinds.includes(rest) && current[rest] ? NAMES[rest] : null;
   };
 
   return (
@@ -104,8 +119,8 @@ export function SignInMethodsPage() {
               </span>
               <span className="rounded-full bg-[#070b19] px-2.5 py-1 text-[11px] font-semibold text-white">{copy.main}</span>
             </li>
-            {(['apple', 'google'] as const).map((kind) => (
-              <MethodRow key={kind} kind={kind} method={current[kind]} busy={busy === kind} desktop={desktop} onLink={() => void change(kind, true)} onUnlink={() => setUnlinking(kind)} />
+            {signInMethodsApi.kinds.map((kind) => (
+              <MethodRow key={kind} kind={kind} method={current[kind]} busy={busy === kind && !unlinking} desktop={desktop} onLink={() => void start(kind, 'link')} onUnlink={() => setUnlinking(kind)} />
             ))}
           </ul>
           <p className="mt-3 flex gap-2 text-[13px] leading-4 text-[#666666] lg:text-[12px]">
@@ -123,7 +138,8 @@ export function SignInMethodsPage() {
           </div>
         )}
       </div>
-      {unlinking && <UnlinkDialog name={NAMES[unlinking]} other={other(unlinking)} busy={busy === unlinking} onUnlink={() => void change(unlinking, false)} onClose={() => setUnlinking(null)} />}
+      {unlinking && <UnlinkDialog name={NAMES[unlinking]} other={other(unlinking)} busy={busy === unlinking} onUnlink={() => void start(unlinking, 'unlink')} onClose={() => setUnlinking(null)} />}
+      {changing && <CheckDialog change={changing} name={NAMES[changing.kind]} logo={LOGOS[changing.kind]} phone={spaced(current.phone)} onDone={done} onClose={() => setChanging(null)} />}
     </SkeletonReveal>
   );
 }
@@ -139,7 +155,7 @@ function MethodRow({ kind, method, busy, desktop, onLink, onUnlink }: { kind: Li
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold text-[#070b19]">{name}</span>
-        <span className="block truncate text-[13px] text-[#666666]">{method ? copy.linked(dayMonth.format(new Date(method.linkedAt)), lastUsed(method.lastUsedAt)) : copy.notLinked}</span>
+        <span className="block truncate text-[13px] text-[#666666]">{method ? linkedLine(method) : copy.notLinked}</span>
       </span>
       {method ? (
         <div className="relative shrink-0">
