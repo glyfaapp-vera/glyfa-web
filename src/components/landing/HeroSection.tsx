@@ -115,6 +115,7 @@ function Phone({ className }: { className?: string }) {
       src={LANDING_HERO_PHONE_URL}
       srcSet={LANDING_HERO_PHONE_SRCSET}
       sizes="324px"
+      fetchPriority="high"
       alt={heroCopy.phoneAlt}
       width={324}
       height={414}

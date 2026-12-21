@@ -71,7 +71,8 @@ export function LandingHeader() {
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(read);
     };
-    read();
+    // first read on the next frame, after the page has laid out, so loading doesn't force a layout
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
