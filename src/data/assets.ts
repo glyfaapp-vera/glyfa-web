@@ -81,12 +81,17 @@ export const CLOCK_ILLUSTRATION_URL =
 export const SERVICES_HERO_IMAGE_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1400/v1796235245/servicesandprices.jpg';
 
+/** a srcset of the same Cloudinary image at each width, so screens that don't need the 2x copy take a smaller one */
+export function cloudinarySrcSet(url: string, widths: number[]) {
+  return widths
+    .map((w) => `${url.replace(/\/upload\/([^/]+)\//, (_, t: string) => `/upload/${t.replace(/,?w_\d+/, '')},w_${w}/`)} ${w}w`)
+    .join(', ');
+}
+
 // landing page. phone is a 3x export shown 324px wide; the srcset lets 1x screens take a smaller copy
 export const LANDING_HERO_PHONE_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_648/v1796655105/hero-phone.png';
-export const LANDING_HERO_PHONE_SRCSET = [324, 486, 648]
-  .map((w) => `https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_${w}/v1796655105/hero-phone.png ${w}w`)
-  .join(', ');
+export const LANDING_HERO_PHONE_SRCSET = cloudinarySrcSet(LANDING_HERO_PHONE_URL, [324, 486, 648]);
 // shown 228x157
 export const LANDING_VERIFIED_PHOTO_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_456,h_314,f_auto,q_auto/v1796655108/hero-verified-business.png';
@@ -105,9 +110,11 @@ export const LANDING_BRINGS_IDENTITY_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796657054/brings-identity.png';
 export const LANDING_BRINGS_PROOF_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto/v1796657055/brings-proof.png';
-// tile 3's hand and phone, a cut-out from the .fig; the deposit card is drawn on top in code
+export const LANDING_BRINGS_TILE_WIDTHS = [650, 975, 1300];
+// tile 3's hand and phone, a cut-out from the .fig; the deposit card is drawn on top in code. shown 674 wide
 export const LANDING_BRINGS_HAND_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/f_auto,q_auto,w_1348/v1796666403/brings-hand.png';
+export const LANDING_BRINGS_HAND_SRCSET = cloudinarySrcSet(LANDING_BRINGS_HAND_URL, [674, 1011, 1348]);
 // "what glyfa gives you" trade cards. c_fill at 2x the slot each sits in
 export const LANDING_TRADE_BEAUTY_URL =
   'https://res.cloudinary.com/mypgafm9/image/upload/c_fill,w_556,h_448,f_auto,q_auto/v1796657614/trade-beauty.png';

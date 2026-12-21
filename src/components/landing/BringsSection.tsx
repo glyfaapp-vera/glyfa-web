@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { GlassHeading } from '@/components/effects/GlassHeading';
 import bellIcon from '@/assets/landing/bell.svg';
-import { LANDING_BRINGS_HAND_URL, LANDING_BRINGS_IDENTITY_URL, LANDING_BRINGS_PROOF_URL } from '@/data/assets';
+import {
+  cloudinarySrcSet,
+  LANDING_BRINGS_HAND_SRCSET,
+  LANDING_BRINGS_HAND_URL,
+  LANDING_BRINGS_IDENTITY_URL,
+  LANDING_BRINGS_PROOF_URL,
+  LANDING_BRINGS_TILE_WIDTHS,
+} from '@/data/assets';
 import { bringsCopy } from '@/data/landingCopy';
 import { cn } from '@/lib/cn';
 import { zoomOf } from '@/lib/landingZoom';
@@ -17,6 +24,7 @@ const PIN_TOP = 100;
 const PIN_H = PIN_TOP + TILE_H;
 
 const IMAGES = [LANDING_BRINGS_IDENTITY_URL, LANDING_BRINGS_PROOF_URL];
+const IMAGE_SRCSETS = IMAGES.map((url) => cloudinarySrcSet(url, LANDING_BRINGS_TILE_WIDTHS));
 
 // per row, from the Figma: tag colours and where the tag sits
 const TAGS = [
@@ -66,6 +74,8 @@ function TemperatureTile() {
     <div className="relative h-[500px] w-[650px] shrink-0 overflow-hidden bg-[#00f0ff]">
       <img
         src={LANDING_BRINGS_HAND_URL}
+        srcSet={LANDING_BRINGS_HAND_SRCSET}
+        sizes="674px"
         alt={bringsCopy.rows[2]!.imageAlt}
         width={674}
         height={503}
@@ -101,6 +111,8 @@ function ImageTile({ index }: { index: number }) {
   return (
     <img
       src={IMAGES[index]}
+      srcSet={IMAGE_SRCSETS[index]}
+      sizes="650px"
       alt={bringsCopy.rows[index]!.imageAlt}
       width={650}
       height={500}
@@ -139,7 +151,17 @@ function MobileBrings() {
                   <TemperatureTile />
                 </FitBox>
               ) : (
-                <img src={IMAGES[index]} alt={row.imageAlt} width={650} height={500} loading="lazy" decoding="async" className="block aspect-[13/10] w-full object-cover" />
+                <img
+                  src={IMAGES[index]}
+                  srcSet={IMAGE_SRCSETS[index]}
+                  sizes="(min-width: 690px) 650px, 100vw"
+                  alt={row.imageAlt}
+                  width={650}
+                  height={500}
+                  loading="lazy"
+                  decoding="async"
+                  className="block aspect-[13/10] w-full object-cover"
+                />
               )}
             </div>
           </div>
