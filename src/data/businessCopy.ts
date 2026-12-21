@@ -45,7 +45,7 @@ export const businessCopy = {
     title: 'Business name',
     description: 'Customers see this when they book you.',
     label: 'Business name',
-    placeholder: "e.g. Ngozi's Hair Studio",
+    placeholder: "e.g. Ngozi's Tailoring",
     helper: `Up to ${BUSINESS_NAME_MAX_LENGTH} characters.`,
     errors: {
       empty: 'Enter your business name to continue.',

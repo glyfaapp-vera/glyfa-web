@@ -53,7 +53,7 @@ export const securityCopy = {
   },
   ended: {
     title: 'Session ended',
-    description: 'The other device is signed out.',
+    description: 'The other phone is signed out.',
     loggedTitle: 'Incident logged',
     logged: (device: string, when: string, actor: string, role: string) => `${device} · ${when} · by ${actor} (${role}).`,
     back: 'Back to security',
