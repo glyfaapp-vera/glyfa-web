@@ -82,7 +82,7 @@ export const customerCopy = {
     question: 'How did they tell you?',
     subtitle: 'This is saved with the date and who recorded it.',
     options: {
-      'in-person': { title: 'In person', short: 'At the salon', long: 'At the salon' },
+      'in-person': { title: 'In person', short: 'At your business', long: 'At your business' },
       whatsapp: { title: 'On WhatsApp', short: 'In a chat', long: 'In a chat with you' },
       'in-writing': { title: 'In writing', short: 'Form or paper', long: 'On a form or paper' },
     } satisfies Record<ConsentMethod, { title: string; short: string; long: string }>,

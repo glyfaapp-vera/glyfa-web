@@ -55,7 +55,7 @@ export const commissionCopy = {
     materials: 'Materials',
     theirs: (name: string, rate: string) => `${name}, ${rate}`,
     margin: 'Your margin',
-    differentTitle: 'Different rate for some services',
+    differentTitle: 'Different rate per service',
     differentOff: (rate: string) => `Off · ${rate} on everything`,
     differentOn: (count: number) => `On · ${count === 0 ? 'no services changed' : count === 1 ? '1 service changed' : `${count} services changed`}`,
     columns: { service: 'Service', price: 'Price', margin: 'Margin', rate: 'Rate' },
@@ -83,7 +83,7 @@ export const commissionCopy = {
   margins: {
     back: 'Commission',
     title: 'Margin by person',
-    description: 'Last 30 days, per visit. After materials and commission.',
+    description: 'Last 30 days, after materials and commission.',
     descriptionNow: 'Per visit, at today’s rates. After materials and commission.',
     descriptionPhone: (service: string) => `${service}, last 30 days. After materials and commission.`,
     descriptionNowPhone: (service: string) => `${service}, at today’s rates. After materials and commission.`,

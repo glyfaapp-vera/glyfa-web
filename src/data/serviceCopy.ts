@@ -16,7 +16,7 @@ export const serviceCopy = {
     title: 'Add a service',
     description: 'Step 1 of 4. Name, time and price.',
     name: 'Name',
-    namePlaceholder: 'e.g. Braids',
+    namePlaceholder: 'e.g. Full service',
     nameError: 'Add a name to save.',
     price: 'Price',
     duration: 'How long does it take?',

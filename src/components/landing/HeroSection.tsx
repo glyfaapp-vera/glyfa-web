@@ -36,7 +36,7 @@ function BookingCard({ className, delay }: { className?: string; delay: number }
       <div className="relative h-[180px] w-[280px] rotate-[-5.21deg] overflow-hidden rounded-[22px] bg-[#5c69d6] shadow-[2px_1px_15px_0px_rgba(0,0,0,0.1)]">
         <div className="absolute top-10 left-0 h-[140px] w-[280px] rounded-[20px] border border-[#e1e1e1] bg-white" />
         <p className="absolute top-3 left-4 text-[12px] leading-4 font-semibold text-white">{booking.label}</p>
-        <p className="absolute top-[54px] left-4 text-[14px] leading-[22px] text-[#4c5b73]">{booking.stylist}</p>
+        <p className="absolute top-[54px] left-4 text-[14px] leading-[22px] text-[#4c5b73]">{booking.provider}</p>
         <p className="font-head absolute top-[77px] left-4 text-[20px] leading-[30px] font-semibold text-[#070b19]">{booking.service}</p>
         <div className="absolute top-[121px] left-4 w-[248px] border-t border-dashed border-[#dce2eb]" />
         <p className="absolute top-[138px] left-4 text-[16px] leading-6 font-medium text-[#070b19]">{booking.deposit}</p>
