@@ -154,8 +154,11 @@ function OwnerBackup({ picking }: { picking: boolean }) {
       {back}
       <h1 className="font-head text-[30px] font-semibold leading-10 text-[#070b19] lg:text-[32px] lg:leading-[48px]">{copy.title}</h1>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="relative overflow-hidden rounded-[24px] bg-[#070b19] p-5 text-white lg:p-7">
-          <Rings className="-top-24 -right-16 h-[260px] w-[260px]" />
+        <div className="relative rounded-[24px] bg-[#070b19] p-5 text-white lg:p-7">
+          {/* only the rings are clipped to the card, so the options menu can hang below it */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]">
+            <Rings className="-top-24 -right-16 h-[260px] w-[260px]" />
+          </div>
           <div className="relative flex items-center gap-4">
             <span aria-hidden="true" className="font-head flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eeff00] text-[20px] font-semibold text-[#070b19] lg:h-14 lg:w-14">
               {backup.name.charAt(0).toUpperCase()}
