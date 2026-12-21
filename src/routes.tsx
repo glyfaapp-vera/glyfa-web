@@ -174,6 +174,8 @@ export const router = createBrowserRouter([
           // the list itself is inside the app (TeamPage); add, invited and permissions stay here
           { path: 'app/team/:step', lazy: screen(() => import('@/flows/team/TeamFlow'), 'TeamFlow') },
           { path: 'app/payout/:step?', lazy: screen(() => import('@/flows/payout/PayoutFlow'), 'PayoutFlow') },
+          // the list is inside the app; the step-up check before a change stays here
+          { path: 'app/sign-in-methods/:step', lazy: screen(() => import('@/flows/signInMethods/SignInMethodsCheck'), 'SignInMethodsCheck') },
           { path: 'app/services/:step', lazy: screen(() => import('@/flows/services/ServiceFlow'), 'ServiceFlow') },
           { path: 'app/locked', lazy: screen(() => import('@/pages/app/staff/LockedPage'), 'LockedPage') },
         ],

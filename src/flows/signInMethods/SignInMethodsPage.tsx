@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { PopMenu } from '@/components/ui/PopMenu';
 import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
-import { useToast } from '@/components/ui/Toast';
 import { useDialog } from '@/components/ui/useDialog';
 import { googleCopy } from '@/data/googleCopy';
 import { dateKey } from '@/lib/availability';
@@ -11,13 +10,11 @@ import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { usePageTitle } from '@/pages/app/usePageTitle';
 import { signInMethodsApi, type LinkKind, type LinkedMethod, type SignInMethods } from '@/services/signInMethodsApi';
-import { CheckDialog, changeErrorMessage, type Change } from './CheckDialog';
+import { LOGOS, NAMES, checkPath } from './SignInMethodsCheck';
 import { BackButton } from '../commission/PersonRatePage';
 import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
 import { lightAction } from '../services/LifecycleDialogs';
-import appleLogo from '@/assets/brands/apple.svg';
-import googleLogo from '@/assets/brands/google-g.svg';
 import addCircle from '@/assets/icons/solar-add-circle.svg';
 import dots from '@/assets/icons/solar-menu-dots.svg';
 import linkDanger from '@/assets/icons/solar-link-danger.svg';
@@ -27,8 +24,6 @@ import user from '@/assets/icons/solar-user.svg';
 import phoneIcon from '@/assets/icons/solar-smartphone.svg';
 
 const copy = googleCopy.methods;
-const NAMES: Record<LinkKind, string> = { apple: googleCopy.apple, google: googleCopy.google };
-const LOGOS: Record<LinkKind, string> = { apple: appleLogo, google: googleLogo };
 const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 
 /** "+234 801 234 5678" */
@@ -45,38 +40,20 @@ function lastUsed(iso: string | null): string | null {
   return key === dateKey(new Date()) ? 'today' : dayMonth.format(new Date(iso));
 }
 
-// M-58.5 and 58.6: the phone number and the shortcuts linked to it. each change asks for a phone
-// code first (CheckDialog)
+// M-58.5 and 58.6: the phone number and the shortcuts linked to it. each change goes through
+// the M-59 check first (SignInMethodsCheck)
 export function SignInMethodsPage() {
   const navigate = useNavigate();
-  const toast = useToast();
   const desktop = useIsDesktop();
   const { state, retry, showSkeleton, showContent } = useLoad<SignInMethods>(() => signInMethodsApi.getMethods());
-  const [methods, setMethods] = useState<SignInMethods | null>(null);
-  const [busy, setBusy] = useState<LinkKind | null>(null);
   const [unlinking, setUnlinking] = useState<LinkKind | null>(null);
-  const [changing, setChanging] = useState<Change | null>(null);
   usePageTitle(copy.title);
-  const current = methods ?? (state.status === 'ready' ? state.data : null);
+  const current = state.status === 'ready' ? state.data : null;
 
-  /** sends the code, then the code box takes over */
-  async function start(kind: LinkKind, change: 'link' | 'unlink') {
-    setBusy(kind);
-    try {
-      const check = await signInMethodsApi.startCheck(kind, change);
-      setUnlinking(null);
-      setChanging({ kind, change, check });
-    } catch (error) {
-      toast({ tone: 'error', title: copy.failed, description: changeErrorMessage(error) });
-    }
-    setBusy(null);
-  }
-
-  function done(next: SignInMethods) {
-    if (!changing) return;
-    setMethods(next);
-    toast({ title: changing.change === 'link' ? copy.linkedToast(NAMES[changing.kind]) : copy.unlinkedToast(NAMES[changing.kind]) });
-    setChanging(null);
+  function start(kind: LinkKind, change: 'link' | 'unlink') {
+    if (!current) return;
+    const { to, state: check } = checkPath({ kind, change, phone: spaced(current.phone) });
+    navigate(to, { state: check });
   }
 
   const back = !desktop && <BackButton label={copy.back} onClick={() => navigate('/security')} />;
@@ -120,7 +97,7 @@ export function SignInMethodsPage() {
               <span className="rounded-full bg-[#070b19] px-2.5 py-1 text-[11px] font-semibold text-white">{copy.main}</span>
             </li>
             {signInMethodsApi.kinds.map((kind) => (
-              <MethodRow key={kind} kind={kind} method={current[kind]} busy={busy === kind && !unlinking} desktop={desktop} onLink={() => void start(kind, 'link')} onUnlink={() => setUnlinking(kind)} />
+              <MethodRow key={kind} kind={kind} method={current[kind]} desktop={desktop} onLink={() => start(kind, 'link')} onUnlink={() => setUnlinking(kind)} />
             ))}
           </ul>
           <p className="mt-3 flex gap-2 text-[13px] leading-4 text-[#666666] lg:text-[12px]">
@@ -138,13 +115,12 @@ export function SignInMethodsPage() {
           </div>
         )}
       </div>
-      {unlinking && <UnlinkDialog name={NAMES[unlinking]} other={other(unlinking)} busy={busy === unlinking} onUnlink={() => void start(unlinking, 'unlink')} onClose={() => setUnlinking(null)} />}
-      {changing && <CheckDialog change={changing} name={NAMES[changing.kind]} logo={LOGOS[changing.kind]} phone={spaced(current.phone)} onDone={done} onClose={() => setChanging(null)} />}
+      {unlinking && <UnlinkDialog name={NAMES[unlinking]} other={other(unlinking)} onUnlink={() => start(unlinking, 'unlink')} onClose={() => setUnlinking(null)} />}
     </SkeletonReveal>
   );
 }
 
-function MethodRow({ kind, method, busy, desktop, onLink, onUnlink }: { kind: LinkKind; method: LinkedMethod | null; busy: boolean; desktop: boolean; onLink: () => void; onUnlink: () => void }) {
+function MethodRow({ kind, method, desktop, onLink, onUnlink }: { kind: LinkKind; method: LinkedMethod | null; desktop: boolean; onLink: () => void; onUnlink: () => void }) {
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const name = NAMES[kind];
@@ -159,7 +135,7 @@ function MethodRow({ kind, method, busy, desktop, onLink, onUnlink }: { kind: Li
       </span>
       {method ? (
         <div className="relative shrink-0">
-          <button type="button" aria-label={copy.options(name)} aria-haspopup="menu" aria-expanded={menu} disabled={busy} onClick={() => setMenu((was) => !was)} className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-[#eef0f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]">
+          <button type="button" aria-label={copy.options(name)} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((was) => !was)} className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-[#eef0f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]">
             <img src={dots} alt="" aria-hidden="true" className="h-5 w-5" />
           </button>
           {menu && (
@@ -175,7 +151,7 @@ function MethodRow({ kind, method, busy, desktop, onLink, onUnlink }: { kind: Li
           )}
         </div>
       ) : (
-        <Button variant="outline" loading={busy} onClick={onLink} className="h-9 shrink-0 gap-1.5 rounded-full border-0 bg-[#eeff00] px-3.5 text-[13px] lg:h-9 lg:text-[13px]">
+        <Button variant="outline" onClick={onLink} className="h-9 shrink-0 gap-1.5 rounded-full border-0 bg-[#eeff00] px-3.5 text-[13px] lg:h-9 lg:text-[13px]">
           <img src={addCircle} alt="" aria-hidden="true" className="h-4 w-4" />
           {desktop ? copy.linkLong(name) : copy.link}
         </Button>
@@ -185,11 +161,11 @@ function MethodRow({ kind, method, busy, desktop, onLink, onUnlink }: { kind: Li
 }
 
 // M-58.6: a centred card on phones too
-function UnlinkDialog({ name, other, busy, onUnlink, onClose }: { name: string; other: string | null; busy: boolean; onUnlink: () => void; onClose: () => void }) {
+function UnlinkDialog({ name, other, onUnlink, onClose }: { name: string; other: string | null; onUnlink: () => void; onClose: () => void }) {
   const titleId = useId();
   const c = googleCopy.unlink;
   return (
-    <dialog {...useDialog(true, () => !busy && onClose())} aria-labelledby={titleId} className="m-auto w-[calc(100%-2.5rem)] max-w-[400px] rounded-[28px] border-0 bg-white p-0 shadow-[0_16px_40px_rgba(5,13,31,0.22)] backdrop:bg-[#0a0d1a]/40 motion-safe:animate-dialog-pop motion-safe:backdrop:animate-backdrop-in">
+    <dialog {...useDialog(true, onClose)} aria-labelledby={titleId} className="m-auto w-[calc(100%-2.5rem)] max-w-[400px] rounded-[28px] border-0 bg-white p-0 shadow-[0_16px_40px_rgba(5,13,31,0.22)] backdrop:bg-[#0a0d1a]/40 motion-safe:animate-dialog-pop motion-safe:backdrop:animate-backdrop-in">
       <div className="font-body flex flex-col items-center px-6 pt-8 pb-6 text-center">
         <img src={link} alt="" aria-hidden="true" className="h-7 w-7" />
         <h2 id={titleId} className="font-head mt-5 text-[22px] font-semibold text-[#070b19]">
@@ -197,10 +173,10 @@ function UnlinkDialog({ name, other, busy, onUnlink, onClose }: { name: string; 
         </h2>
         <p className="mt-2.5 text-[14px] leading-[18px] text-[#666666]">{c.body(other)}</p>
         <div className="mt-6 flex w-full gap-3">
-          <Button variant="outline" fullWidth disabled={busy} onClick={onClose} className={lightAction}>
+          <Button variant="outline" fullWidth onClick={onClose} className={lightAction}>
             {c.keep}
           </Button>
-          <Button variant="outline" fullWidth loading={busy} onClick={onUnlink} className={cn(lightAction, 'border-[#bf2626] bg-[#bf2626] text-white hover:text-[#070b19]')}>
+          <Button variant="outline" fullWidth onClick={onUnlink} className={cn(lightAction, 'border-[#bf2626] bg-[#bf2626] text-white hover:text-[#070b19]')}>
             {c.unlink}
           </Button>
         </div>

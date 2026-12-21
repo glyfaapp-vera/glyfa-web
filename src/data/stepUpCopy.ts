@@ -29,6 +29,8 @@ export const stepUpCopy = {
     evenBody: 'You are already signed in, and we still ask for this check.',
     passkey: 'Use Face ID',
     code: 'Use a fresh code instead',
+    /** when Face ID isn't on, or the change takes a code only */
+    codeOnly: 'Send me a code',
     cancel: 'Cancel',
   },
   code: {
