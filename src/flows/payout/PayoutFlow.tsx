@@ -4,7 +4,6 @@ import { AuthHeading } from '@/components/auth/AuthHeading';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
-import { FaceIdGlyph, type FaceIdStatus } from '@/components/ui/FaceIdGlyph';
 import { GooeySelect } from '@/components/ui/GooeySelect';
 import { ActionRow, ListRow, Pill } from '@/components/ui/ListRow';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
@@ -17,7 +16,7 @@ import { stepUpCopy, stepUpHeroCopy } from '@/data/stepUpCopy';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { formatDayTime } from '@/lib/time';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { AuthApiError, OTP_LENGTH } from '@/services/authTypes';
+import { AuthApiError } from '@/services/authTypes';
 import {
   payoutApi,
   type PayoutAccount,
@@ -26,14 +25,12 @@ import {
   type StepUpRecoveryResult,
   type StepUpToken,
 } from '@/services/payoutApi';
-import { PasskeyNoMatchError } from '@/services/securityTypes';
-import { isPasskeyOnHere } from '@/session/lockStore';
 import { useSession } from '@/session/SessionProvider';
 import { TickIllustration } from '../security/SecurityIcons';
-import { Padlock } from '../shared/OwnerOnlyNotice';
 import { StepActions, stepRootClass } from '../shared/StepActions';
 import { useFlowStep } from '../useFlowStep';
 import { RecoveryProofList, useRecoveryProofs } from './RecoveryProofList';
+import { StepUpCode, StepUpConfirm } from '../shared/StepUpSteps';
 
 type PayoutStep = 'account' | 'confirm' | 'code' | 'change' | 'changed' | 'failed' | 'recover' | 'sent' | 'recovered';
 
@@ -48,10 +45,6 @@ const SLUGS: Record<PayoutStep, string> = {
   sent: 'sent',
   recovered: 'recovered',
 };
-
-// how long the result shows before moving on
-const RESULT_PAUSE_MS = 750;
-const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 // the change form only opens after a step-up check, the server enforces it too
 export function PayoutFlow() {
@@ -131,7 +124,8 @@ export function PayoutFlow() {
       break;
     case 'confirm':
       content = (
-        <ConfirmStep
+        <StepUpConfirm
+          passkey={() => payoutApi.stepUpWithPasskey()}
           onPassed={passed}
           onFailed={() => goTo('failed', { replace: true })}
           onCode={() => goTo('code')}
@@ -140,7 +134,17 @@ export function PayoutFlow() {
       );
       break;
     case 'code':
-      content = <CodeStep maskedPhone={account?.maskedPhone ?? ''} onPassed={passed} />;
+      content = (
+        <StepUpCode
+          maskedPhone={account?.maskedPhone ?? ''}
+          send={(channel) => payoutApi.sendStepUpCode(channel)}
+          verify={async (code) => {
+            const result = await payoutApi.verifyStepUpCode(code);
+            return result === 'wrong' ? { wrong: stepUpCopy.code.wrong } : { passed: result };
+          }}
+          onPassed={passed}
+        />
+      );
       break;
     case 'change':
       content = (
@@ -181,8 +185,9 @@ export function PayoutFlow() {
       break;
     case 'failed':
       content = (
-        <ConfirmStep
+        <StepUpConfirm
           failed
+          passkey={() => payoutApi.stepUpWithPasskey()}
           onPassed={passed}
           onFailed={() => undefined}
           onCode={() => goTo('code')}
@@ -319,167 +324,6 @@ function AccountStep({
         </Button>
       </StepActions>
     </div>
-  );
-}
-
-function ConfirmStep({
-  failed = false,
-  onPassed,
-  onFailed,
-  onCode,
-  onCancel,
-  onRecover,
-}: {
-  failed?: boolean;
-  onPassed: (token: StepUpToken) => void;
-  onFailed: () => void;
-  onCode: () => void;
-  onCancel: () => void;
-  onRecover?: () => void;
-}) {
-  const [glyph, setGlyph] = useState<FaceIdStatus>('idle');
-  const [checking, setChecking] = useState(false);
-  const [retrying, setRetrying] = useState(false);
-  const passkeyOn = isPasskeyOnHere();
-
-  async function tryPasskey() {
-    setChecking(true);
-    setRetrying(true);
-    setGlyph('scanning');
-    try {
-      const token = await payoutApi.stepUpWithPasskey();
-      setGlyph('success');
-      await pause(RESULT_PAUSE_MS);
-      onPassed(token);
-    } catch (error) {
-      setGlyph('error');
-      await pause(RESULT_PAUSE_MS);
-      if (error instanceof PasskeyNoMatchError) onFailed();
-      setRetrying(false);
-    } finally {
-      setChecking(false);
-    }
-  }
-
-  if (failed) {
-    const copy = stepUpCopy.failed;
-    return (
-      <div className={`${stepRootClass} text-center`}>
-        {retrying ? (
-          <FaceIdGlyph status={glyph} className="mx-auto mb-5" />
-        ) : (
-          <Padlock />
-        )}
-        <AuthHeading title={copy.title} description={copy.description} />
-        <Callout tone="error" live title={copy.calloutTitle} className="text-left">
-          {copy.calloutBody}
-        </Callout>
-        <StepActions>
-          <Button fullWidth loading={checking} onClick={() => (passkeyOn ? void tryPasskey() : onCode())}>
-            {copy.retry}
-          </Button>
-          <Button variant="outline" fullWidth disabled={checking} onClick={onRecover}>
-            {copy.recover}
-          </Button>
-        </StepActions>
-      </div>
-    );
-  }
-
-  const copy = stepUpCopy.confirm;
-  return (
-    <div className={`${stepRootClass} text-center`}>
-      <FaceIdGlyph status={glyph} className="mx-auto mb-5" />
-      <AuthHeading title={copy.title} description={copy.description} />
-      <Callout tone="info" title={copy.evenTitle} className="text-left">
-        {copy.evenBody}
-      </Callout>
-      <StepActions>
-        {passkeyOn && (
-          <Button fullWidth loading={checking} onClick={() => void tryPasskey()}>
-            {copy.passkey}
-          </Button>
-        )}
-        <Button variant={passkeyOn ? 'outline' : 'primary'} fullWidth disabled={checking} onClick={onCode}>
-          {copy.code}
-        </Button>
-        <TextLink className="mt-1" disabled={checking} onClick={onCancel}>
-          {copy.cancel}
-        </TextLink>
-      </StepActions>
-    </div>
-  );
-}
-
-function CodeStep({ maskedPhone, onPassed }: { maskedPhone: string; onPassed: (token: StepUpToken) => void }) {
-  const toast = useToast();
-  const copy = stepUpCopy.code;
-  const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
-  const [resending, setResending] = useState(false);
-
-  useEffect(() => {
-    void payoutApi.sendStepUpCode('whatsapp').catch(() => undefined);
-  }, []);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (checking || code.length !== OTP_LENGTH) return;
-    setChecking(true);
-    setError(null);
-    try {
-      const result = await payoutApi.verifyStepUpCode(code);
-      if (result !== 'wrong') {
-        onPassed(result);
-        return;
-      }
-      setError(copy.wrong);
-    } catch (failure) {
-      setError(requestErrorMessage(failure));
-    }
-    setChecking(false);
-  }
-
-  return (
-    <form noValidate onSubmit={(event) => void handleSubmit(event)} className={stepRootClass}>
-      <AuthHeading title={copy.title} description={copy.description} />
-      <TextField
-        label={copy.label}
-        isCodeInput
-        autoFocus
-        maxLength={OTP_LENGTH}
-        value={code}
-        onChange={(event) => {
-          setCode(event.target.value.replace(/\D/g, '').slice(0, OTP_LENGTH));
-          setError(null);
-        }}
-        hasError={Boolean(error)}
-        helperText={error ?? (maskedPhone ? copy.sentTo(maskedPhone) : undefined)}
-      />
-      <StepActions>
-        <Button type="submit" fullWidth loading={checking} disabled={code.length !== OTP_LENGTH}>
-          {copy.submit}
-        </Button>
-        <TextLink
-          className="mt-1"
-          disabled={resending}
-          onClick={async () => {
-            setResending(true);
-            try {
-              await payoutApi.sendStepUpCode('sms');
-              toast(copy.resent);
-            } catch (failure) {
-              setError(requestErrorMessage(failure));
-            } finally {
-              setResending(false);
-            }
-          }}
-        >
-          {copy.resend}
-        </TextLink>
-      </StepActions>
-    </form>
   );
 }
 
