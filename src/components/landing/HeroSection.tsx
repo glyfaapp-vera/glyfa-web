@@ -2,7 +2,12 @@ import type { CSSProperties } from 'react';
 import { GlassHeading } from '@/components/effects/GlassHeading';
 import { starNavigate } from '@/components/effects/StarTransition';
 import { Button } from '@/components/ui/Button';
-import { LANDING_HERO_PHONE_URL, LANDING_VERIFIED_PHOTO_URL } from '@/data/assets';
+import {
+  LANDING_HERO_PHONE_SRCSET,
+  LANDING_HERO_PHONE_URL,
+  LANDING_VERIFIED_PHOTO_SRCSET,
+  LANDING_VERIFIED_PHOTO_URL,
+} from '@/data/assets';
 import { heroCopy } from '@/data/landingCopy';
 import { cn } from '@/lib/cn';
 import { scrollToHash } from '@/lib/smoothScroll';
@@ -84,6 +89,8 @@ function VerifiedCard({ className, delay }: { className?: string; delay: number 
       <div className="absolute top-0 left-[1.8px] h-[220.8px] w-[252px] overflow-hidden rounded-[22.8px] bg-white shadow-[0px_12px_30px_0px_rgba(0,0,0,0.09)]">
         <img
           src={LANDING_VERIFIED_PHOTO_URL}
+          srcSet={LANDING_VERIFIED_PHOTO_SRCSET}
+          sizes="228px"
           alt={heroCopy.verifiedPhotoAlt}
           width={228}
           height={157}
@@ -103,7 +110,17 @@ function VerifiedCard({ className, delay }: { className?: string; delay: number 
 }
 
 function Phone({ className }: { className?: string }) {
-  return <img src={LANDING_HERO_PHONE_URL} alt={heroCopy.phoneAlt} width={324} height={414} className={cn('w-[324px]', className)} />;
+  return (
+    <img
+      src={LANDING_HERO_PHONE_URL}
+      srcSet={LANDING_HERO_PHONE_SRCSET}
+      sizes="324px"
+      alt={heroCopy.phoneAlt}
+      width={324}
+      height={414}
+      className={cn('w-[324px]', className)}
+    />
+  );
 }
 
 function Headline({ className }: { className?: string }) {
