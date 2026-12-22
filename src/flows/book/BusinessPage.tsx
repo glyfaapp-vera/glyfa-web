@@ -6,7 +6,9 @@ import { ButtonIcon } from '@/components/ui/ButtonIcon';
 import { SkeletonReveal } from '@/components/ui/Skeleton';
 import { bookingLinkCopy } from '@/data/bookingLinkCopy';
 import { publicProfileCopy as copy } from '@/data/shareCopy';
+import { metaCopy } from '@/data/metaCopy';
 import { cn } from '@/lib/cn';
+import { usePageDescription } from '@/lib/pageMeta';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AuthApiError } from '@/services/authTypes';
@@ -172,6 +174,7 @@ function ProfileCard({ profile }: { profile: PublicProfile }) {
   useEffect(() => {
     document.title = `${title} · glyfa`;
   }, [title]);
+  usePageDescription(metaCopy.booking.description(profile.name));
   return (
     <>
       <main className="animate-step mx-auto flex w-full max-w-[1056px] flex-1 flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] lg:pt-[clamp(48px,12vh,130px)]">

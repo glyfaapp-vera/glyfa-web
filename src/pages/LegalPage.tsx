@@ -6,6 +6,8 @@ import { TextLink } from '@/components/ui/TextLink';
 import { AUTH_HERO_IMAGE_URL } from '@/data/assets';
 import { heroCopy, pageCopy } from '@/data/authCopy';
 import { privacyNotice, termsOfService, type LegalBlock } from '@/data/legalDocs';
+import { metaCopy } from '@/data/metaCopy';
+import { usePageDescription } from '@/lib/pageMeta';
 
 const DOCS = { terms: termsOfService, privacy: privacyNotice } as const;
 
@@ -79,6 +81,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
   const navigate = useNavigate();
   const copy = pageCopy.legal;
   const doc = DOCS[kind];
+  usePageDescription(metaCopy[kind].description);
   // linked from the bottom of the landing page, so start reading at the top, not where that page was
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
