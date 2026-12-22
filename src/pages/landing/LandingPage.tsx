@@ -26,6 +26,7 @@ import { starNavigate } from '@/components/effects/StarTransition';
 import { scrollToHash, setScrollEngine } from '@/lib/smoothScroll';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { LandingHeader } from '@/components/landing/LandingHeader';
+import { metaCopy } from '@/data/metaCopy';
 
 // glyfaapp.com/ for signed-out visitors
 const PRELOADED_KEY = 'glyfa.preloaded';
@@ -42,6 +43,11 @@ const shouldPreload = () => {
 
 export function LandingPage() {
   const [preloading, setPreloading] = useState(shouldPreload);
+
+  // back from the terms or a booking page, the tab still shows that page's title
+  useEffect(() => {
+    document.title = metaCopy.landing.title;
+  }, []);
 
   // while the intro plays: page held at the top, hero animations paused until it lifts
   useEffect(() => {

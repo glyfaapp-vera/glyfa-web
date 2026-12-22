@@ -4,11 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
-    <title>glyfa</title>
+    <title>glyfa · Keep proof of your work</title>
+    <!-- data-site keeps the site-wide text, put back when a page with its own description closes -->
     <meta
       name="description"
       content="Run your business on glyfa: take bookings and deposits, let customers confirm every job, and build a record of your work you can choose to share."
+      data-site="Run your business on glyfa: take bookings and deposits, let customers confirm every job, and build a record of your work you can choose to share."
     />
+
+    <!-- link previews on WhatsApp, Instagram, X and LinkedIn. their crawlers don't run the app,
+         so every shared link shows this card. image and url must be absolute -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="glyfa" />
+    <meta property="og:title" content="glyfa · Keep proof of your work" />
+    <meta property="og:description" content="Take bookings and deposits, let customers confirm every job, and build a record of your work you can choose to share." />
+    <meta property="og:image" content="https://glyfaapp.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The glyfa logo on a glass star against a blue sky" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <!-- the yellow glyfa star. svg for modern browsers, ico for older ones and Safari's fallback -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
