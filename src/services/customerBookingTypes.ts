@@ -90,6 +90,9 @@ export interface ConfirmedBooking {
   startsAt: string;
   endsAt: string;
   serviceName: string;
+  /** who it's with: for "anyone available" the backend picks */
+  memberId: string | null;
+  /** empty when the backend only sends the id */
   memberName: string;
   price: number;
   /** naira already paid, 0 when nothing was */

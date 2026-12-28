@@ -1,6 +1,7 @@
 // the customer booking endpoints (/customer-booking, /business/public, /payments). all anonymous.
-// the docs (2026-12-28) list the requests but not the responses for slots, attempts and payments,
-// so those are read loosely below. TODO(backend): check against a live attempt and tighten
+// the docs list requests only; responses were checked against staging on 2026-12-28 up to the
+// payment page (attemptId, attemptToken, nextAction, priceKobo/depositKobo, payment.checkoutUrl).
+// the booked response wasn't seen yet (every test service needs a deposit), so it's read loosely
 
 import { HttpError, apiRequest } from '../http';
 import { AuthApiError } from '../authTypes';
@@ -32,6 +33,8 @@ const base = (slug: string) => `/customer-booking/${enc(slug)}`;
 const asJson = (value: unknown): Json => (value && typeof value === 'object' ? (value as Json) : {});
 const text = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+/** attempts send money in kobo */
+const naira = (kobo: unknown): number | null => (num(kobo) === null ? null : Math.round(num(kobo)! / 100));
 /** the first of several names a field might have */
 const pick = (source: Json, ...keys: string[]) => keys.map((key) => source[key]).find((value) => value !== undefined && value !== null);
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -158,9 +161,10 @@ export function toBooking(raw: unknown, fallback: Partial<ConfirmedBooking> = {}
     startsAt: text(pick(source, 'startsAt', 'startTime')) ?? fallback.startsAt ?? '',
     endsAt: text(pick(source, 'endsAt', 'endTime')) ?? fallback.endsAt ?? '',
     serviceName: text(pick(source, 'serviceName')) ?? text(service.name) ?? fallback.serviceName ?? '',
+    memberId: text(pick(source, 'memberId')) ?? text(member.id) ?? fallback.memberId ?? null,
     memberName: text(pick(source, 'memberName', 'providerName')) ?? text(member.name) ?? fallback.memberName ?? '',
-    price: num(pick(source, 'price', 'totalAmount')) ?? num(service.price) ?? fallback.price ?? 0,
-    depositPaid: num(pick(source, 'depositPaid', 'amountPaid')) ?? fallback.depositPaid ?? 0,
+    price: naira(source.priceKobo) ?? num(pick(source, 'price', 'totalAmount')) ?? num(service.price) ?? fallback.price ?? 0,
+    depositPaid: naira(pick(source, 'depositPaidKobo', 'amountPaidKobo')) ?? num(pick(source, 'depositPaid', 'amountPaid')) ?? fallback.depositPaid ?? 0,
     address: text(pick(source, 'address', 'businessAddress')) ?? fallback.address ?? null,
   };
 }
@@ -170,7 +174,7 @@ export function toNextStep(raw: unknown): NextStep {
   const source = asJson(raw);
   const action = text(pick(source, 'nextAction', 'status'));
   const deposit = asJson(source.deposit);
-  const amount = num(pick(source, 'depositAmount', 'amount')) ?? num(deposit.amount) ?? 0;
+  const amount = naira(source.depositKobo) ?? num(pick(source, 'depositAmount', 'amount')) ?? num(deposit.amount) ?? 0;
   switch (action) {
     case 'select_time': {
       const slots = list(pick(source, 'alternatives', 'alternativeSlots', 'slots')).map(toOpenTime).filter((slot): slot is OpenTime => slot !== null);

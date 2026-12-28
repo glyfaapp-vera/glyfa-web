@@ -108,6 +108,11 @@ export function PaidStep({ reference }: { reference: string | null }) {
 
   // try again: ask where the attempt stands (usually the payment page again), or pick a new time
   async function retry() {
+    // the payment page is still open for this attempt until the hold runs out
+    if (draft.next?.kind === 'payment-required' && draft.attempt && Date.parse(draft.attempt.expiresAt) > Date.now()) {
+      window.location.assign(draft.next.checkoutUrl);
+      return;
+    }
     if (!draft.attempt) {
       go('time', { replace: true });
       return;

@@ -151,6 +151,7 @@ function bookingFrom(item: StoredAttempt): ConfirmedBooking {
     startsAt: item.request.startsAt,
     endsAt: new Date(start.getTime() + service.minutes * 60_000).toISOString(),
     serviceName: service.name,
+    memberId: item.memberId,
     memberName: person?.name ?? '',
     price: service.price,
     depositPaid: item.depositPaid,
