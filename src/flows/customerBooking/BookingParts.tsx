@@ -17,7 +17,7 @@ import verified from '@/assets/icons/verified.svg';
 /** the design's dark button: 46 tall, 16 round */
 export const bookingButton = cn(darkButtonClass, 'h-[46px] rounded-[16px] px-5 text-[15px] lg:h-[46px] lg:text-[15px]');
 /** the white buttons on "You're booked" */
-export const bookingLightButton = 'h-[46px] rounded-[16px] border-0 bg-white px-2.5 text-[15px] lg:h-[46px] lg:text-[15px]';
+export const bookingLightButton = 'h-[46px] rounded-[16px] border-0 bg-white px-2.5 text-[15px] whitespace-nowrap max-[380px]:text-[14px] lg:h-[46px] lg:text-[15px]';
 
 export function Icon({ src, className = 'h-[18px] w-[18px]' }: { src: string; className?: string }) {
   return <img src={src} alt="" aria-hidden="true" className={cn('shrink-0', className)} />;

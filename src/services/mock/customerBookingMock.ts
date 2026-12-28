@@ -147,7 +147,8 @@ function bookingFrom(item: StoredAttempt): ConfirmedBooking {
   const person = MOCK_PEOPLE.find((p) => p.id === item.memberId);
   const start = new Date(item.request.startsAt);
   return {
-    code: `GLY-${String(4000 + (start.getTime() / 60000) % 6000).slice(0, 4)}`,
+    // the backend's format: GLY- and 16 hex characters
+    code: `GLY-${item.attempt.id.replace(/-/g, '').slice(0, 16).toUpperCase()}`,
     startsAt: item.request.startsAt,
     endsAt: new Date(start.getTime() + service.minutes * 60_000).toISOString(),
     serviceName: service.name,

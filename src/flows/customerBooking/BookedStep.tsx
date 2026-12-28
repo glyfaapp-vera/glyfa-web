@@ -6,6 +6,7 @@ import { customerBookingCopy as copy } from '@/data/customerBookingCopy';
 import { downloadIcs } from '@/lib/ics';
 import { formatDayKey, formatLagosDayTime, formatLagosTime, lagosDateKey } from '@/lib/lagosTime';
 import type { ConfirmedBooking } from '@/services/customerBookingTypes';
+import { cn } from '@/lib/cn';
 import { formatNaira } from '../services/serviceRules';
 import { useBooking, useChosenService } from './bookingDraft';
 import { useProviders } from './useBookingData';
@@ -98,12 +99,14 @@ export function BookedStep({ booking }: { booking: ConfirmedBooking }) {
           <Cell label={booked.service} value={booking.serviceName} />
           <Cell label={booked.with} value={memberName || '—'} />
         </dl>
-        <div className="flex items-center gap-3 bg-[#faffcc] px-5 py-3.5">
-          <div className="min-w-0 flex-1">
+        {/* a long code pushes the price under it on narrow phones */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-[#faffcc] px-5 py-3.5">
+          <div className="flex-1">
             <p className="text-[12px] font-medium text-[#666666]">{booked.code}</p>
-            <p className="font-head mt-0.5 text-[18px] font-semibold tracking-[0.02em] text-[#070b19]">{booking.code}</p>
+            {/* the design's codes are short (GLY-4821); the backend's are 20 characters, so those step down a size to stay on one line */}
+            <p className={cn('font-head mt-0.5 font-semibold whitespace-nowrap text-[#070b19]', booking.code.length > 10 ? 'text-[16px]' : 'text-[18px] tracking-[0.02em]')}>{booking.code}</p>
           </div>
-          <div className="text-right">
+          <div className="ml-auto text-right">
             <p className="text-[16px] font-semibold text-[#070b19]">{formatNaira(booking.price)}</p>
             <p className="mt-0.5 text-[12px] text-[#666666] italic">{paidLine}</p>
           </div>
