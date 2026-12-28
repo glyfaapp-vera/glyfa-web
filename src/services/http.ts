@@ -38,6 +38,8 @@ interface RequestOptions {
   timeoutMs?: number;
   /** no Authorization header, for calls made before there's a session */
   anonymous?: boolean;
+  /** extra headers, e.g. Idempotency-Key or the customer booking's X-Booking-Token */
+  headers?: Record<string, string>;
 }
 
 function savedLanguage() {
@@ -57,7 +59,7 @@ interface RawResponse {
 }
 
 async function send(path: string, options: RequestOptions): Promise<RawResponse> {
-  const { method = 'GET', body, signal, timeoutMs = API_TIMEOUT_MS, anonymous = false } = options;
+  const { method = 'GET', body, signal, timeoutMs = API_TIMEOUT_MS, anonymous = false, headers: extraHeaders } = options;
 
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort('timeout'), timeoutMs);
@@ -66,6 +68,7 @@ async function send(path: string, options: RequestOptions): Promise<RawResponse>
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'Accept-Language': savedLanguage(),
+    ...extraHeaders,
   };
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';

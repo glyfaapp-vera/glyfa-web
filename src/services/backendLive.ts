@@ -19,6 +19,8 @@ export const BACKEND_LIVE = {
   /** customer list, import, consent and marketing list. consent from a booking stays mock */
   customers: true,
   bookings: false,
+  /** the customer's booking flow (C-01 to C-07): /customer-booking, /business/public, /payments */
+  customerBooking: false,
   /** hours, breaks, days off */
   availability: false,
   /** the landing page's business and user counts (GET /stats) */
