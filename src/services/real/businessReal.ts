@@ -61,17 +61,23 @@ interface ApiProfileResponse {
   business: ApiBusiness;
 }
 
-// wall-clock time in the business's time zone (its timeZone, e.g. Africa/Lagos). the Z is only the
-// format, so 09:00 goes as 09:00Z with no conversion (confirmed 2026-12-14)
-export function toApiTime(hhmm: string): string {
-  return `1970-01-01T${hhmm}:00.000Z`;
+// the backend keeps every time in UTC, times of day too ("1970-01-01T08:00:00.000Z"), and the
+// screens show the device's own time (backend, 2026-12-28). so 9am in Lagos goes as 08:00Z and
+// comes back as 9am. today's offset is used, not 1970's, so places with summer time convert right
+const pad = (value: number) => String(value).padStart(2, '0');
+
+export function toApiTime(hhmm: string, now: Date = new Date()): string {
+  const [hours = 0, minutes = 0] = hhmm.split(':').map(Number);
+  const local = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes);
+  return `1970-01-01T${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}:00.000Z`;
 }
 
-export function fromApiTime(value: string | null | undefined): string | null {
+export function fromApiTime(value: string | null | undefined, now: Date = new Date()): string | null {
   if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${String(date.getUTCHours()).padStart(2, '0')}:${String(date.getUTCMinutes()).padStart(2, '0')}`;
+  const stored = new Date(value);
+  if (Number.isNaN(stored.getTime())) return null;
+  const local = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), stored.getUTCHours(), stored.getUTCMinutes()));
+  return `${pad(local.getHours())}:${pad(local.getMinutes())}`;
 }
 
 // what a closed day shows if the owner opens it again

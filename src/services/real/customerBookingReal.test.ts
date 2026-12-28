@@ -10,7 +10,8 @@ const business = {
   alternateTrade: null,
   location: { state: 'Lagos', country: 'Nigeria' },
   openingHours: {
-    monday: { enabled: true, openingTime: '1970-01-01T09:00:00.000Z', closingTime: '1970-01-01T18:00:00.000Z' },
+    // UTC, as the backend keeps it: 08:00Z is 9am in Lagos
+    monday: { enabled: true, openingTime: '1970-01-01T08:00:00.000Z', closingTime: '1970-01-01T17:00:00.000Z' },
     sunday: { enabled: false, openingTime: null, closingTime: null },
   },
 };

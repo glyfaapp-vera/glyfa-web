@@ -12,7 +12,12 @@ function jsonResponse(status: number, body: unknown) {
 const ok = (data: unknown) => jsonResponse(200, { success: true, message: 'ok', data });
 const fail = (statusCode: number, message: string) => jsonResponse(statusCode, { success: false, statusCode, error: 'Error', message });
 
-const time = (hhmm: string) => `1970-01-01T${hhmm}:00.000Z`;
+// the backend keeps times of day in UTC; these tests run in Lagos (UTC+1), so 13:00 there is 12:00Z
+const time = (hhmm: string) => {
+  const [h = 0, m = 0] = hhmm.split(':').map(Number);
+  const utc = (h * 60 + m - 60 + 24 * 60) % (24 * 60);
+  return `1970-01-01T${String(Math.floor(utc / 60)).padStart(2, '0')}:${String(utc % 60).padStart(2, '0')}:00.000Z`;
+};
 const open = (from: string, to: string, breaks: unknown[] = []) => ({ enabled: true, openingTime: time(from), closingTime: time(to), breaks });
 const closed = { enabled: false, openingTime: null, closingTime: null, breaks: [] };
 const lunch = (id: string) => ({ id, name: 'Lunch', startTime: time('13:00'), endTime: time('13:30') });
