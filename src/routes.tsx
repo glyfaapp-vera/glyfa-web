@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ComponentType } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useParams } from 'react-router';
 import { StarTransition } from '@/components/effects/StarTransition';
 import { wantsLanding } from '@/lib/landingLink';
 import { isLocked, onLockChange } from '@/session/lockStore';
@@ -64,6 +64,12 @@ function RequireSession() {
 }
 
 // "/" -> /app if signed in, otherwise the landing page. the glyfa logo always opens the landing page
+/** /book/:slug/:serviceId/:staffId, from before the booking steps were redrawn (C-01 to C-07) */
+function OldBookingLink() {
+  const { slug = '', serviceId = '' } = useParams();
+  return <Navigate to={`/book/${slug}/services?service=${encodeURIComponent(serviceId)}`} replace />;
+}
+
 function StartPage() {
   const { session } = useSession();
   const { state } = useLocation();
@@ -108,7 +114,8 @@ export const router = createBrowserRouter([
       { path: 'signed-out', lazy: screen(() => import('@/pages/SignedOutPage'), 'SignedOutPage') },
       // where a business's link opens (M-17), then picking a time (M-15). no sign-in
       { path: 'book/:slug/:step?', lazy: screen(() => import('@/flows/book/BusinessPage'), 'BusinessPage') },
-      { path: 'book/:slug/:serviceId/:staffId/:step?', lazy: screen(() => import('@/flows/book/BookingFlow'), 'BookingFlow') },
+      // older links to one service with one person start the new steps with that service picked
+      { path: 'book/:slug/:serviceId/:staffId/:step?', element: <OldBookingLink /> },
       {
         element: <RequireSession />,
         children: [

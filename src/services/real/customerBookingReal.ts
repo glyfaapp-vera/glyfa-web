@@ -1,0 +1,291 @@
+// the customer booking endpoints (/customer-booking, /business/public, /payments). all anonymous.
+// the docs (2026-12-28) list the requests but not the responses for slots, attempts and payments,
+// so those are read loosely below. TODO(backend): check against a live attempt and tighten
+
+import { HttpError, apiRequest } from '../http';
+import { AuthApiError } from '../authTypes';
+import type {
+  BookableService,
+  BookingAttempt,
+  BookingBusiness,
+  BookingDay,
+  CodeChannel,
+  ConfirmedBooking,
+  CustomerBookingApi,
+  DayStatus,
+  DayTimes,
+  DepositNeed,
+  NextStep,
+  OpenTime,
+  PaymentStatus,
+  Provider,
+  VerifyResult,
+} from '../customerBookingTypes';
+import { call } from './authReal';
+import { fromApiTime } from './businessReal';
+
+type Json = Record<string, unknown>;
+
+const anonymous = { anonymous: true } as const;
+const enc = encodeURIComponent;
+const base = (slug: string) => `/customer-booking/${enc(slug)}`;
+const asJson = (value: unknown): Json => (value && typeof value === 'object' ? (value as Json) : {});
+const text = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
+const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+/** the first of several names a field might have */
+const pick = (source: Json, ...keys: string[]) => keys.map((key) => source[key]).find((value) => value !== undefined && value !== null);
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const RESEND_FALLBACK_MS = 30_000;
+
+// --- business and services
+
+interface ApiPublicBusiness {
+  businessName: string;
+  slug: string;
+  logo: string | null;
+  trade: { name: string } | null;
+  alternateTrade: string | null;
+  location: { state?: string | null; area?: string | null; city?: string | null } | null;
+  verified?: boolean;
+  openingHours: Record<string, { enabled: boolean; openingTime: string | null; closingTime: string | null }> | null;
+}
+
+interface ApiService {
+  id: string;
+  name: string;
+  description: string | null;
+  image: string | null;
+  price: number;
+  durationInMinutes: number;
+  depositRequirement: 'required' | 'optional' | 'none' | null;
+  depositType: 'percentage' | 'fixed' | null;
+  depositAmount: number | null;
+}
+
+interface ApiMember {
+  id: string;
+  name: string;
+  role: string;
+  profilePicture: string | null;
+  nextFreeAt: string | null;
+}
+
+/** the business's weekday, wherever the customer is */
+function lagosWeekday(now = new Date()) {
+  const name = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'long' }).format(now).toLowerCase();
+  return WEEKDAYS.includes(name) ? name : 'monday';
+}
+
+export function toBusiness(api: ApiPublicBusiness, now = new Date()): BookingBusiness {
+  const day = api.openingHours?.[lagosWeekday(now)];
+  const opens = fromApiTime(day?.openingTime);
+  const closes = fromApiTime(day?.closingTime);
+  const location = api.location;
+  return {
+    slug: api.slug,
+    name: api.businessName,
+    logoUrl: api.logo,
+    trade: api.trade?.name ?? api.alternateTrade ?? null,
+    area: [location?.area ?? location?.city, location?.state].filter(Boolean).join(', ') || null,
+    verified: api.verified ?? false,
+    today: day?.enabled && opens && closes ? { opens, closes } : null,
+  };
+}
+
+export function toService(api: ApiService): BookableService {
+  const need: DepositNeed = api.depositRequirement === 'required' || api.depositRequirement === 'optional' ? api.depositRequirement : 'none';
+  const value = api.depositAmount ?? 0;
+  // percentages are of the price, rounded to the naira
+  const amount = need === 'none' ? 0 : api.depositType === 'percentage' ? Math.round((api.price * value) / 100) : value;
+  return {
+    id: api.id,
+    name: api.name,
+    description: api.description,
+    imageUrl: api.image,
+    price: api.price,
+    minutes: api.durationInMinutes,
+    deposit: { need: amount > 0 ? need : 'none', amount: amount > 0 ? amount : 0 },
+  };
+}
+
+const toProvider = (api: ApiMember): Provider => ({
+  id: api.id,
+  name: api.name,
+  role: api.role?.toLowerCase() === 'owner' ? 'owner' : 'staff',
+  photoUrl: api.profilePicture,
+  nextFreeAt: api.nextFreeAt,
+});
+
+const toStatus = (value: unknown): DayStatus => (value === 'full' || value === 'closed' ? value : 'available');
+
+/** a slot may come as an ISO string or an object, with or without an available flag */
+export function toOpenTime(value: unknown): OpenTime | null {
+  if (typeof value === 'string') return { startsAt: value, available: true };
+  const slot = asJson(value);
+  const startsAt = text(pick(slot, 'startsAt', 'start', 'time'));
+  if (!startsAt) return null;
+  const available = pick(slot, 'available', 'isAvailable');
+  return { startsAt, available: available === undefined ? true : Boolean(available) };
+}
+
+// --- attempts
+
+export function toAttempt(raw: unknown, fallbackId?: string): BookingAttempt {
+  const source = asJson(raw);
+  const inner = asJson(pick(source, 'attempt', 'bookingAttempt')) ?? {};
+  const field = (...keys: string[]) => pick(source, ...keys) ?? pick(inner, ...keys);
+  const id = text(field('attemptId', 'id', '_id')) ?? fallbackId;
+  const token = text(field('bookingToken', 'token', 'attemptToken', 'credential'));
+  if (!id || !token) throw new AuthApiError('server', 'The booking could not be started');
+  const resend = Date.parse(text(field('resendAvailableAt', 'otpResendAvailableAt')) ?? '');
+  const channel = field('deliveryMode', 'channel') === 'sms' ? 'sms' : 'whatsapp';
+  return {
+    id,
+    token,
+    expiresAt: text(field('expiresAt', 'holdExpiresAt', 'reservationExpiresAt')) ?? new Date(Date.now() + 15 * 60_000).toISOString(),
+    resendAt: Number.isNaN(resend) ? Date.now() + RESEND_FALLBACK_MS : resend,
+    channel,
+  };
+}
+
+export function toBooking(raw: unknown, fallback: Partial<ConfirmedBooking> = {}): ConfirmedBooking {
+  const source = asJson(raw);
+  const service = asJson(source.service ?? source.offering);
+  const member = asJson(source.member ?? source.provider ?? source.staff);
+  return {
+    code: text(pick(source, 'bookingCode', 'code', 'reference')) ?? fallback.code ?? '',
+    startsAt: text(pick(source, 'startsAt', 'startTime')) ?? fallback.startsAt ?? '',
+    endsAt: text(pick(source, 'endsAt', 'endTime')) ?? fallback.endsAt ?? '',
+    serviceName: text(pick(source, 'serviceName')) ?? text(service.name) ?? fallback.serviceName ?? '',
+    memberName: text(pick(source, 'memberName', 'providerName')) ?? text(member.name) ?? fallback.memberName ?? '',
+    price: num(pick(source, 'price', 'totalAmount')) ?? num(service.price) ?? fallback.price ?? 0,
+    depositPaid: num(pick(source, 'depositPaid', 'amountPaid')) ?? fallback.depositPaid ?? 0,
+    address: text(pick(source, 'address', 'businessAddress')) ?? fallback.address ?? null,
+  };
+}
+
+/** what the backend's nextAction means for the customer */
+export function toNextStep(raw: unknown): NextStep {
+  const source = asJson(raw);
+  const action = text(pick(source, 'nextAction', 'status'));
+  const deposit = asJson(source.deposit);
+  const amount = num(pick(source, 'depositAmount', 'amount')) ?? num(deposit.amount) ?? 0;
+  switch (action) {
+    case 'select_time': {
+      const slots = list(pick(source, 'alternatives', 'alternativeSlots', 'slots')).map(toOpenTime).filter((slot): slot is OpenTime => slot !== null);
+      const member = asJson(source.member);
+      return { kind: 'select-time', alternatives: slots.map((slot) => slot.startsAt), memberName: text(member.name) ?? text(source.memberName) };
+    }
+    case 'deposit_choice':
+      return { kind: 'deposit-choice', amount };
+    case 'email_required':
+      return { kind: 'email-required', amount };
+    case 'payment_required': {
+      const checkout = asJson(source.checkout ?? source.payment);
+      const url = text(pick(source, 'checkoutUrl', 'authorizationUrl')) ?? text(pick(checkout, 'checkoutUrl', 'authorizationUrl', 'url'));
+      if (!url) throw new AuthApiError('server', 'The payment page could not be opened');
+      return { kind: 'payment-required', checkoutUrl: url, amount: amount || (num(checkout.amount) ?? 0) };
+    }
+    default:
+      return { kind: 'booked', booking: toBooking(source.booking ?? source) };
+  }
+}
+
+const tokenHeader = (attempt: BookingAttempt) => ({ ...anonymous, headers: { 'X-Booking-Token': attempt.token } });
+const attemptPath = (attempt: BookingAttempt, step: string) => `/customer-booking/attempts/${enc(attempt.id)}/${step}`;
+
+/** 409 on an attempt: it ran out or moved on */
+const attemptCall = <T>(request: () => Promise<T>) => call(request, { 409: 'conflict' });
+
+export const realCustomerBookingApi: CustomerBookingApi = {
+  getBusiness: (slug) => call(async () => toBusiness(await apiRequest<ApiPublicBusiness>(`/business/public/${enc(slug)}`, anonymous))),
+
+  listServices: (slug) =>
+    call(async () => {
+      const response = await apiRequest<{ services: ApiService[] }>(`${base(slug)}/services?limit=100`, anonymous);
+      return response.services.map(toService);
+    }),
+
+  listProviders: (slug, serviceId) =>
+    call(async () => {
+      const response = await apiRequest<{ members: ApiMember[] }>(`${base(slug)}/members?offeringId=${enc(serviceId)}&limit=100`, anonymous);
+      // the owner last, like the design
+      return response.members.map(toProvider).sort((a, b) => Number(a.role === 'owner') - Number(b.role === 'owner'));
+    }),
+
+  getDays: (slug, serviceId, memberId, from, to) =>
+    call(async () => {
+      const query = new URLSearchParams({ offeringId: serviceId, from, to, ...(memberId ? { memberId } : {}) });
+      const response = await apiRequest<{ days: { date: string; status: string; nextFreeAt: string | null }[] }>(`${base(slug)}/fully-booked-days?${query}`, anonymous);
+      return response.days.map((day): BookingDay => ({ date: day.date, status: toStatus(day.status), nextFreeAt: day.nextFreeAt }));
+    }),
+
+  getTimes: (slug, serviceId, memberId, date) =>
+    call(async () => {
+      const query = new URLSearchParams({ offeringId: serviceId, date, ...(memberId ? { memberId } : {}) });
+      const response = await apiRequest<{ status?: string; slots?: unknown[] }>(`${base(slug)}/slots?${query}`, anonymous);
+      const times = list(response.slots).map(toOpenTime).filter((slot): slot is OpenTime => slot !== null);
+      const status = response.status ? toStatus(response.status) : times.some((time) => time.available) ? 'available' : 'full';
+      return { status, times } satisfies DayTimes;
+    }),
+
+  startAttempt: (slug, request, key) =>
+    call(async () => {
+      const body = {
+        offeringId: request.serviceId,
+        ...(request.memberId ? { memberId: request.memberId } : {}),
+        startsAt: request.startsAt,
+        customerName: request.name,
+        phoneNumber: request.phone,
+        ...(request.note ? { notes: request.note } : {}),
+        whatsappReminders: request.reminders,
+      };
+      const response = await apiRequest<unknown>(`${base(slug)}/attempts`, { method: 'POST', body, anonymous: true, headers: { 'Idempotency-Key': key } });
+      return toAttempt(response);
+    }, { 409: 'conflict' }),
+
+  resendCode: (attempt, channel) =>
+    attemptCall(async () => {
+      const response = asJson(await apiRequest<unknown>(attemptPath(attempt, 'otp/resend'), { method: 'POST', body: { deliveryMode: channel }, ...tokenHeader(attempt) }));
+      const resend = Date.parse(text(pick(response, 'resendAvailableAt')) ?? '');
+      const sent: CodeChannel = pick(response, 'deliveryMode', 'channel') === 'sms' ? 'sms' : channel;
+      return { channel: sent, resendAt: Number.isNaN(resend) ? Date.now() + RESEND_FALLBACK_MS : resend };
+    }),
+
+  async verifyCode(attempt, code): Promise<VerifyResult> {
+    try {
+      const response = await apiRequest<unknown>(attemptPath(attempt, 'otp/verify'), { method: 'POST', body: { code }, ...tokenHeader(attempt) });
+      return { status: 'ok', next: toNextStep(response) };
+    } catch (error) {
+      // a wrong code is a 400, a hold that ran out a 409
+      if (error instanceof HttpError && error.status === 400) {
+        const details = asJson(error.details);
+        return { status: 'wrong', triesLeft: num(pick(details, 'attemptsLeft', 'attemptsRemaining', 'remainingAttempts')) };
+      }
+      if (error instanceof HttpError && error.status === 409) return { status: 'expired' };
+      return call(() => Promise.reject(error));
+    }
+  },
+
+  chooseTime: (attempt, startsAt, memberId) =>
+    attemptCall(async () =>
+      toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'time'), { method: 'POST', body: { startsAt, ...(memberId ? { memberId } : {}) }, ...tokenHeader(attempt) })),
+    ),
+
+  chooseDeposit: (attempt, pay, email) =>
+    attemptCall(async () =>
+      toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'deposit'), { method: 'POST', body: { payDeposit: pay, ...(email ? { email } : {}) }, ...tokenHeader(attempt) })),
+    ),
+
+  resume: (attempt) => attemptCall(async () => toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'confirm'), { method: 'POST', ...tokenHeader(attempt) }))),
+
+  checkPayment: (reference) =>
+    call(async (): Promise<PaymentStatus> => {
+      const response = asJson(await apiRequest<unknown>(`/payments/transactions/${enc(reference)}/verify`, anonymous));
+      const status = String(pick(response, 'status', 'paymentStatus') ?? '').toLowerCase();
+      if (['success', 'successful', 'paid', 'completed'].includes(status)) return 'paid';
+      if (['failed', 'abandoned', 'reversed', 'cancelled'].includes(status)) return 'failed';
+      return 'pending';
+    }),
+};

@@ -11,6 +11,8 @@ export const metaCopy = {
     description: 'How glyfa handles personal data: what we collect, why, who we share it with, how long we keep it and your rights.',
   },
   booking: {
+    /** the tab while booking, before " · glyfa" */
+    title: (name: string) => `${name}, book online`,
     description: (name: string) => `Book with ${name} on glyfa. See their services and pick a time that suits you.`,
   },
 } as const;
