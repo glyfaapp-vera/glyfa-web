@@ -3,6 +3,7 @@
 import type { Page } from '@/lib/paging';
 import type { SendOtpResult, SignedIn, VerifyOtpResult } from './authTypes';
 import type { OtpChannel } from '@/types/auth';
+import type { Weekday } from './businessTypes';
 import type { HomeBooking } from './homeTypes';
 
 export interface TeamMember {
@@ -11,7 +12,7 @@ export interface TeamMember {
   /** E.164 */
   phone: string;
   role: 'owner' | 'staff';
-  /** TODO(design): the add form has no field for this yet */
+  /** what they do, e.g. "Barber" (M-31.2 "What they do") */
   title?: string;
   /** ISO 8601 */
   joinedAt: string;
@@ -22,8 +23,36 @@ export interface TeamInvite {
   name: string;
   /** E.164 */
   phone: string;
+  title?: string;
   /** ISO 8601, last send */
   sentAt: string;
+  /** ISO 8601. invites last 7 days; past this the link stops working */
+  expiresAt: string | null;
+  /** the sign-in link, when known */
+  link: string | null;
+  /** what the owner picked while adding them (M-31.3), applied when they join */
+  setup: StaffSetup | null;
+}
+
+/** services, days, hours and commission picked while adding someone */
+export interface StaffSetup {
+  serviceIds: string[];
+  /** their names, for the invite row */
+  serviceNames: string[];
+  days: Weekday[];
+  /** 24h "HH:MM" */
+  start: string;
+  end: string;
+  /** percent. null = the business default */
+  commission: number | null;
+}
+
+export interface InviteInput {
+  name: string;
+  /** E.164 */
+  phone: string;
+  title?: string;
+  setup?: StaffSetup;
 }
 
 export interface Team {
@@ -100,7 +129,8 @@ export interface StaffSignIn {
 
 export interface TeamApi {
   getTeam(): Promise<Team>;
-  inviteStaff(input: { name: string; phone: string }): Promise<TeamInvite>;
+  /** 'already-registered' when the number is already in the team */
+  inviteStaff(input: InviteInput): Promise<TeamInvite>;
   resendInvite(inviteId: string): Promise<TeamInvite>;
   cancelInvite(inviteId: string): Promise<void>;
 

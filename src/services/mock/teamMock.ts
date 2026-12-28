@@ -1,10 +1,11 @@
-// inviting a number ending 0000 fails. staff get forbidden on owner-only calls.
+// inviting a number ending 0000 fails; a number already in the team is refused (M-31.7).
+// Tunde's invite is waiting and Emeka's ran out yesterday (M-31.1, 31.8). staff get forbidden on owner-only calls.
 // /join/demo opens Chioma's invite (her number is 0803 111 2233, the code is 1234)
 
 import { pageOf } from '@/lib/paging';
 import { AuthApiError } from '../authTypes';
 import type { HomeBooking } from '../homeTypes';
-import type { PermissionChange, StaffDevice, StaffInvite, Team, TeamApi } from '../teamTypes';
+import type { PermissionChange, StaffDevice, StaffInvite, Team, TeamApi, TeamInvite } from '../teamTypes';
 import { mockCheckCode, mockFakeSession, mockSent } from './authMock';
 import { mockBusinessApi, mockBusinessControls } from './businessMock';
 import { withMarks } from './visitStore';
@@ -20,6 +21,11 @@ const daysAgo = (days: number, hour = 9, minute = 0) => {
   return date.toISOString();
 };
 
+const INVITE_DAYS = 7;
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+/** the app's own join page, like the real link */
+const inviteLink = (id: string) => `${globalThis.location?.origin ?? ''}${import.meta.env.BASE_URL.replace(/\/$/, '')}/join/${id}`;
+
 const at = (daysFromToday: number, hour: number, minute = 0) => {
   const date = new Date();
   date.setDate(date.getDate() + daysFromToday);
@@ -33,7 +39,28 @@ let team: Team = {
     { id: 'm2', name: 'Chioma', phone: '+2348031112233', role: 'staff', title: 'Stylist', joinedAt: daysAgo(12) },
     { id: 'm3', name: 'Blessing', phone: '+2348054447788', role: 'staff', title: 'Stylist', joinedAt: daysAgo(12) },
   ],
-  invites: [],
+  invites: [
+    {
+      id: 'i-tunde',
+      name: 'Tunde Bello',
+      phone: '+2348035554412',
+      title: 'Barber',
+      sentAt: daysAgo(2),
+      expiresAt: inDays(5),
+      link: inviteLink('i-tunde'),
+      setup: { serviceIds: ['s4'], serviceNames: ['Wash and style'], days: ['tue', 'wed', 'thu', 'fri', 'sat'], start: '09:00', end: '18:00', commission: null },
+    },
+    {
+      id: 'i-emeka',
+      name: 'Emeka Obi',
+      phone: '+2348092223344',
+      title: 'Stylist',
+      sentAt: daysAgo(8),
+      expiresAt: daysAgo(1),
+      link: inviteLink('i-emeka'),
+      setup: { serviceIds: ['s1'], serviceNames: ['Braids'], days: ['mon', 'tue', 'wed', 'thu', 'fri'], start: '09:00', end: '18:00', commission: null },
+    },
+  ],
   plan: { name: 'Team', staffLimit: 5 },
 };
 
@@ -135,12 +162,16 @@ export const mockTeamApi: TeamApi = {
     return structuredClone(team);
   },
 
-  async inviteStaff({ name, phone }) {
+  async inviteStaff({ name, phone, title, setup }) {
     await wait(700);
     ownerOnly();
     if (phone.endsWith('0000')) throw new AuthApiError('send-failed', 'Could not send the invite');
-    const invite = { id: `i${Date.now()}`, name, phone, sentAt: new Date().toISOString() };
-    team = { ...team, invites: [...team.invites, invite] };
+    if (team.members.some((member) => member.phone === phone)) throw new AuthApiError('already-registered', 'This number is already in your team');
+    // the same number again resends, like the backend
+    const existing = team.invites.find((item) => item.phone === phone);
+    const id = existing?.id ?? `i${Date.now()}`;
+    const invite: TeamInvite = { id, name, phone, title: title || undefined, sentAt: new Date().toISOString(), expiresAt: inDays(INVITE_DAYS), link: inviteLink(id), setup: setup ?? existing?.setup ?? null };
+    team = { ...team, invites: existing ? team.invites.map((item) => (item.id === id ? invite : item)) : [...team.invites, invite] };
     record(`${name} invited as staff`);
     return structuredClone(invite);
   },
@@ -149,7 +180,8 @@ export const mockTeamApi: TeamApi = {
     await wait(500);
     ownerOnly();
     const sentAt = new Date().toISOString();
-    team = { ...team, invites: team.invites.map((invite) => (invite.id === inviteId ? { ...invite, sentAt } : invite)) };
+    // a resend starts the 7 days again
+    team = { ...team, invites: team.invites.map((invite) => (invite.id === inviteId ? { ...invite, sentAt, expiresAt: inDays(INVITE_DAYS) } : invite)) };
     const invite = team.invites.find((item) => item.id === inviteId);
     if (!invite) throw new AuthApiError('server', 'Invite not found');
     return structuredClone(invite);

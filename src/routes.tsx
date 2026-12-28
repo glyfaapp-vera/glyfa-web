@@ -161,6 +161,7 @@ export const router = createBrowserRouter([
               { path: 'booking-link/link/:step?', lazy: screen(() => import('@/flows/share/BookingLinkPage'), 'BookingLinkPage') },
               { path: 'booking-link/:step?', lazy: screen(() => import('@/flows/share/ShareProfilePage'), 'ShareProfilePage') },
               { path: 'team', lazy: screen(() => import('@/pages/app/TeamPage'), 'TeamPage') },
+              { path: 'team/add/:step?', lazy: screen(() => import('@/flows/team/AddStaffFlow'), 'AddStaffFlow') },
               // their profile, and removing them (M-35)
               { path: 'staff/:memberId/:step?', lazy: screen(() => import('@/flows/removeStaff/StaffProfilePage'), 'StaffProfilePage') },
               // DESIGN-PENDING: nothing links to a staff member's sign-in yet, their profile only counts the phones

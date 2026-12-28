@@ -64,11 +64,20 @@ const toMember = (member: ApiStaffMember): TeamMember => ({
   joinedAt: member.joinedAt ?? member.createdAt,
 });
 
-const toInvite = (member: ApiStaffMember): TeamInvite => ({
+/** the app's join page for an invitation, the link the backend's SMS points at */
+const joinLink = (invitationId: string) => `${globalThis.location?.origin ?? ''}${import.meta.env.BASE_URL.replace(/\/$/, '')}/join/${encodeURIComponent(invitationId)}`;
+
+// TODO(backend): the staff list has no invitationId, so the link is only known right after
+// sending; services, days and commission can't be set before someone joins (see M-31 notes)
+const toInvite = (member: ApiStaffMember, invitationId?: string): TeamInvite => ({
   id: member.id,
   name: member.name,
   phone: member.phoneNumber,
+  title: member.roleInBusiness ?? undefined,
   sentAt: member.invitedAt ?? member.createdAt,
+  expiresAt: member.inviteExpiresAt,
+  link: invitationId ? joinLink(invitationId) : null,
+  setup: null,
 });
 
 const staffOnly = (members: ApiStaffMember[]) => members.filter((member) => member.role !== 'OWNER');
@@ -96,14 +105,17 @@ export const realTeamApi: TeamApi = {
       const owner: TeamMember = { id, name: viewer.displayName, phone: '', role: 'owner', joinedAt: '' };
       return {
         members: [owner, ...staff.filter((member) => member.status === 'ACTIVE').map(toMember)],
-        invites: staff.filter((member) => member.status !== 'ACTIVE').map(toInvite),
+        invites: staff.filter((member) => member.status !== 'ACTIVE').map((member) => toInvite(member)),
         plan: null,
       };
     }),
 
-  inviteStaff: ({ name, phone }) =>
+  inviteStaff: ({ name, phone, title }) =>
     call(
-      async () => toInvite((await apiRequest<ApiInviteResult>('/business/staff/invites', { method: 'POST', body: { name, phoneNumber: phone } })).staffMember),
+      async () => {
+        const result = await apiRequest<ApiInviteResult>('/business/staff/invites', { method: 'POST', body: { name, phoneNumber: phone, ...(title ? { roleInBusiness: title } : {}) } });
+        return toInvite(result.staffMember, result.invitationId);
+      },
       // 409: already active staff or the owner. 429: resend cooldown or hourly limit
       { 409: 'already-registered', 503: 'send-failed' },
     ),
@@ -118,7 +130,7 @@ export const realTeamApi: TeamApi = {
           method: 'POST',
           body: { name: invite.name, phoneNumber: invite.phoneNumber, ...(invite.roleInBusiness ? { roleInBusiness: invite.roleInBusiness } : {}) },
         });
-        return toInvite(result.staffMember);
+        return toInvite(result.staffMember, result.invitationId);
       },
       { 503: 'send-failed' },
     ),
