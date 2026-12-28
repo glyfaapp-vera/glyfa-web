@@ -62,4 +62,41 @@ describe('customer booking real', () => {
     const booked = toNextStep({ nextAction: 'booked', booking: { bookingCode: 'GLY-4821', startsAt: 'a', endsAt: 'b', service: { name: 'Weave', price: 10000 }, member: { name: 'Chioma' } } });
     expect(booked).toMatchObject({ kind: 'booked', booking: { code: 'GLY-4821', serviceName: 'Weave', memberName: 'Chioma', price: 10000 } });
   });
+
+  // exact responses from staging on 2026-12-28
+  const attempt = {
+    attemptId: '6b32456648f4a78a8b6669f0',
+    status: 'awaiting_otp',
+    expiresAt: '2026-12-28T11:32:59.005Z',
+    memberId: '6b142d2ff2fb9f7739b7fe8f',
+    startsAt: '2026-12-29T11:00:00.000Z',
+    endsAt: '2026-12-29T11:30:00.000Z',
+    serviceName: 'uiux',
+    priceKobo: 750000,
+    currency: 'NGN',
+    depositRequirement: 'required',
+    depositKobo: 225000,
+    attemptToken: '0bb51d77',
+    nextAction: 'verify_otp',
+  };
+
+  it('reads a live attempt', () => {
+    expect(toAttempt(attempt)).toMatchObject({ id: '6b32456648f4a78a8b6669f0', token: '0bb51d77', expiresAt: '2026-12-28T11:32:59.005Z', channel: 'whatsapp' });
+  });
+
+  it('reads live next steps, with money in kobo', () => {
+    expect(toNextStep({ ...attempt, status: 'verified', nextAction: 'email_required' })).toEqual({ kind: 'email-required', amount: 2250 });
+    expect(
+      toNextStep({
+        ...attempt,
+        status: 'awaiting_payment',
+        nextAction: 'payment_required',
+        payment: { id: 'p1', reference: 'glyfa_f1ee', checkoutUrl: 'https://checkout.paystack.com/plhnq2n5p7k26mv' },
+      }),
+    ).toEqual({ kind: 'payment-required', checkoutUrl: 'https://checkout.paystack.com/plhnq2n5p7k26mv', amount: 2250 });
+    expect(toNextStep({ ...attempt, status: 'booked', nextAction: 'booked' })).toMatchObject({
+      kind: 'booked',
+      booking: { serviceName: 'uiux', memberId: '6b142d2ff2fb9f7739b7fe8f', price: 7500, startsAt: '2026-12-29T11:00:00.000Z' },
+    });
+  });
 });

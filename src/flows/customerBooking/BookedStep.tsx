@@ -7,7 +7,8 @@ import { downloadIcs } from '@/lib/ics';
 import { formatDayKey, formatLagosDayTime, formatLagosTime, lagosDateKey } from '@/lib/lagosTime';
 import type { ConfirmedBooking } from '@/services/customerBookingTypes';
 import { formatNaira } from '../services/serviceRules';
-import { useBooking } from './bookingDraft';
+import { useBooking, useChosenService } from './bookingDraft';
+import { useProviders } from './useBookingData';
 import { firstName } from './bookingRules';
 import { bookingLightButton, BusinessLogo, Icon, InfoNote } from './BookingParts';
 import calendarAdd from '@/assets/icons/solar-calendar-add.svg';
@@ -20,6 +21,9 @@ const booked = copy.booked;
 export function BookedStep({ booking }: { booking: ConfirmedBooking }) {
   const { business, draft } = useBooking();
   const toast = useToast();
+  const providers = useProviders(useChosenService()?.id ?? '');
+  const memberName =
+    booking.memberName || (providers.state.status === 'ready' ? (providers.state.data.find((person) => person.id === booking.memberId)?.name ?? '') : '');
   // confetti once, not again on a refresh of the same page
   const [celebrate] = useState(() => {
     try {
@@ -92,7 +96,7 @@ export function BookedStep({ booking }: { booking: ConfirmedBooking }) {
           <Cell label={booked.date} value={formatDayKey(lagosDateKey(booking.startsAt))} />
           <Cell label={booked.time} value={formatLagosTime(booking.startsAt)} />
           <Cell label={booked.service} value={booking.serviceName} />
-          <Cell label={booked.with} value={booking.memberName || copy.who.anyone} />
+          <Cell label={booked.with} value={memberName || '—'} />
         </dl>
         <div className="flex items-center gap-3 bg-[#faffcc] px-5 py-3.5">
           <div className="min-w-0 flex-1">
