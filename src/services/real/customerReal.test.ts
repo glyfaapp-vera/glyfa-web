@@ -68,7 +68,7 @@ describe('customer list', () => {
     routes[`GET ${BASE}?page=1&limit=1&tag=agreed`] = () => page([], 3);
     routes[`GET ${BASE}?page=1&limit=1&tag=not_agreed`] = () => page([], 2);
     expect((await api.listCustomers({ page: 1, search: '', filter: 'imported' })).items).toHaveLength(1);
-    expect(await api.getStats()).toEqual({ customers: 5, agreedToMarketing: 3, notAgreed: 2, imported: 1 });
+    expect(await api.getStats()).toEqual({ customers: 5, agreedToMarketing: 3, notAgreed: 2, imported: 1, lapsed: null, lapsedWithOffers: null });
   });
 });
 

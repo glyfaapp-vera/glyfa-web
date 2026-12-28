@@ -105,7 +105,7 @@ export function CustomersFlow() {
   if (step === 'done' && (!file || !result)) return <Navigate to="/app/customers" replace />;
 
   let content: ReactNode;
-  if (step === 'list') content = <CustomerList onAdd={() => goTo('import')} onMarketingList={() => goTo('export')} />;
+  if (step === 'list') content = <CustomerList onImport={() => goTo('import')} onMarketingList={() => goTo('export')} />;
   else if (step === 'import') content = <ImportStep onBack={() => goTo('list')} onImport={chooseFile} onExport={() => goTo('export')} />;
   else if (step === 'columns') {
     content = (

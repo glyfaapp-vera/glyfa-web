@@ -1,11 +1,13 @@
 // the 24 customers the Home screen counts, 17 of them agreed to marketing. imports are kept
-// in memory, so a second import of the same file merges instead of adding
+// in memory, so a second import of the same file merges instead of adding.
+// M-06: every sixth from the first is a regular, the next new, the next not seen in 8+ weeks
 
 import { matchesSearch, pageOf } from '@/lib/paging';
 import { AuthApiError } from '../authTypes';
 import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerFilter, ImportContact, ImportPreview, VisitConsent } from '../customerTypes';
 import { mockBookingApi } from './bookingMock';
 import { mockBusinessControls } from './businessMock';
+import { isLapsed, isNewCustomer, isRegular } from '@/flows/customers/customerRules';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -48,34 +50,67 @@ const PEOPLE: [string, string, [ConsentMethod, number] | null, 'import'?][] = [
   ['Grace Etim', '+2348041239870', ['in-person', 40]],
 ];
 
-const VISITS: [string, string][] = [
-  ['Braids', 'Chioma'],
-  ['Wash and style', 'Ngozi'],
-  ['Wig install', 'Blessing'],
+const VISITS: [string, string, number][] = [
+  ['Braids', 'Chioma', 8000],
+  ['Wash and style', 'Ngozi', 3000],
+  ['Wig install', 'Blessing', 12000],
 ];
+
+/** visits, days since the last one, days between them, by kind (M-06) */
+function visitPlan(index: number): { count: number; lastDays: number; gap: number; upcoming: boolean } {
+  switch (index % 6) {
+    case 0:
+      return { count: index === 0 ? 12 : 5 + (index % 4), lastDays: 9 + (index % 5), gap: 35 + (index % 3) * 7, upcoming: true };
+    case 1:
+      return { count: 1, lastDays: 1 + (index % 4), gap: 0, upcoming: false };
+    case 2:
+      return { count: 2 + (index % 5), lastDays: 63 + index * 3, gap: 35 + (index % 3) * 7, upcoming: false };
+    default:
+      return { count: 2 + (index % 2), lastDays: 7 + index, gap: 28 + (index % 4) * 7, upcoming: index % 5 === 0 };
+  }
+}
+
+const inDays = (days: number, hour = 10) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setHours(hour, 0, 0, 0);
+  return date.toISOString();
+};
 
 let nextEventId = 1;
 const eventOf = (kind: ConsentEvent['kind'], method: ConsentMethod | null, at: string, recordedBy: string): ConsentEvent => ({ id: `e${nextEventId++}`, kind, method, at, recordedBy });
 
 let customers: MockCustomer[] = PEOPLE.map(([name, phone, consent, source], index) => {
-  const visits = source
-    ? []
-    : Array.from({ length: 1 + (index % 3) }, (_, visit) => {
-        const [service, staffName] = VISITS[(index + visit) % VISITS.length]!;
-        return { id: `v${index}-${visit}`, startsAt: daysAgo(2 + (index % 9) + visit * 26), service, staffName };
-      });
+  const visitsPlan = source ? null : visitPlan(index);
+  const [service, staffName, price] = VISITS[index % VISITS.length]!;
+  const done = visitsPlan
+    ? Array.from({ length: visitsPlan.count }, (_, visit) => ({
+        id: `v${index}-${visit}`,
+        startsAt: daysAgo(visitsPlan.lastDays + visit * Math.max(visitsPlan.gap, 21)),
+        service,
+        staffName,
+        status: 'done' as const,
+      }))
+    : [];
+  const upcoming = visitsPlan?.upcoming ? [{ id: `v${index}-next`, startsAt: inDays(1 + (index % 6)), service, staffName, status: 'upcoming' as const }] : [];
+  const firstVisit = done[done.length - 1]?.startsAt;
   return {
     id: `c${index + 1}`,
     name,
     phone,
     email: '',
     source: source ?? 'booking',
-    addedAt: source ? daysAgo(4) : daysAgo(120 + index * 3),
-    lastVisitAt: visits[0]?.startsAt ?? null,
+    // a new customer's first visit is when they were added
+    addedAt: source ? daysAgo(4) : (firstVisit ?? daysAgo(120 + index * 3)),
+    lastVisitAt: done[0]?.startsAt ?? null,
     consent: consent ? { method: consent[0], agreedAt: daysAgo(consent[1]) } : null,
     withdrewAt: null,
     history: consent ? [eventOf('agreed', consent[0], daysAgo(consent[1]), 'Ngozi')] : [],
-    visits,
+    visits: [...upcoming, ...done],
+    visitCount: done.length,
+    spent: done.length * price,
+    usualGapDays: done.length > 1 && visitsPlan ? visitsPlan.gap : null,
+    note: null,
   };
 });
 let nextId = customers.length + 1;
@@ -122,6 +157,9 @@ const toVisitConsent = ({ consent, withdrewAt, history }: CustomerDetail): Visit
 
 const FILTERS: Record<CustomerFilter, (customer: Customer) => boolean> = {
   all: () => true,
+  regulars: (customer) => isRegular(customer),
+  new: (customer) => isNewCustomer(customer),
+  lapsed: (customer) => isLapsed(customer),
   agreed: (customer) => customer.consent !== null,
   'not-agreed': (customer) => customer.consent === null,
   imported: (customer) => customer.source === 'import',
@@ -160,7 +198,15 @@ export const mockCustomerApi: CustomerApi = {
   async getStats() {
     await wait(300);
     ownerOnly();
-    return { customers: count('all'), agreedToMarketing: count('agreed'), notAgreed: count('not-agreed'), imported: count('imported') };
+    const lapsed = customers.filter(FILTERS.lapsed);
+    return {
+      customers: count('all'),
+      agreedToMarketing: count('agreed'),
+      notAgreed: count('not-agreed'),
+      imported: count('imported'),
+      lapsed: lapsed.length,
+      lapsedWithOffers: lapsed.filter((customer) => customer.consent).length,
+    };
   },
 
   async previewImport(contacts) {
@@ -185,16 +231,61 @@ export const mockCustomerApi: CustomerApi = {
       withdrewAt: null,
       history: [],
       visits: [],
+      visitCount: 0,
+      spent: 0,
+      usualGapDays: null,
+      note: null,
     }));
     customers = [...fresh, ...customers];
     return { rows: preview.rows, added: preview.newCount, merged: preview.merges.length, skipped: preview.skips.length };
   },
 
-  async listCustomers({ page, search, filter }) {
+  async listCustomers({ page, search, filter, sort = 'recent' }) {
     await wait(350);
     ownerOnly();
     const matching = customers.filter((customer) => FILTERS[filter](customer) && matchesSearch(search, [customer.name, customer.phone]));
-    return pageOf(matching.map(toCustomer), page);
+    // not seen lately: the longest gone first. otherwise the latest visit, or by name
+    const sorted = [...matching].sort((a, b) =>
+      filter === 'lapsed'
+        ? (a.lastVisitAt ?? '').localeCompare(b.lastVisitAt ?? '')
+        : sort === 'name'
+          ? a.name.localeCompare(b.name)
+          : (b.lastVisitAt ?? b.addedAt).localeCompare(a.lastVisitAt ?? a.addedAt),
+    );
+    return pageOf(sorted.map(toCustomer), page);
+  },
+
+  async addCustomer({ name, phone, note, agreed }) {
+    await wait(500);
+    ownerOnly();
+    if (customers.some((customer) => customer.phone === phone)) throw new AuthApiError('already-registered', 'This number is already a customer');
+    const now = new Date().toISOString();
+    const added: MockCustomer = {
+      id: `c${nextId++}`,
+      name,
+      phone,
+      email: '',
+      source: 'manual',
+      addedAt: now,
+      lastVisitAt: null,
+      consent: null,
+      withdrewAt: null,
+      history: [],
+      visits: [],
+      visitCount: 0,
+      spent: 0,
+      usualGapDays: null,
+      note: note || null,
+    };
+    const withConsent = agreed ? withHistory(added, [eventOf('agreed', 'in-person', now, 'Ngozi')]) : added;
+    customers = [withConsent, ...customers];
+    return toCustomer(withConsent);
+  },
+
+  async listLapsedWithOffers() {
+    await wait(300);
+    ownerOnly();
+    return customers.filter((customer) => FILTERS.lapsed(customer) && customer.consent).map(toCustomer);
   },
 
   async getCustomer(id) {
