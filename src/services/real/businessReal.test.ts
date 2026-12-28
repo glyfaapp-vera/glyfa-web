@@ -29,7 +29,7 @@ const business = {
   alternateTrade: 'Hairdresser',
   location: { state: 'Lagos', country: 'Nigeria' },
   openingHours: {
-    monday: { enabled: true, openingTime: '1970-01-01T09:00:00.000Z', closingTime: '1970-01-01T17:30:00.000Z' },
+    monday: { enabled: true, openingTime: '1970-01-01T08:00:00.000Z', closingTime: '1970-01-01T16:30:00.000Z' },
     tuesday: { enabled: false, openingTime: null, closingTime: null },
   },
   logo: 'https://res.cloudinary.com/x/logo.webp',
@@ -74,9 +74,12 @@ describe('real business profile', () => {
     expect(JSON.parse(String(init.body))).toEqual({ alternateTrade: 'IT support' });
   });
 
-  it('times go as 1970 dates and come back unchanged', () => {
-    expect(toApiTime('09:00')).toBe('1970-01-01T09:00:00.000Z');
-    expect(fromApiTime('1970-01-01T18:45:00.000Z')).toBe('18:45');
+  // the backend keeps times of day in UTC; the tests run in Lagos, UTC+1
+  it('times go as UTC 1970 dates and come back in the device’s time', () => {
+    expect(toApiTime('09:00')).toBe('1970-01-01T08:00:00.000Z');
+    expect(fromApiTime('1970-01-01T18:45:00.000Z')).toBe('19:45');
+    expect(toApiTime('00:30')).toBe('1970-01-01T23:30:00.000Z');
+    expect(fromApiTime(toApiTime('17:15'))).toBe('17:15');
     const api = toApiHours(DEFAULT_HOURS);
     expect(Object.keys(api)).toEqual(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
     expect(api.sunday).toEqual({ enabled: false });

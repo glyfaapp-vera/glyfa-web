@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDaysToKey, lagosIso, formatDayKey, formatHourShort, formatLagosDayTime, formatLagosTime, formatSoon, lagosDateKey, lagosMinutes, monthOf } from './lagosTime';
+import { addDaysToKey, lagosClockFromUtc, lagosIso, formatDayKey, formatHourShort, formatLagosDayTime, formatLagosTime, formatSoon, lagosDateKey, lagosMinutes, monthOf } from './lagosTime';
 
 describe('lagos time', () => {
   it('reads times in Lagos, an hour ahead of UTC', () => {
@@ -39,5 +39,13 @@ describe('lagosIso', () => {
   it('turns a Lagos wall time into UTC', () => {
     expect(lagosIso('2026-12-22', '10:30')).toBe('2026-12-22T09:30:00.000Z');
     expect(lagosIso('2026-12-22', '00:30')).toBe('2026-12-21T23:30:00.000Z');
+  });
+});
+
+describe('lagosClockFromUtc', () => {
+  it('reads a UTC time of day as Lagos time', () => {
+    expect(lagosClockFromUtc('1970-01-01T08:00:00.000Z')).toBe('09:00');
+    expect(lagosClockFromUtc('1970-01-01T23:30:00.000Z')).toBe('00:30');
+    expect(lagosClockFromUtc(null)).toBeNull();
   });
 });

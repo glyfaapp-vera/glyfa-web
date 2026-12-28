@@ -23,7 +23,7 @@ import type {
   VerifyResult,
 } from '../customerBookingTypes';
 import { call } from './authReal';
-import { fromApiTime } from './businessReal';
+import { lagosClockFromUtc } from '@/lib/lagosTime';
 
 type Json = Record<string, unknown>;
 
@@ -82,8 +82,9 @@ function lagosWeekday(now = new Date()) {
 
 export function toBusiness(api: ApiPublicBusiness, now = new Date()): BookingBusiness {
   const day = api.openingHours?.[lagosWeekday(now)];
-  const opens = fromApiTime(day?.openingTime);
-  const closes = fromApiTime(day?.closingTime);
+  // the booking page shows Lagos time, whatever the customer's phone is set to
+  const opens = lagosClockFromUtc(day?.openingTime);
+  const closes = lagosClockFromUtc(day?.closingTime);
   const location = api.location;
   return {
     slug: api.slug,

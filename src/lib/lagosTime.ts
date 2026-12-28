@@ -83,3 +83,12 @@ export function lagosIso(key: string, hhmm: string): string {
   const [hours = 0, minutes = 0] = hhmm.split(':').map(Number);
   return new Date(Date.UTC(year!, month! - 1, day!, hours - 1, minutes)).toISOString();
 }
+
+/** a UTC time of day from the backend ("1970-01-01T08:00:00.000Z") as Lagos wall time, "09:00" */
+export function lagosClockFromUtc(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const stored = new Date(value);
+  if (Number.isNaN(stored.getTime())) return null;
+  const total = (stored.getUTCHours() * 60 + stored.getUTCMinutes() + 60) % (24 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
