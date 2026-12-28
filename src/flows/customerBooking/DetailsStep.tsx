@@ -1,13 +1,12 @@
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Switch } from '@/components/ui/Switch';
 import { customerBookingCopy as copy } from '@/data/customerBookingCopy';
 import { formatDayKey, formatLagosDayTime, formatLagosTime, lagosDateKey } from '@/lib/lagosTime';
-import { cn } from '@/lib/cn';
 import type { BookableService } from '@/services/customerBookingTypes';
 import { formatNaira } from '../services/serviceRules';
 import { useBooking } from './bookingDraft';
 import { checkDetails, endOf, formatPhoneTyping, payLine, type DetailsErrors } from './bookingRules';
-import { BookingBar, CheckIcon, ContinueIcon, DarkButton, DesktopSteps, Icon, PhoneProgress, StepHeading, SummaryCard } from './BookingParts';
+import { BookingBar, CheckIcon, ContinueIcon, DarkButton, DesktopSteps, Field, Icon, PhoneProgress, StepHeading, SummaryCard } from './BookingParts';
 import { useStartAttempt } from './useStartAttempt';
 import calendar from '@/assets/icons/solar-calendar.svg';
 import chat from '@/assets/icons/solar-chat-round-dots.svg';
@@ -137,44 +136,5 @@ export function DetailsStep({ service, personName }: { service: BookableService;
         }
       />
     </>
-  );
-}
-
-type InputProps = InputHTMLAttributes<HTMLInputElement>;
-
-function Field({ label, error, prefix, children }: { label: string; error?: string; prefix?: string; children: (props: InputProps) => ReactNode }) {
-  const id = useId();
-  const errorId = `${id}-error`;
-  return (
-    <div className="font-body flex flex-col gap-2">
-      <label htmlFor={id} className="text-[13px] font-medium text-[#666666]">
-        {label}
-      </label>
-      <div
-        className={cn(
-          'flex h-[54px] items-center gap-3 rounded-[16px] border bg-white px-4 transition-colors duration-200',
-          'focus-within:border-[1.5px] focus-within:border-[#070b19]',
-          error ? 'border-[1.5px] border-[#bf2626]' : 'border-[#e2e4e9]',
-        )}
-      >
-        {prefix && (
-          <>
-            <span className="shrink-0 text-[15px] font-medium whitespace-pre text-[#666666]">{prefix}</span>
-            <span aria-hidden="true" className="h-[22px] w-px shrink-0 bg-[#e2e4e9]" />
-          </>
-        )}
-        {children({
-          id,
-          'aria-invalid': error ? true : undefined,
-          'aria-describedby': error ? errorId : undefined,
-          className: 'min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[#070b19] outline-none placeholder:text-[#a6abb2]',
-        })}
-      </div>
-      {error && (
-        <p id={errorId} className="text-[13px] text-[#bf2626]">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

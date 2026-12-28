@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { BackLink } from '@/components/app/BackLink';
 import { AuthHeading, AuthFootnote } from '@/components/auth/AuthHeading';
 import { AuthLayout } from '@/components/auth/AuthLayout';
-import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
@@ -11,14 +10,11 @@ import { ListRow, Pill } from '@/components/ui/ListRow';
 import { ServerPagedList } from '@/components/ui/PagedList';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { Switch } from '@/components/ui/Switch';
-import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
 import { useToast } from '@/components/ui/Toast';
 import { TEAM_HERO_IMAGE_URL } from '@/data/assets';
 import { staffCopy, teamCopy, teamHeroCopy } from '@/data/teamCopy';
 import { useServerList } from '@/hooks/usePagedList';
-import { checkNigerianPhone } from '@/lib/phone';
-import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { formatDayTime } from '@/lib/time';
 import { cn } from '@/lib/cn';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -27,14 +23,11 @@ import { teamApi, type PermissionChange, type StaffPreview, type Team } from '@/
 import { StepActions, stepRootClass } from '../shared/StepActions';
 import { useFlowStep } from '../useFlowStep';
 import { StaffHomePreview } from './StaffHomePreview';
-import { TickIllustration } from '../security/SecurityIcons';
 
-type TeamStep = 'list' | 'add' | 'invited' | 'permissions' | 'changes' | 'preview';
+type TeamStep = 'list' | 'permissions' | 'changes' | 'preview';
 
 const SLUGS: Record<TeamStep, string> = {
   list: '',
-  add: 'add',
-  invited: 'invited',
   permissions: 'permissions',
   changes: 'changes',
   preview: 'preview',
@@ -42,7 +35,6 @@ const SLUGS: Record<TeamStep, string> = {
 
 const BACK: Partial<Record<TeamStep, TeamStep | 'more'>> = {
   list: 'more',
-  add: 'list',
   permissions: 'list',
   changes: 'permissions',
   preview: 'permissions',
@@ -55,7 +47,6 @@ export function TeamFlow() {
   const navigate = useNavigate();
   const { step, goTo } = useFlowStep('/app/team', SLUGS);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [invitedName, setInvitedName] = useState<string | null>(null);
   const { showSkeleton } = useSkeletonTiming(load.status === 'loading');
 
   const fetchTeam = useCallback(async () => {
@@ -73,7 +64,6 @@ export function TeamFlow() {
 
   if (step === null) return <NotFoundPage />;
   if (load.status === 'forbidden') return <Navigate to="/app/locked" replace />;
-  if (step === 'invited' && !invitedName) return <Navigate to="/app/team" replace />;
 
   const hero = { ...teamHeroCopy.owner, imageUrl: TEAM_HERO_IMAGE_URL };
   const back = BACK[step];
@@ -100,42 +90,10 @@ export function TeamFlow() {
       </>
     );
   } else {
-    const { team } = load;
     switch (step) {
       // the list lives in the app now (TeamPage, M-11.1)
       case 'list':
         content = <Navigate to="/app/team" replace />;
-        break;
-      case 'add':
-        content = (
-          <AddStaff
-            team={team}
-            onCancel={() => goTo('list')}
-            onInvited={(name) => {
-              setInvitedName(name);
-              goTo('invited', { replace: true });
-            }}
-          />
-        );
-        break;
-      case 'invited':
-        content = (
-          <div className={`${stepRootClass} text-center`}>
-            <TickIllustration />
-            <AuthHeading title={teamCopy.invited.title(invitedName!)} description={teamCopy.invited.description} />
-            <Callout tone="success" title={teamCopy.invited.roleTitle} className="text-left">
-              {teamCopy.invited.roleBody(invitedName!)}
-            </Callout>
-            <StepActions>
-              <Button fullWidth onClick={() => goTo('permissions', { replace: true })}>
-                {teamCopy.invited.review}
-              </Button>
-              <TextLink className="mt-1" onClick={() => goTo('list', { replace: true })}>
-                {teamCopy.invited.back}
-              </TextLink>
-            </StepActions>
-          </div>
-        );
         break;
       case 'permissions':
         content = (
@@ -165,12 +123,10 @@ export function TeamFlow() {
 
   return (
     <>
-      {/* outside the layout, whose animated wrappers would trap it */}
-      {step === 'invited' && <ConfettiCannon fireOnMount />}
       <AuthLayout
         hero={hero}
         onBack={step === 'preview' ? undefined : onBack}
-        spacing={step === 'invited' ? 'centered' : 'compact'}
+        spacing="compact"
         pinActions
       >
         <div key={step} className="animate-step max-lg:flex max-lg:flex-1 max-lg:flex-col">
@@ -178,83 +134,6 @@ export function TeamFlow() {
         </div>
       </AuthLayout>
     </>
-  );
-}
-
-function AddStaff({ team, onCancel, onInvited }: { team: Team; onCancel: () => void; onInvited: (name: string) => void }) {
-  const copy = teamCopy.add;
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [touched, setTouched] = useState(false);
-  const [phoneError, setPhoneError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-
-  const digits = phone.replace(/\D/g, '');
-  const complete = digits.length === 11 || (digits.startsWith('234') && digits.length === 13);
-  // only flag a short number after blur
-  const incomplete = touched && digits.length > 0 && !complete;
-  const shownError = phoneError ?? (incomplete ? copy.errors.phoneIncomplete : null);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (sending || !name.trim() || !complete) return;
-    const check = checkNigerianPhone(phone);
-    if (!check.ok) {
-      setPhoneError(copy.errors.phoneInvalid);
-      return;
-    }
-    if (team.members.some((member) => member.phone === check.e164)) {
-      setPhoneError(copy.errors.phoneTaken);
-      return;
-    }
-    setSending(true);
-    setFailed(null);
-    try {
-      await teamApi.inviteStaff({ name: name.trim(), phone: check.e164 });
-      onInvited(name.trim());
-    } catch (error) {
-      setFailed(requestErrorMessage(error));
-      setSending(false);
-    }
-  }
-
-  return (
-    <form noValidate onSubmit={(event) => void handleSubmit(event)} className={stepRootClass}>
-      <AuthHeading title={copy.title} description={copy.description} />
-      <div className="flex flex-col gap-4">
-        <TextField label={copy.nameLabel} autoFocus autoComplete="off" maxLength={40} value={name} onChange={(event) => setName(event.target.value)} />
-        <TextField
-          label={copy.phoneLabel}
-          type="tel"
-          inputMode="tel"
-          autoComplete="off"
-          placeholder="0803 111 2233"
-          value={phone}
-          onChange={(event) => {
-            setPhone(event.target.value);
-            setPhoneError(null);
-          }}
-          onBlur={() => setTouched(true)}
-          hasError={Boolean(shownError)}
-          helperText={shownError ?? copy.phoneHelper}
-        />
-        <ListRow title={copy.roleTitle} description={copy.roleDescription} trailing={<Pill>{copy.rolePill}</Pill>} />
-      </div>
-      {failed && (
-        <Callout tone="error" live className="mt-4">
-          {failed}
-        </Callout>
-      )}
-      <StepActions>
-        <Button type="submit" fullWidth loading={sending} disabled={!name.trim() || !complete}>
-          {copy.submit}
-        </Button>
-        <TextLink className="mt-1" disabled={sending} onClick={onCancel}>
-          {copy.cancel}
-        </TextLink>
-      </StepActions>
-    </form>
   );
 }
 

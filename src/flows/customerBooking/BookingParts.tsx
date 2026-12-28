@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import { darkButtonClass } from '@/components/ui/buttonStyles';
 import { useDialog } from '@/components/ui/useDialog';
@@ -250,5 +250,45 @@ export function DarkButton({ children, className, ...rest }: React.ComponentProp
     <Button variant="outline" className={cn(bookingButton, className)} {...rest}>
       {children}
     </Button>
+  );
+}
+
+type InputProps = InputHTMLAttributes<HTMLInputElement>;
+
+/** a labelled input in the design's style: 54 tall, 16 round, an optional prefix like "NG  +234" */
+export function Field({ label, error, prefix, children }: { label: string; error?: string; prefix?: string; children: (props: InputProps) => ReactNode }) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  return (
+    <div className="font-body flex flex-col gap-2">
+      <label htmlFor={id} className="text-[13px] font-medium text-[#666666]">
+        {label}
+      </label>
+      <div
+        className={cn(
+          'flex h-[54px] items-center gap-3 rounded-[16px] border bg-white px-4 transition-colors duration-200',
+          'focus-within:border-[1.5px] focus-within:border-[#070b19]',
+          error ? 'border-[1.5px] border-[#bf2626]' : 'border-[#e2e4e9]',
+        )}
+      >
+        {prefix && (
+          <>
+            <span className="shrink-0 text-[15px] font-medium whitespace-pre text-[#666666]">{prefix}</span>
+            <span aria-hidden="true" className="h-[22px] w-px shrink-0 bg-[#e2e4e9]" />
+          </>
+        )}
+        {children({
+          id,
+          'aria-invalid': error ? true : undefined,
+          'aria-describedby': error ? errorId : undefined,
+          className: 'min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[#070b19] outline-none placeholder:text-[#a6abb2]',
+        })}
+      </div>
+      {error && (
+        <p id={errorId} className="text-[13px] text-[#bf2626]">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

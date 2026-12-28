@@ -73,18 +73,21 @@ describe('the team list', () => {
 });
 
 describe('inviting staff', () => {
-  it('sends name and phoneNumber and returns the invite', async () => {
+  it('sends name, phoneNumber and what they do, and returns the invite with its link', async () => {
     fetchMock.mockResolvedValue(
       ok({ staffMember: staffMember({ status: 'PENDING', joinedAt: null }), invitationId: 'inv-1', resendAvailableAt: '2026-12-03T09:01:00.000Z' }),
     );
 
-    await expect(realTeamApi.inviteStaff({ name: 'Chioma', phone: '+2348031112233' })).resolves.toEqual({
+    await expect(realTeamApi.inviteStaff({ name: 'Chioma', phone: '+2348031112233', title: 'Senior stylist' })).resolves.toMatchObject({
       id: 'sm-1',
       name: 'Chioma',
       phone: '+2348031112233',
+      title: 'Senior stylist',
       sentAt: '2026-12-01T09:00:00.000Z',
+      link: expect.stringMatching(/\/join\/inv-1$/),
+      setup: null,
     });
-    expect(request(0)).toMatchObject({ url: '/business/staff/invites', method: 'POST', body: { name: 'Chioma', phoneNumber: '+2348031112233' } });
+    expect(request(0)).toMatchObject({ url: '/business/staff/invites', method: 'POST', body: { name: 'Chioma', phoneNumber: '+2348031112233', roleInBusiness: 'Senior stylist' } });
   });
 
   it('reports a number already on the team', async () => {
