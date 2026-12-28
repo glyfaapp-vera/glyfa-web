@@ -1,7 +1,9 @@
 // shapes from staging Swagger at /api/v1/docs (customers). owner only
 //
 // TODO(backend): not in the API yet
-//   visits and last visit: come back empty until bookings exist
+//   visits, last visit, spend and usual gap (M-06): come back empty until bookings exist, so the
+//   Regulars, New and Not seen lately filters are empty too
+//   a note when adding someone (M-06.5): not saved
 //   search: every customer is read and searched here
 //   undo of a consent entry: left out, the screen hides its Undo button
 //   consent from a booking (staff): customerApi.ts keeps it on the mock, with the bookings
@@ -73,6 +75,10 @@ export const toCustomer = (customer: ApiCustomer): Customer => ({
     ? { agreedAt: customer.marketingConsentGivenAt ?? customer.updatedAt, method: toMethod(customer.marketingConsentMethod) }
     : null,
   withdrewAt: null,
+  visitCount: null,
+  spent: null,
+  usualGapDays: null,
+  note: null,
 });
 
 // the history also has the customer being added and edited. what the entry changed says which
@@ -98,7 +104,9 @@ const countOf = async (tag?: Tag) => (await listPage(1, 1, tag)).pagination.tota
 // 'added' also has the ones typed in by hand (the mobile app can), so imports are picked out here
 const isImported = (customer: ApiCustomer) => customer.source === 'imported';
 
-const TAGS: Record<CustomerFilter, Tag | undefined> = { all: undefined, agreed: 'agreed', 'not-agreed': 'not_agreed', imported: 'added' };
+const TAGS: Record<CustomerFilter, Tag | undefined> = { all: undefined, regulars: undefined, new: undefined, lapsed: undefined, agreed: 'agreed', 'not-agreed': 'not_agreed', imported: 'added' };
+/** filters that need visits, which the backend doesn't have yet */
+const NEEDS_VISITS: readonly CustomerFilter[] = ['regulars', 'new', 'lapsed'];
 
 async function readCustomer(id: string): Promise<CustomerDetail> {
   const [customer, { all }] = await Promise.all([
@@ -154,7 +162,7 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
   getStats: () =>
     call(async () => {
       const [customers, agreedToMarketing, notAgreed, added] = await Promise.all([countOf(), countOf('agreed'), countOf('not_agreed'), listAll('added')]);
-      return { customers, agreedToMarketing, notAgreed, imported: added.filter(isImported).length };
+      return { customers, agreedToMarketing, notAgreed, imported: added.filter(isImported).length, lapsed: null, lapsedWithOffers: null };
     }),
 
   previewImport: (contacts) =>
@@ -177,12 +185,14 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
       { 409: 'conflict', 410: 'conflict' },
     ),
 
-  listCustomers: ({ page, search, filter }) =>
+  listCustomers: ({ page, search, filter, sort = 'recent' }) =>
     call(async () => {
+      if (NEEDS_VISITS.includes(filter)) return pageOf<Customer>([], page);
       const tag = TAGS[filter];
-      if (search || filter === 'imported') {
+      if (search || filter === 'imported' || sort === 'name') {
         const all = await listAll(tag);
         const matching = all.filter((customer) => (filter !== 'imported' || isImported(customer)) && matchesSearch(search, [customer.name, customer.phoneNumber]));
+        if (sort === 'name') matching.sort((a, b) => a.name.localeCompare(b.name));
         return pageOf(matching.map(toCustomer), page);
       }
       const { customers, pagination } = await listPage(page, PAGE_SIZE, tag);
@@ -190,6 +200,20 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
     }),
 
   getCustomer: (id) => call(() => readCustomer(id)),
+
+  addCustomer: ({ name, phone, agreed }) =>
+    call(
+      async () => {
+        const created = await apiRequest<ApiCustomer>(BASE, { method: 'POST', body: { name, phoneNumber: phone } });
+        if (!agreed) return toCustomer(created);
+        // they told the owner yes face to face, so it's recorded as in person
+        const detail = await setConsent(created.id, 'agree', { consentMethod: METHOD_TO_API['in-person'] });
+        return { ...toCustomer(created), consent: detail.consent };
+      },
+      { 409: 'already-registered' },
+    ),
+
+  listLapsedWithOffers: () => Promise.resolve([]),
 
   recordConsent: (id, method) => call(() => setConsent(id, 'agree', { consentMethod: METHOD_TO_API[method] })),
 

@@ -1,38 +1,36 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { BackLink } from '@/components/app/BackLink';
-import { AuthHeading } from '@/components/auth/AuthHeading';
-import { Button } from '@/components/ui/Button';
-import { ButtonIcon, type ButtonIconName } from '@/components/ui/ButtonIcon';
-import { SearchField } from '@/components/ui/SearchField';
 import { ListRowsSkeleton, SkeletonReveal, useSkeletonTiming } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
-import { customerCopy } from '@/data/customerCopy';
+import { customerCopy, customerProfileCopy as profile } from '@/data/customerCopy';
 import { listCopy } from '@/data/listCopy';
-import { useServerList } from '@/hooks/usePagedList';
 import { cn } from '@/lib/cn';
+import { formatDayKey, formatLagosDayTime, lagosDateKey } from '@/lib/lagosTime';
 import { formatPhoneForDisplay } from '@/lib/phone';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { AuthApiError } from '@/services/authTypes';
-import { customerApi, type ConsentEvent, type ConsentMethod, type Customer, type CustomerDetail } from '@/services/customerApi';
-import { RoundButton } from '../calendar/CalendarControls';
+import { customerApi, type ConsentEvent, type ConsentMethod, type CustomerDetail, type CustomerVisit } from '@/services/customerApi';
 import { whatsAppLink } from '../calendar/visitRules';
+import { formatNaira } from '../services/serviceRules';
 import { HowDialog, WithdrawDialog } from './ConsentDialogs';
-import { Avatar, ConsentPill, CustomerRows, SectionLabel, SwitchRow } from './CustomerParts';
-import { firstName, shortDay, sinceMonth, stamp, visitDay } from './customerRules';
+import { CustomerList } from './CustomerList';
+import { Avatar, SectionLabel, SwitchRow } from './CustomerParts';
+import { firstName, gapText, shortDay, sinceMonthYear, stamp } from './customerRules';
 import { LoadFailed } from './LoadFailed';
-import arrowRight from '@/assets/icons/arrow-right.svg';
 import blockDanger from '@/assets/icons/block-danger.svg';
-import edit from '@/assets/icons/edit.svg';
 import lock from '@/assets/icons/lock.svg';
+import calendarAdd from '@/assets/icons/solar-calendar-add.svg';
+import chat from '@/assets/icons/solar-chat-round-dots.svg';
+import smartphone from '@/assets/icons/solar-smartphone.svg';
 
 const copy = customerCopy.person;
 
 type Load = { status: 'loading' } | { status: 'failed' } | { status: 'not-found' } | { status: 'ready'; customer: CustomerDetail };
 
-// M-38.2 to 38.5 and 38.9: one customer. desktop keeps the list beside them
+// M-06.3 (with M-38's consent kept below the visits): one customer. desktop shows the list beside them
 export function CustomerPage() {
   const { business } = useAppData();
   if (business.viewer.role === 'staff') return <Navigate to="/app/locked" replace />;
@@ -43,53 +41,15 @@ function OwnerCustomerPage() {
   const { customerId = '' } = useParams();
   const navigate = useNavigate();
   const desktop = useIsDesktop();
-  const [changes, setChanges] = useState(0);
+  const person = <Person key={customerId} id={customerId} onChanged={() => undefined} />;
 
+  // M-06.1 desktop: the table, with the open customer on the right
+  if (desktop) return <CustomerList selectedId={customerId} panel={person} onImport={() => navigate('/app/customers/import')} onMarketingList={() => navigate('/app/customers/export')} />;
   return (
-    <div className="animate-step flex flex-col">
-      <BackLink label={copy.back} onClick={() => navigate('/app/customers')} className="lg:mb-5 lg:mt-2" />
-      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
-        {desktop && <SideList selectedId={customerId} changes={changes} />}
-        <Person key={customerId} id={customerId} onChanged={() => setChanges((count) => count + 1)} />
-      </div>
+    <div className="animate-step flex flex-col gap-[18px] pb-28">
+      <BackLink label={copy.back} onClick={() => navigate('/app/customers')} />
+      {person}
     </div>
-  );
-}
-
-/** `changes` goes up when someone's consent changed, so their row follows */
-function SideList({ selectedId, changes }: { selectedId: string; changes: number }) {
-  const list = useServerList<Customer>((input) => customerApi.listCustomers({ ...input, filter: 'all' }), String(changes));
-  return (
-    <aside className="flex flex-col gap-1.5 rounded-[20px] border border-[#dce2eb] bg-white p-3">
-      <SearchField value={list.query} onChange={list.setQuery} label={customerCopy.list.search} />
-      <CustomerRows
-        list={list}
-        empty={customerCopy.list.empty.all}
-        className="gap-1.5"
-        pagerClassName="mt-2"
-        renderRow={(customer) => {
-          const selected = customer.id === selectedId;
-          return (
-            <Link
-              to={`/app/customers/view/${customer.id}`}
-              replace
-              aria-current={selected ? 'true' : undefined}
-              className={cn(
-                'font-body flex min-h-[54px] items-center gap-2.5 rounded-[12px] px-2.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]',
-                selected ? 'bg-[#f6ff99]' : 'hover:bg-[#fdffe3]',
-              )}
-            >
-              <Avatar name={customer.name} className="h-[34px] w-[34px] text-[13.6px]" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-semibold leading-[17px] text-[#070b19]">{customer.name}</span>
-                <span className="mt-px block text-[12px] leading-[15px] text-[#4c5b73]">{customer.lastVisitAt ? visitDay(customer.lastVisitAt) : customerCopy.list.noVisits}</span>
-              </span>
-              <ConsentPill agreed={customer.consent !== null} />
-            </Link>
-          );
-        }}
-      />
-    </aside>
   );
 }
 
@@ -135,11 +95,12 @@ function Person({ id, onChanged }: { id: string; onChanged: () => void }) {
       </SkeletonReveal>
     );
   }
-  return <section className="min-w-0 lg:rounded-[20px] lg:border lg:border-[#dce2eb] lg:bg-white lg:p-7">{body}</section>;
+  return <section className="font-body min-w-0 lg:rounded-[24px] lg:bg-white lg:p-6">{body}</section>;
 }
 
 function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChange: (customer: CustomerDetail) => void }) {
   const { business } = useAppData();
+  const navigate = useNavigate();
   const toast = useToast();
   const [dialog, setDialog] = useState<'how' | 'withdraw' | null>(null);
   const [saving, setSaving] = useState(false);
@@ -173,85 +134,72 @@ function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChan
   const message = () => window.open(whatsAppLink(customer.phone), '_blank', 'noopener');
   const phone = formatPhoneForDisplay(customer.phone);
 
+  const call = () => (window.location.href = `tel:${customer.phone}`);
+  const gap = customer.usualGapDays === null ? '—' : gapText(customer.usualGapDays);
+
   return (
-    <div className="flex flex-col gap-3.5 lg:gap-[18px]">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Avatar name={customer.name} className="h-16 w-16 text-[25.6px] lg:h-[72px] lg:w-[72px] lg:text-[28.8px]" />
-        <AuthHeading
-          title={customer.name}
-          mobileDescription={phone}
-          description={copy.since(phone, sinceMonth(customer.addedAt))}
-          className="mb-0 min-w-0 flex-1 lg:mb-0 lg:[&_h1]:text-[28px] [&>p]:mt-0.5"
+    <div className="flex flex-col gap-[18px]">
+      <div className="flex items-center gap-3.5">
+        <Avatar name={customer.name} className="h-14 w-14 text-[20px]" />
+        <div className="min-w-0 flex-1">
+          <h1 tabIndex={-1} className="font-head truncate text-[22px] leading-[33px] font-semibold text-[#070b19] outline-none">
+            {customer.name}
+          </h1>
+          <p className="mt-0.5 text-[13px] text-[#666666]">{profile.since(phone, sinceMonthYear(customer.addedAt))}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2">
+        {/* TODO(design): booking for a customer is M-18.2; until it's built, Book opens the calendar */}
+        <QuickAction icon={calendarAdd} label={profile.book} tone="yellow" onClick={() => navigate('/app/calendar')} />
+        <QuickAction icon={chat} label={profile.message} onClick={message} />
+        <QuickAction icon={smartphone} label={profile.call} onClick={call} />
+      </div>
+
+      <div className="relative grid grid-cols-3 overflow-hidden rounded-[22px] bg-[#070b19] p-[18px] text-white">
+        <span aria-hidden="true" className="pointer-events-none absolute -top-[150px] left-[200px] h-[260px] w-[260px] rounded-full border border-white/10 shadow-[0_0_0_30px_rgba(255,255,255,0.03)]" />
+        <Stat value={customer.visitCount === null ? '—' : String(customer.visitCount)} label={profile.visits} />
+        <Stat value={customer.spent === null ? '—' : formatNaira(customer.spent)} label={profile.spent} />
+        <Stat value={gap} label={profile.gap} />
+      </div>
+
+      <Visits visits={customer.visits} />
+
+      {customer.note && (
+        <div className="rounded-[20px] bg-[#f4f5f7] px-4 py-3.5">
+          <p className="text-[13px] font-medium text-[#666666]">{profile.note}</p>
+          <p className="mt-1 text-[14px] text-[#070b19]">{customer.note}</p>
+        </div>
+      )}
+
+      {/* M-38's consent, kept on the customer's page (the user's choice, 2026-12-28) */}
+      <div className="flex flex-col gap-3">
+        <SectionLabel>{copy.marketing}</SectionLabel>
+        <SwitchRow
+          title={copy.switchTitle}
+          description={consent ? copy.switchOn(consent.method, shortDay(consent.agreedAt)) : withdrewAt ? copy.switchWithdrew(shortDay(withdrewAt)) : copy.switchOff(name)}
+          checked={consent !== null}
+          disabled={saving}
+          onChange={(on) => setDialog(on ? 'how' : 'withdraw')}
         />
-        <div className="hidden gap-2 lg:flex">
-          <Button variant="outline" className="lg:h-10" onClick={message}>
-            <ButtonIcon name="share" />
-            {copy.message}
-          </Button>
-          {/* DESIGN-PENDING: booking for a customer and editing them have no screens yet */}
-          <Button variant="outline" className="lg:h-10">
-            <ButtonIcon name="calendar" />
-            {copy.book}
-          </Button>
-          <RoundButton icon={edit} label={copy.edit} className="h-10 w-10" />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2.5 lg:hidden">
-        <QuickAction icon="share" label={copy.message} onClick={message} />
-        <QuickAction icon="calendar" label={copy.book} />
-        <QuickAction icon="edit" label={copy.edit} />
-      </div>
-
-      <div className="grid items-start gap-3.5 xl:grid-cols-2 xl:gap-5">
-        <div className="flex flex-col gap-3">
-          <SectionLabel>{copy.marketing}</SectionLabel>
-          <SwitchRow
-            title={copy.switchTitle}
-            description={consent ? copy.switchOn(consent.method, shortDay(consent.agreedAt)) : withdrewAt ? copy.switchWithdrew(shortDay(withdrewAt)) : copy.switchOff(name)}
-            checked={consent !== null}
+        {!consent && withdrewAt && (
+          <p className="flex items-center gap-2.5 rounded-[14px] bg-[#edf1f6] px-3.5 py-3 text-[13px] leading-4 font-medium text-[#070b19]">
+            <img src={lock} alt="" aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+            {copy.leftOut(name)}
+          </p>
+        )}
+        {customer.history.length > 0 ? <History events={customer.history} /> : <p className="text-[13px] leading-4 text-[#4c5b73]">{copy.hint(name)}</p>}
+        {consent && (
+          <button
+            type="button"
             disabled={saving}
-            onChange={(on) => setDialog(on ? 'how' : 'withdraw')}
-          />
-          {!consent && withdrewAt && (
-            <p className="font-body flex items-center gap-2.5 rounded-[14px] bg-[#edf1f6] px-3.5 py-3 text-[13px] font-medium leading-4 text-[#070b19]">
-              <img src={lock} alt="" aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
-              {copy.leftOut(name)}
-            </p>
-          )}
-          {customer.history.length > 0 ? <History events={customer.history} /> : <p className="font-body text-[13px] leading-4 text-[#4c5b73]">{copy.hint(name)}</p>}
-          {consent && (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => setDialog('withdraw')}
-              className="font-body flex items-center gap-2 self-start rounded text-left text-[14px] font-semibold leading-[17px] text-[#bf2626] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bf2626] focus-visible:ring-offset-2"
-            >
-              <img src={blockDanger} alt="" aria-hidden="true" className="h-4 w-4" />
-              {copy.changedMind(name)}
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2.5">
-          <SectionLabel>{copy.visits}</SectionLabel>
-          {customer.visits.length === 0 ? (
-            <p className="font-body text-[14px] text-[#4c5b73]">{copy.noVisits}</p>
-          ) : (
-            // DESIGN-PENDING: the arrow is in the design, but a past visit has no screen to open yet
-            <ul className="flex flex-col gap-2">
-              {customer.visits.map((visit) => (
-                <li key={visit.id} className="font-body flex min-h-[58px] items-center gap-2.5 rounded-[14px] px-3.5 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-semibold leading-[17px] text-[#070b19]">{visitDay(visit.startsAt)}</span>
-                    <span className="mt-0.5 block truncate text-[12px] leading-[15px] text-[#4c5b73]">{copy.visitWith(visit.service, visit.staffName)}</span>
-                  </span>
-                  <img src={arrowRight} alt="" aria-hidden="true" className="h-4 w-4" />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+            onClick={() => setDialog('withdraw')}
+            className="flex items-center gap-2 self-start rounded text-left text-[14px] leading-[17px] font-semibold text-[#bf2626] underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-[#bf2626] focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            <img src={blockDanger} alt="" aria-hidden="true" className="h-4 w-4" />
+            {copy.changedMind(name)}
+          </button>
+        )}
       </div>
 
       <HowDialog open={dialog === 'how'} name={name} recordedBy={business.ownerName} saving={saving} onSave={(method) => void record(method)} onClose={() => setDialog(null)} />
@@ -260,14 +208,62 @@ function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChan
   );
 }
 
-function QuickAction({ icon, label, onClick }: { icon: ButtonIconName; label: string; onClick?: () => void }) {
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="relative min-w-0">
+      <p className="truncate text-[20px] leading-[30px] font-semibold lg:text-[18px]">{value}</p>
+      <p className="mt-[3px] text-[12px] text-[#ccd1db]">{label}</p>
+    </div>
+  );
+}
+
+const SHOWN = 2;
+
+function Visits({ visits }: { visits: CustomerVisit[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? visits : visits.slice(0, SHOWN);
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between text-[13px]">
+        <SectionLabel>{profile.visitsTitle}</SectionLabel>
+        {visits.length > SHOWN && (
+          <button type="button" onClick={() => setAll(!all)} className="rounded font-semibold text-[#070b19] hover:underline focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none">
+            {all ? profile.showFewer : profile.seeAll(visits.length)}
+          </button>
+        )}
+      </div>
+      {visits.length === 0 ? (
+        <p className="text-[14px] text-[#666666]">{profile.noVisits}</p>
+      ) : (
+        <ul className="overflow-hidden rounded-[24px] bg-white shadow-[0_6px_20px_rgba(0,26,51,0.06)] lg:border lg:border-[#e2e4e9] lg:shadow-none">
+          {shown.map((visit, index) => (
+            <li key={visit.id} className={cn('flex items-center gap-3 px-4 py-3', index > 0 && 'border-t border-[#e2e4e9]')}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold text-[#070b19]">{visit.status === 'upcoming' ? formatLagosDayTime(visit.startsAt) : formatDayKey(lagosDateKey(visit.startsAt))}</span>
+                <span className="mt-0.5 block truncate text-[13px] text-[#666666]">{profile.visitLine(visit.service, visit.staffName)}</span>
+              </span>
+              <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[12px] leading-[15px] font-semibold text-[#070b19]', visit.status === 'upcoming' ? 'bg-[#eeff00]' : 'bg-[#f4f5f7]')}>
+                {visit.status === 'upcoming' ? profile.upcoming : profile.done}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function QuickAction({ icon, label, tone = 'grey', onClick }: { icon: string; label: string; tone?: 'yellow' | 'grey'; onClick?: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="font-body flex h-[66px] flex-col items-center justify-center gap-1.5 rounded-[16px] bg-white text-[13px] font-semibold text-[#070b19] transition active:scale-95 active:bg-[#fdffe3] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19]"
+      className={cn(
+        'flex h-[68px] flex-col items-center justify-center gap-1.5 rounded-[18px] text-[13px] font-semibold text-[#070b19] transition active:scale-95 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none',
+        tone === 'yellow' ? 'bg-[#eeff00] hover:bg-[#e2f200]' : 'bg-[#f4f5f7] hover:bg-[#eceef1]',
+      )}
     >
-      <ButtonIcon name={icon} />
+      <img src={icon} alt="" aria-hidden="true" className="h-[22px] w-[22px]" />
       {label}
     </button>
   );

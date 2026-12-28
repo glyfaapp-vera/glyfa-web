@@ -9,6 +9,10 @@ export interface CustomerStats {
   notAgreed: number;
   /** brought in from a file, whether or not they've agreed since */
   imported: number;
+  /** not back in 8+ weeks (M-06.4). null when visits aren't known */
+  lapsed: number | null;
+  /** of those, the ones who said yes to offers */
+  lapsedWithOffers: number | null;
 }
 
 /** one row of an imported file, after the columns are matched and the number tidied */
@@ -69,6 +73,14 @@ export interface Customer {
   consent: Consent | null;
   /** ISO 8601, when their last yes was withdrawn. null when they agreed again or never did */
   withdrewAt: string | null;
+  /** M-06. null when the backend can't say yet (no bookings) */
+  visitCount: number | null;
+  /** naira spent with the business. owner only; null when unknown */
+  spent: number | null;
+  /** days between their visits, usually. null with fewer than two visits */
+  usualGapDays: number | null;
+  /** what the owner noted when adding them */
+  note: string | null;
 }
 
 /** kept for good: a withdrawal never removes the yes before it */
@@ -89,6 +101,7 @@ export interface CustomerVisit {
   startsAt: string;
   service: string;
   staffName: string;
+  status: 'upcoming' | 'done';
 }
 
 export interface CustomerDetail extends Customer {
@@ -98,7 +111,19 @@ export interface CustomerDetail extends Customer {
   visits: CustomerVisit[];
 }
 
-export type CustomerFilter = 'all' | 'agreed' | 'not-agreed' | 'imported';
+/** M-06's chips (all, regulars, new, lapsed = not seen lately); the consent ones stay for M-38's links */
+export type CustomerFilter = 'all' | 'regulars' | 'new' | 'lapsed' | 'agreed' | 'not-agreed' | 'imported';
+
+export type CustomerSort = 'recent' | 'name';
+
+export interface NewCustomer {
+  name: string;
+  /** E.164 */
+  phone: string;
+  note: string;
+  /** they told the owner yes to offers, in person */
+  agreed: boolean;
+}
 
 export interface MarketingContact {
   id: string;
@@ -128,8 +153,12 @@ export interface CustomerApi {
   /** what an import would do. nothing is saved */
   previewImport(contacts: ImportContact[]): Promise<ImportPreview>;
   importContacts(contacts: ImportContact[], previewId: string): Promise<ImportResult>;
-  /** most recently added first */
-  listCustomers(input: { page: number; search: string; filter: CustomerFilter }): Promise<Page<Customer>>;
+  /** most recent visit first, or by name */
+  listCustomers(input: { page: number; search: string; filter: CustomerFilter; sort?: CustomerSort }): Promise<Page<Customer>>;
+  /** M-06.5. 'already-registered' when the number is already a customer */
+  addCustomer(input: NewCustomer): Promise<Customer>;
+  /** not seen in 8+ weeks and happy to get offers, for "Message them" */
+  listLapsedWithOffers(): Promise<Customer[]>;
   getCustomer(id: string): Promise<CustomerDetail>;
   /** the backend stamps the date and who recorded it */
   recordConsent(id: string, method: ConsentMethod): Promise<CustomerDetail>;
