@@ -99,4 +99,42 @@ describe('customer booking real', () => {
       booking: { serviceName: 'uiux', memberId: '6b142d2ff2fb9f7739b7fe8f', price: 7500, startsAt: '2026-12-29T11:00:00.000Z' },
     });
   });
+
+  it('reads a live booked attempt', () => {
+    const step = toNextStep({
+      ...attempt,
+      status: 'completed',
+      depositRequirement: 'off',
+      depositKobo: 0,
+      nextAction: 'booked',
+      booking: {
+        id: '6b3249f548f4a78a8b666a2d',
+        code: 'GLY-6D26D2F0848A40ED',
+        startsAt: '2026-12-30T11:00:00.000Z',
+        endsAt: '2026-12-30T11:30:00.000Z',
+        serviceName: 'Consultation',
+        businessName: 'Acetekh',
+        businessSlug: 'acetekh',
+        location: { state: 'Lagos', country: 'Nigeria' },
+        memberName: 'philip bobby clement',
+        priceKobo: 500000,
+        depositPaidKobo: 0,
+        currency: 'NGN',
+      },
+    });
+    expect(step).toEqual({
+      kind: 'booked',
+      booking: {
+        code: 'GLY-6D26D2F0848A40ED',
+        startsAt: '2026-12-30T11:00:00.000Z',
+        endsAt: '2026-12-30T11:30:00.000Z',
+        serviceName: 'Consultation',
+        memberId: null,
+        memberName: 'philip bobby clement',
+        price: 5000,
+        depositPaid: 0,
+        address: null,
+      },
+    });
+  });
 });
