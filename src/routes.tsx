@@ -79,7 +79,6 @@ function StartPage() {
 // DESIGN-PENDING: unbuilt tabs show a placeholder inside the shell
 const PLACEHOLDERS: [string, string][] = [
   ['who-owes', navCopy.whoOwes],
-  ['stock', navCopy.stock],
   ['record', navCopy.record],
   ['payout-phone', 'Change phone number'],
   ['share-record', 'Share your record'],
@@ -89,7 +88,7 @@ const PLACEHOLDERS: [string, string][] = [
 ];
 
 // staff get the locked page for these, even by direct link
-const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'stock', 'record', 'review-bookings', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
+const OWNER_ONLY_PLACEHOLDERS = new Set(['who-owes', 'record', 'review-bookings', 'payout-phone', 'share-record', 'log-job', 'add-booking']);
 
 export const router = createBrowserRouter([
   {
@@ -137,6 +136,7 @@ export const router = createBrowserRouter([
               // owner only, staff are sent to the locked page
               { path: 'calendar/bookings/:bookingId', lazy: screen(() => import('@/flows/calendar/BookingActivityPage'), 'BookingActivityPage') },
               // owner only, the screens send staff to the locked page themselves
+              { path: 'stock/:itemId?', lazy: screen(() => import('@/flows/stock/StockPage'), 'StockPage') },
               { path: 'messages/:kind?', lazy: screen(() => import('@/flows/messages/MessagesPage'), 'MessagesPage') },
               { path: 'customers/view/:customerId/:view?', lazy: screen(() => import('@/flows/customers/CustomerPage'), 'CustomerPage') },
               { path: 'customers/:step?', lazy: screen(() => import('@/flows/customers/CustomersFlow'), 'CustomersFlow') },
@@ -144,6 +144,7 @@ export const router = createBrowserRouter([
               { path: 'commission/margins', lazy: screen(() => import('@/flows/commission/MarginsPage'), 'MarginsPage') },
               { path: 'commission/person/:memberId', lazy: screen(() => import('@/flows/commission/PersonRatePage'), 'PersonRatePage') },
               { path: 'services', lazy: screen(() => import('@/flows/services/ServicesPage'), 'ServicesPage') },
+              { path: 'services/keep/:serviceId?', lazy: screen(() => import('@/flows/stock/KeepPage'), 'KeepPage') },
               { path: 'services/item/:serviceId', lazy: screen(() => import('@/flows/services/ServicePage'), 'ServicePage') },
               { path: 'me', lazy: screen(() => import('@/pages/app/staff/MyProfilePage'), 'MyProfilePage') },
               // the screens themselves send staff to M-34.7 and owners away from My hours
