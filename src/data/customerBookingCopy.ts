@@ -165,6 +165,10 @@ export const customerBookingCopy = {
     failedTitle: 'The payment didn’t go through',
     failedBody: 'Nothing was taken. Try again, or pick another time.',
     pending: 'Your payment is still processing. We’ll message you on WhatsApp once it’s confirmed.',
+    reviewTitle: 'We’ve got your payment',
+    review: (business: string) => `${business} needs to confirm the time with you. They’ll message you on WhatsApp. If it can’t go ahead, your deposit is returned.`,
+    receivedTitle: 'Payment received',
+    received: 'Your booking details are on your WhatsApp.',
   },
 
   booked: {
