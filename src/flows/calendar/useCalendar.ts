@@ -55,6 +55,9 @@ export function useCalendar() {
   const shown = useMemo(() => (who ? people.filter((person) => person.id === who) : people), [people, who]);
   const single = shown.length === 1 ? shown[0]! : null;
 
+  // goes up after a visit was changed in its panel, so the week is read again
+  const [version, setVersion] = useState(0);
+
   useEffect(() => {
     if (load.status !== 'ready') return;
     let cancelled = false;
@@ -71,7 +74,7 @@ export function useCalendar() {
     return () => {
       cancelled = true;
     };
-  }, [load.status, weekStart, weekEnd, who]);
+  }, [load.status, weekStart, weekEnd, who, version]);
 
   // "6 free times left" beside one person's day
   const singleId = single?.id ?? null;
@@ -127,6 +130,7 @@ export function useCalendar() {
   return {
     status: load.status,
     retry: fetchPeople,
+    reloadBookings: () => setVersion((n) => n + 1),
     staff,
     ownerName: business.ownerName,
     today,
