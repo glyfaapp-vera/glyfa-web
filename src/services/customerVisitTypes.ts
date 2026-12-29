@@ -1,7 +1,7 @@
 // the customer's own booking, opened from the link in their WhatsApp message (C-10, C-12). no sign-in:
 // the link's token is the key. money is whole naira, times are ISO 8601 (UTC)
 
-import type { BookingBusiness } from './customerBookingTypes';
+import type { BookingBusiness, ConfirmedBooking } from './customerBookingTypes';
 import type { IssueReason, JobExtra, PaidBy } from './jobTypes';
 import type { ContactPrefs } from './messageTypes';
 
@@ -39,6 +39,21 @@ export interface CustomerVisit {
   job: { extras: JobExtra[]; total: number; paidBy: PaidBy | null } | null;
 }
 
+/** C-14.1: the same again, with the same person */
+export interface RebookOffer {
+  serviceId: string;
+  service: string;
+  minutes: number;
+  price: number;
+  staffId: string;
+  staffName: string;
+  staffPhotoUrl: string | null;
+  /** days between their visits, usually. null with fewer than two */
+  usualGapDays: number | null;
+  /** that person's next free starts, near their usual gap, at most one a day */
+  times: string[];
+}
+
 export type CancelWhy = 'cant-make-it' | 'found-another' | 'other';
 
 export interface CustomerVisitApi {
@@ -52,6 +67,10 @@ export interface CustomerVisitApi {
   confirmJob(token: string): Promise<CustomerVisit>;
   /** C-12.2 */
   reportIssue(token: string, issue: { reasons: IssueReason[]; note: string }): Promise<CustomerVisit>;
+  /** C-14.1. 'not-found' when the service or person isn't bookable any more */
+  getRebook(token: string): Promise<RebookOffer>;
+  /** C-14.1 Book it: no code, the link already says who they are. 'conflict' when the time was just taken */
+  rebook(token: string, startsAt: string): Promise<ConfirmedBooking>;
   /** X-05.1. glyfa's defaults until they choose: WhatsApp, reminders on, no offers */
   getContactPrefs(token: string): Promise<ContactPrefs>;
   saveContactPrefs(token: string, prefs: ContactPrefs): Promise<ContactPrefs>;

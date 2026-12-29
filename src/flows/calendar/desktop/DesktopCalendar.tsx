@@ -14,6 +14,7 @@ import { useCalendar } from '../useCalendar';
 import { DayTabs } from './DayTabs';
 import { EmptyDayCard, FreeTimesPanel, NotWorkingCard, TodayPanel } from './DayPanels';
 import { VisitDrawer } from './VisitDrawer';
+import { useWaitlistCount, WaitlistBar, WaitlistDrawer } from '../../waitlist/OwnerWaitlist';
 import { WeekTable, WeekTimeline } from './WeekViews';
 
 const page = calendarCopy.calendar;
@@ -28,6 +29,8 @@ export function DesktopCalendar() {
   const calendar = useCalendar();
   const { staff, today, people, shown, single, who, availability, days, selected, view, bookings, dayBookings, dayBlocks, freeTimes, closed, onDay } = calendar;
   const [openVisit, setOpenVisit] = useState<CalendarBooking | null>(null);
+  const [waitlistDay, setWaitlistDay] = useState<string | null>(null);
+  const waiting = useWaitlistCount(selected, !staff && view === 'day');
   const { showSkeleton, showContent } = useSkeletonTiming(calendar.status === 'loading');
   const isToday = selected === today;
 
@@ -98,6 +101,7 @@ export function DesktopCalendar() {
             {view === 'day' && (
               <DayTabs days={days} selected={selected} onPick={calendar.setSelected} muted={(key) => closed(key) || !calendar.working(key)} busy={(key) => onDay(key).length > 0} />
             )}
+            {view === 'day' && <WaitlistBar date={selected} count={waiting} onOpen={() => setWaitlistDay(selected)} />}
 
             {bookings === null ? (
               <DayLoading />
@@ -141,6 +145,7 @@ export function DesktopCalendar() {
         </SkeletonReveal>
       )}
 
+      <WaitlistDrawer date={waitlistDay} onClose={() => setWaitlistDay(null)} />
       <VisitDrawer
         booking={openVisit}
         onClose={() => {

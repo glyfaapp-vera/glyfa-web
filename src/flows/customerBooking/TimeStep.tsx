@@ -16,6 +16,9 @@ import { BookingBar, ContinueIcon, DarkButton, DesktopSteps, Icon, PhoneProgress
 import { PersonAvatar } from './PersonAvatar';
 import { useAfterNext } from './useAfterNext';
 import { useDays, useProviders, useTimesAt } from './useBookingData';
+import { WaitlistSheet } from './WaitlistSheet';
+import { waitlistCopy } from '@/data/waitlistCopy';
+import history from '@/assets/icons/solar-history.svg';
 import calendar from '@/assets/icons/solar-calendar.svg';
 import checkCircle from '@/assets/icons/solar-check-circle.svg';
 import chevronLeft from '@/assets/icons/solar-chevron-left.svg';
@@ -31,6 +34,7 @@ export function TimeStep({ service }: { service: BookableService }) {
   const toast = useToast();
   const afterNext = useAfterNext();
   const [saving, setSaving] = useState(false);
+  const [joining, setJoining] = useState(false);
   const providers = useProviders(service.id);
   const days = useDays(service.id, draft.memberId);
   const openDays = useMemo(() => (days.state.status === 'ready' ? days.state.data.filter((day) => day.status !== 'closed') : []), [days.state]);
@@ -105,6 +109,7 @@ export function TimeStep({ service }: { service: BookableService }) {
                   startsAt={startsAt}
                   onPick={(iso) => update({ startsAt: iso })}
                   onNextFree={(iso) => update({ date: lagosDateKey(iso), startsAt: iso })}
+                  onJoin={() => setJoining(true)}
                 />
               )}
             </>
@@ -114,6 +119,15 @@ export function TimeStep({ service }: { service: BookableService }) {
         )}
       </div>
 
+      {joining && selectedDay && (
+        <WaitlistSheet
+          service={service}
+          date={selectedDay.date}
+          nextOpen={openDays.find((day) => day.date > selectedDay.date && day.status === 'available')?.date ?? null}
+          people={people}
+          onClose={() => setJoining(false)}
+        />
+      )}
       <SummaryCard
         rows={[
           { icon: checkCircle, title: service.name, line: copy.services.meta(service.minutes, formatNaira(service.price)) },
@@ -227,6 +241,7 @@ export function DayTimesPanel({
   startsAt,
   onPick,
   onNextFree,
+  onJoin,
 }: {
   slug: string;
   memberId: string | null;
@@ -235,13 +250,15 @@ export function DayTimesPanel({
   startsAt: string | null;
   onPick: (iso: string) => void;
   onNextFree: (iso: string) => void;
+  /** M-21.1, on the booking steps only */
+  onJoin?: () => void;
 }) {
   const times = useTimesAt(slug, service.id, memberId, day.status === 'full' ? null : day.date);
 
-  if (day.status === 'full') return <FullDay day={day} onNextFree={onNextFree} />;
+  if (day.status === 'full') return <FullDay day={day} onNextFree={onNextFree} onJoin={onJoin} />;
   if (times.state.status === 'failed') return <LoadFailed message={copy.loadFailed} retryLabel={copy.retry} onRetry={times.retry} />;
   if (times.state.status !== 'ready') return times.showSkeleton ? <ListRowsSkeleton rows={2} withPill={false} /> : null;
-  if (!times.state.data.times.some((item) => item.available)) return <FullDay day={{ ...day, status: 'full' }} onNextFree={onNextFree} />;
+  if (!times.state.data.times.some((item) => item.available)) return <FullDay day={{ ...day, status: 'full' }} onNextFree={onNextFree} onJoin={onJoin} />;
 
   const { morning, afternoon } = groupTimes(times.state.data.times);
   return (
@@ -287,8 +304,8 @@ function TimeGroup({ label, times, startsAt, onPick }: { label: string; times: O
   );
 }
 
-// C.5: nothing left that day. the waitlist (M-21) comes with its own screens
-function FullDay({ day, onNextFree }: { day: BookingDay; onNextFree: (iso: string) => void }) {
+// C.5 / M-21.1: nothing left that day, with the waitlist when the page offers it
+function FullDay({ day, onNextFree, onJoin }: { day: BookingDay; onNextFree: (iso: string) => void; onJoin?: () => void }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="font-body flex flex-col items-center gap-3.5 rounded-[24px] bg-[#f4f5f7] px-5 py-[22px] text-center">
@@ -296,7 +313,13 @@ function FullDay({ day, onNextFree }: { day: BookingDay; onNextFree: (iso: strin
           <Icon src={calendar} className="h-6 w-6" />
         </span>
         <p className="text-[16px] font-semibold text-[#070b19]">{time.fullTitle(formatDayShortKey(day.date))}</p>
-        <p className="text-[14px] leading-5 text-[#666666]">{time.fullBody}</p>
+        <p className="text-[14px] leading-5 text-[#666666]">{onJoin ? waitlistCopy.fullBody : time.fullBody}</p>
+        {onJoin && (
+          <Button variant="outline" fullWidth className="h-12 rounded-[16px] border border-[#e2e4e9] bg-white text-[15px] lg:h-12 lg:text-[15px]" onClick={onJoin}>
+            <Icon src={history} />
+            {waitlistCopy.join}
+          </Button>
+        )}
       </div>
       {day.nextFreeAt && (
         <div className="font-body flex items-center gap-3 rounded-[20px] bg-[#faffcc] px-[18px] py-3.5">
