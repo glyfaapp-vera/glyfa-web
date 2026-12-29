@@ -1,5 +1,7 @@
 // TODO(backend): no job endpoints yet (2026-12-29): starting, stock used, extras, finishing and the
-// customer's confirmation aren't in the API, so every call here says so. stays off with 'bookings'
+// customer's confirmation aren't in the API. once finishing exists, it records how they paid with
+// recordCustomerPayment (paymentReal.ts, POST /payments/customer-payments, live). until then every
+// call here says so. stays off with 'bookings'
 
 import { AuthApiError } from '../authTypes';
 import type { JobApi } from '../jobTypes';

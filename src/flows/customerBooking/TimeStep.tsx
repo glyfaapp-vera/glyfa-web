@@ -17,6 +17,7 @@ import { PersonAvatar } from './PersonAvatar';
 import { useAfterNext } from './useAfterNext';
 import { useDays, useProviders, useTimesAt } from './useBookingData';
 import { WaitlistSheet } from './WaitlistSheet';
+import { canJoinWaitlist } from '@/services/waitlistApi';
 import { waitlistCopy } from '@/data/waitlistCopy';
 import history from '@/assets/icons/solar-history.svg';
 import calendar from '@/assets/icons/solar-calendar.svg';
@@ -109,7 +110,7 @@ export function TimeStep({ service }: { service: BookableService }) {
                   startsAt={startsAt}
                   onPick={(iso) => update({ startsAt: iso })}
                   onNextFree={(iso) => update({ date: lagosDateKey(iso), startsAt: iso })}
-                  onJoin={() => setJoining(true)}
+                  onJoin={canJoinWaitlist ? () => setJoining(true) : undefined}
                 />
               )}
             </>

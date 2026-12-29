@@ -1,5 +1,5 @@
 // TODO(backend): no waitlist endpoints yet (2026-12-29): joining a full day, the 15-minute hold on a
-// freed time, taking or skipping it, and the owner's list per day. stays off with 'customerBooking'
+// freed time, taking or skipping it, and the owner's list per day. stays off with 'waitlist'
 
 import { AuthApiError } from '../authTypes';
 import type { WaitlistApi } from '../waitlistTypes';

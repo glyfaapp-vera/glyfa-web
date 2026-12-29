@@ -82,6 +82,8 @@ export interface BookingAttempt {
   /** epoch ms when the code can be sent again */
   resendAt: number;
   channel: CodeChannel;
+  /** the business's link, for Paystack's return address. missing on attempts saved before it was kept */
+  slug?: string;
 }
 
 export interface ConfirmedBooking {
