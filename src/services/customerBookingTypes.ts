@@ -121,7 +121,8 @@ export type VerifyResult =
   /** the 15 minutes ran out: start again */
   | { status: 'expired' };
 
-export type PaymentStatus = 'paid' | 'pending' | 'failed';
+/** 'review': the money came in but the booking needs the business to sort it out (a time gone by, a clash) */
+export type PaymentStatus = 'paid' | 'review' | 'pending' | 'failed';
 
 export interface CustomerBookingApi {
   /** 'not-found' for an unknown link */

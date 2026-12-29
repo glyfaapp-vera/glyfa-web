@@ -205,6 +205,16 @@ const tokenHeader = (attempt: BookingAttempt) => ({ ...anonymous, headers: { 'X-
 export function paidUrl(slug: string, origin: string = window.location.origin): string {
   return `${origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/book/${encodeURIComponent(slug)}/paid`;
 }
+/** the verify endpoint's status as the paid page needs it */
+export function toPaymentStatus(raw: unknown): PaymentStatus {
+  const status = String(raw ?? '').toLowerCase();
+  // staging said 'paid_needs_review' for a payment after the visit's start (2026-12-29); the docs' success is 'succeeded'
+  if (status.includes('review')) return 'review';
+  if (['succeeded', 'success', 'successful', 'paid', 'completed'].includes(status)) return 'paid';
+  if (['failed', 'abandoned', 'reversed', 'cancelled'].includes(status)) return 'failed';
+  return 'pending';
+}
+
 const callback = (attempt: BookingAttempt) => (attempt.slug ? { callbackUrl: paidUrl(attempt.slug) } : {});
 const attemptPath = (attempt: BookingAttempt, step: string) => `/customer-booking/attempts/${enc(attempt.id)}/${step}`;
 
@@ -296,9 +306,6 @@ export const realCustomerBookingApi: CustomerBookingApi = {
   checkPayment: (reference) =>
     call(async (): Promise<PaymentStatus> => {
       const response = asJson(await apiRequest<unknown>(`/payments/transactions/${enc(reference)}/verify`, anonymous));
-      const status = String(pick(response, 'status', 'paymentStatus') ?? '').toLowerCase();
-      if (['success', 'successful', 'paid', 'completed'].includes(status)) return 'paid';
-      if (['failed', 'abandoned', 'reversed', 'cancelled'].includes(status)) return 'failed';
-      return 'pending';
+      return toPaymentStatus(pick(response, 'status', 'paymentStatus'));
     }),
 };

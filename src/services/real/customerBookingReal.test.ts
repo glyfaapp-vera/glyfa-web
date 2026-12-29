@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paidUrl, toAttempt, toBusiness, toNextStep, toOpenTime, toService } from './customerBookingReal';
+import { paidUrl, toAttempt, toPaymentStatus, toBusiness, toNextStep, toOpenTime, toService } from './customerBookingReal';
 
 // shapes from staging on 2026-12-28
 const business = {
@@ -143,5 +143,14 @@ describe('customer booking real', () => {
 describe('Paystack return address', () => {
   it('sends the customer back to the business’s paid page', () => {
     expect(paidUrl('ngozi-s-hair-studio', 'https://staging.glyfaapp.com')).toBe('https://staging.glyfaapp.com/book/ngozi-s-hair-studio/paid');
+  });
+});
+
+describe('payment status', () => {
+  it('reads what the verify endpoint says', () => {
+    expect(toPaymentStatus('succeeded')).toBe('paid');
+    expect(toPaymentStatus('paid_needs_review')).toBe('review');
+    expect(toPaymentStatus('abandoned')).toBe('failed');
+    expect(toPaymentStatus('pending')).toBe('pending');
   });
 });

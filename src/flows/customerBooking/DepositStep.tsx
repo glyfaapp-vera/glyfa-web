@@ -102,7 +102,7 @@ export function DepositStep({ service, step }: { service: BookableService; step:
 
 // back from the payment page: /book/:slug/paid?reference=...
 export function PaidStep({ reference }: { reference: string | null }) {
-  const { draft, update, go } = useBooking();
+  const { business, draft, update, go } = useBooking();
   const afterNext = useAfterNext();
   const [retrying, setRetrying] = useState(false);
 
@@ -125,7 +125,7 @@ export function PaidStep({ reference }: { reference: string | null }) {
       go('time', { replace: true });
     }
   }
-  const [state, setState] = useState<'checking' | 'failed' | 'pending'>('checking');
+  const [state, setState] = useState<'checking' | 'failed' | 'pending' | 'review' | 'received'>('checking');
   const asked = useRef(false);
 
   useEffect(() => {
@@ -142,7 +142,8 @@ export function PaidStep({ reference }: { reference: string | null }) {
             return;
           }
         }
-        setState(status === 'pending' ? 'pending' : 'failed');
+        // paid without the booking in this tab (finished elsewhere): it's paid, the details went to WhatsApp
+        setState(status === 'paid' ? 'received' : status === 'review' ? 'review' : status === 'pending' ? 'pending' : 'failed');
       } catch {
         setState('failed');
       }
@@ -155,6 +156,13 @@ export function PaidStep({ reference }: { reference: string | null }) {
         <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-[#e2e4e9] border-t-[#070b19]" aria-hidden="true" />
         <p className="text-[16px] font-semibold text-[#070b19]">{deposit.returning}</p>
         <p className="text-[14px] text-[#666666]">{deposit.returningLine}</p>
+      </div>
+    );
+  }
+  if (state === 'review' || state === 'received') {
+    return (
+      <div className="font-body flex min-w-0 flex-1 flex-col gap-4">
+        <StepHeading title={state === 'review' ? deposit.reviewTitle : deposit.receivedTitle} line={state === 'review' ? deposit.review(business.name) : deposit.received} />
       </div>
     );
   }
