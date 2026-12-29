@@ -5,7 +5,7 @@ import { useToast } from '@/components/ui/Toast';
 import { customerBookingCopy as copy } from '@/data/customerBookingCopy';
 import { downloadIcs } from '@/lib/ics';
 import { formatDayKey, formatLagosDayTime, formatLagosTime, lagosDateKey } from '@/lib/lagosTime';
-import type { ConfirmedBooking } from '@/services/customerBookingTypes';
+import type { BookingBusiness, ConfirmedBooking } from '@/services/customerBookingTypes';
 import { cn } from '@/lib/cn';
 import { formatNaira } from '../services/serviceRules';
 import { useBooking, useChosenService } from './bookingDraft';
@@ -21,10 +21,15 @@ const booked = copy.booked;
 // C.9 / C.4 desktop: the booking as a ticket, with the code to show when they arrive
 export function BookedStep({ booking }: { booking: ConfirmedBooking }) {
   const { business, draft } = useBooking();
-  const toast = useToast();
   const providers = useProviders(useChosenService()?.id ?? '');
   const memberName =
     booking.memberName || (providers.state.status === 'ready' ? (providers.state.data.find((person) => person.id === booking.memberId)?.name ?? '') : '');
+  return <BookedTicket business={business} booking={booking} memberName={memberName} title={booked.title(firstName(draft.sent?.name ?? draft.name))} line={booked.line} lineDesktop={booked.lineDesktop} />;
+}
+
+/** the ticket page, for a first booking (C-07) and booking the same again (C-14.2) */
+export function BookedTicket({ business, booking, memberName, title, line, lineDesktop }: { business: BookingBusiness; booking: ConfirmedBooking; memberName: string; title: string; line: string; lineDesktop: string }) {
+  const toast = useToast();
   // confetti once, not again on a refresh of the same page
   const [celebrate] = useState(() => {
     try {
@@ -71,11 +76,11 @@ export function BookedStep({ booking }: { booking: ConfirmedBooking }) {
       <img src={bookedTick} alt="" className="h-24 w-[120px]" />
       <div className="text-center">
         <h1 tabIndex={-1} className="font-head text-[26px] leading-[34px] font-semibold text-[#070b19] outline-none lg:text-[30px] lg:leading-[38px]">
-          {booked.title(firstName(draft.sent?.name ?? draft.name))}
+          {title}
         </h1>
         <p className="font-body mt-1.5 text-[14px] text-[#666666] lg:mt-6 lg:text-[15px]">
-          <span className="lg:hidden">{booked.line}</span>
-          <span className="hidden lg:inline">{booked.lineDesktop}</span>
+          <span className="lg:hidden">{line}</span>
+          <span className="hidden lg:inline">{lineDesktop}</span>
         </p>
       </div>
 

@@ -13,9 +13,14 @@ import { mockPriceOf } from './jobMock';
 import { jobOf, saveJob } from './jobStore';
 import { MOCK_CUSTOMER_IDS, mockPrefsOf, mockSavePrefs } from './messageMock';
 import { mockServiceCatalog } from './serviceMock';
+import { addDaysToKey, lagosDateKey, lagosMinutes } from '@/lib/lagosTime';
+import type { ConfirmedBooking } from '../customerBookingTypes';
 
 /** the saved customer behind the booking, or one keyed by the booking for a first-time customer */
 const customerOf = (booking: CalendarBooking) => MOCK_CUSTOMER_IDS[booking.customerFirstName] ?? `booking-${booking.id}`;
+
+/** the sample customers' usual gaps, as the visit page knows them */
+const GAPS: Record<string, number> = { Ada: 42, Tola: 35, Kemi: 42, Funke: 35 };
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** changes and cancelling are free up to this long before */
@@ -105,6 +110,42 @@ export const mockCustomerVisitApi: CustomerVisitApi = {
     const job = toConfirm(booking);
     saveJob(booking, { ...job, confirmedAt: new Date().toISOString(), confirmedBy: 'customer' });
     return toVisit(booking);
+  },
+
+  async getRebook(token) {
+    await wait(400);
+    const booking = find(token);
+    const service = mockServiceCatalog().find((item) => item.name === booking.service);
+    if (!service) throw new AuthApiError('not-found', 'That service isn’t offered any more');
+    const gap = GAPS[booking.customerFirstName] ?? null;
+    const today = lagosDateKey(new Date());
+    const target = addDaysToKey(lagosDateKey(booking.startsAt), gap ?? 28);
+    const from = target < today || addDaysToKey(target, -7) < today ? today : addDaysToKey(target, -7);
+    const clock = lagosMinutes(booking.startsAt);
+    // the next six weeks at once, then the first nine days with room, at the same time when it's free
+    const days = Array.from({ length: 42 }, (_, index) => addDaysToKey(from, index));
+    const found = await Promise.all(days.map((day) => mockCustomerBookingApi.getTimes(mockSlug(), service.id, booking.staffId, day).catch(() => null)));
+    const times = found
+      .map((result) => {
+        const open = result?.times.filter((item) => item.available) ?? [];
+        return (open.find((item) => lagosMinutes(item.startsAt) === clock) ?? open[0])?.startsAt;
+      })
+      .filter((iso): iso is string => Boolean(iso))
+      .slice(0, 9);
+    return { serviceId: service.id, service: service.name, minutes: service.minutes, price: service.price, staffId: booking.staffId, staffName: booking.staffName, staffPhotoUrl: null, usualGapDays: gap, times };
+  },
+
+  async rebook(token, startsAt) {
+    await wait(700);
+    const from = find(token);
+    const service = mockServiceCatalog().find((item) => item.name === from.service);
+    if (!service) throw new AuthApiError('not-found', 'That service isn’t offered any more');
+    const times = await mockCustomerBookingApi.getTimes(mockSlug(), service.id, from.staffId, lagosDateKey(startsAt)).catch(() => null);
+    if (!times?.times.some((item) => item.startsAt === startsAt && item.available)) throw new AuthApiError('conflict', 'That time was just taken');
+    const id = `r${Date.now()}`;
+    const endsAt = new Date(Date.parse(startsAt) + service.minutes * 60_000).toISOString();
+    MOCK_CALENDAR_BOOKINGS.push({ id, startsAt, endsAt, service: service.name, customerFirstName: from.customerFirstName, status: 'confirmed', staffId: from.staffId, staffName: from.staffName, customerPhone: from.customerPhone, bookedVia: 'link' });
+    return { code: codeOf(id), startsAt, endsAt, serviceName: service.name, memberId: from.staffId, memberName: from.staffName, price: service.price, depositPaid: 0, address: null } satisfies ConfirmedBooking;
   },
 
   async getContactPrefs(token) {

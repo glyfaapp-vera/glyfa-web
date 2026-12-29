@@ -399,7 +399,8 @@ export function WrongView({ visit, onSent }: { visit: CustomerVisit; onSent: (vi
 
 /** after it's settled: confirmed, questioned, cancelled or gone by. none of these are designed yet */
 export function DoneView({ visit }: { visit: CustomerVisit }) {
-  const bookAgain = `/book/${visit.business.slug}`;
+  // a visit that went ahead books the same again in one tap (C-14); a cancelled one starts fresh
+  const bookAgain = visit.status === 'cancelled' ? `/book/${visit.business.slug}` : `/visit/${visit.token}/again`;
   const again = (label: string) => (
     <Link to={bookAgain} className="font-body inline-flex h-[46px] w-full items-center justify-center rounded-[16px] bg-[#070b19] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#1d2233] focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-2 focus-visible:outline-none">
       {label}

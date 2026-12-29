@@ -8,8 +8,12 @@ import { customerVisitApi, type CustomerVisit } from '@/services/customerVisitAp
 import { DesktopTopBar, PhoneHeader } from '../customerBooking/BookingParts';
 import { LoadFailed } from '../customers/LoadFailed';
 import { ChangeView, ConfirmView, ContactView, DoneView, ManageView, WrongView } from './CustomerVisitViews';
+import { RebookView } from './RebookView';
+import { BookedTicket } from '../customerBooking/BookedStep';
+import { rebookCopy } from '@/data/waitlistCopy';
+import type { ConfirmedBooking } from '@/services/customerBookingTypes';
 
-const VIEWS = ['change', 'wrong', 'contact'] as const;
+const VIEWS = ['change', 'wrong', 'contact', 'again'] as const;
 export type CustomerVisitView = (typeof VIEWS)[number] | undefined;
 
 // /visit/:token/:view? — the customer's own booking from their WhatsApp link (C-10, C-12). no sign-in
@@ -18,6 +22,7 @@ export function CustomerVisitPage() {
   const navigate = useNavigate();
   const [visit, setVisit] = useState<CustomerVisit | null>(null);
   const [failed, setFailed] = useState<'failed' | 'not-found' | null>(null);
+  const [rebooked, setRebooked] = useState<ConfirmedBooking | null>(null);
   const timing = useSkeletonTiming(!visit && !failed);
 
   const load = useCallback(async () => {
@@ -60,7 +65,18 @@ export function CustomerVisitPage() {
   // the view has to suit where the booking is: a link to "change" after it's cancelled shows the booking
   const status = visit.status;
   let content: ReactNode;
-  if (view === 'contact') {
+  // C-14.2: the ticket, on the grey page like a first booking's
+  if (view === 'again' && rebooked) {
+    return (
+      <div className="min-h-dvh bg-[#f4f5f7]">
+        <DesktopTopBar business={visit.business} />
+        <BookedTicket business={visit.business} booking={rebooked} memberName={rebooked.memberName} title={rebookCopy.bookedTitle(visit.customerFirstName)} line={rebookCopy.bookedLine} lineDesktop={rebookCopy.bookedLine} />
+      </div>
+    );
+  }
+  if (view === 'again' && status !== 'cancelled') {
+    content = <RebookView visit={visit} onBooked={setRebooked} />;
+  } else if (view === 'contact') {
     // X-05.1, from the link in their messages: whatever state the booking is in
     content = <ContactView visit={visit} onSaved={() => go(undefined, true)} />;
   } else if (view === 'change' && status === 'booked' && visit.freeUntil) {
@@ -102,7 +118,7 @@ export function CustomerVisitPage() {
 }
 
 /** the business across the top, then a card on desktop (C-10.1 desktop) */
-function Frame({ business, onBack, grey = false, children }: { business?: CustomerVisit['business']; onBack?: () => void; grey?: boolean; children: ReactNode }) {
+export function Frame({ business, onBack, grey = false, children }: { business?: CustomerVisit['business']; onBack?: () => void; grey?: boolean; children: ReactNode }) {
   return (
     <div className={cn('min-h-dvh bg-white lg:bg-[#f4f5f7]', grey && 'lg:bg-[#f4f5f7]')}>
       {business && <DesktopTopBar business={business} />}

@@ -115,6 +115,8 @@ export const router = createBrowserRouter([
       // where a business's link opens (M-17), then picking a time (M-15). no sign-in
       { path: 'book/:slug/:step?', lazy: screen(() => import('@/flows/book/BusinessPage'), 'BusinessPage') },
       // the customer's own booking from their WhatsApp link (C-10, C-12)
+      // the customer's place on a full day's waitlist (M-21)
+      { path: 'waitlist/:entryId', lazy: screen(() => import('@/flows/waitlist/WaitlistPage'), 'WaitlistPage') },
       { path: 'visit/:token/:view?', lazy: screen(() => import('@/flows/customerVisit/CustomerVisitPage'), 'CustomerVisitPage') },
       // older links to one service with one person start the new steps with that service picked
       { path: 'book/:slug/:serviceId/:staffId/:step?', element: <OldBookingLink /> },
@@ -130,6 +132,7 @@ export const router = createBrowserRouter([
               { path: 'calendar', lazy: screen(() => import('@/flows/calendar/CalendarPage'), 'CalendarPage') },
               { path: 'calendar/hours/:step?', lazy: screen(() => import('@/flows/calendar/HoursFlow'), 'HoursFlow') },
               { path: 'calendar/block', lazy: screen(() => import('@/flows/calendar/BlockTimePage'), 'BlockTimePage') },
+              { path: 'calendar/waitlist/:date', lazy: screen(() => import('@/flows/waitlist/OwnerWaitlist'), 'WaitlistDayPage') },
               { path: 'calendar/visit/:visitId/:view?', lazy: screen(() => import('@/flows/visit/VisitPage'), 'VisitPage') },
               // owner only, staff are sent to the locked page
               { path: 'calendar/bookings/:bookingId', lazy: screen(() => import('@/flows/calendar/BookingActivityPage'), 'BookingActivityPage') },
