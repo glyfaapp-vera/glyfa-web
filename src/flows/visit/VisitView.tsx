@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+import { ConfettiCannon, type ConfettiApi } from '@/components/effects/ConfettiCannon';
 import { BackLink } from '@/components/app/BackLink';
 import { Button } from '@/components/ui/Button';
 import { ListRowsSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { jobCopy } from '@/data/jobCopy';
 import { visitCopy as copy } from '@/data/visitCopy';
-import { addDays, dateKey } from '@/lib/availability';
 import { cn } from '@/lib/cn';
 import { formatPhoneForDisplay } from '@/lib/phone';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
@@ -18,15 +20,19 @@ import { BookingBar, DarkButton, Icon, InfoNote } from '../customerBooking/Booki
 import { Avatar } from '../customers/CustomerParts';
 import { firstName } from '../customers/customerRules';
 import { LoadFailed } from '../customers/LoadFailed';
-import { FreeTimes, useFreeDays } from './FreeTimes';
+import { formatNaira } from '../services/serviceRules';
+import { FreeTimes, useFreeDays, useSuggestedNext } from './FreeTimes';
+import { totalOf } from './jobRules';
+import { JOB_STATES, JobBody } from './JobView';
 import { CancelSheet, DidComeSheet, OptionRows, OptionsSheet, type VisitAction } from './VisitSheets';
-import { capital, clockOf, dayOf, dayTimeOf, gapWeeks, hoursSince, hoursUntil, minutesSince, shortDayTimeOf, suggestNext, visitState, whenSaid, type VisitState } from './visitRules';
+import { capital, clockOf, dayOf, dayTimeOf, gapWeeks, hoursSince, hoursUntil, shortDayTimeOf, visitState, whenSaid, type VisitState } from './visitRules';
 import calendarAdd from '@/assets/icons/solar-calendar-add.svg';
 import chat from '@/assets/icons/solar-chat-round-dots.svg';
 import checkCircle from '@/assets/icons/solar-check-circle.svg';
 import clock from '@/assets/icons/solar-clock-circle.svg';
 import closeCircle from '@/assets/icons/solar-close-circle.svg';
 import dots from '@/assets/icons/solar-menu-dots.svg';
+import arrowRight from '@/assets/icons/solar-arrow-right.svg';
 import restart from '@/assets/icons/solar-restart.svg';
 import share from '@/assets/icons/solar-share.svg';
 import sentArt from '@/assets/illustrations/invite-sent.svg';
@@ -65,6 +71,38 @@ export function VisitView({ id, view, go, layout, onClose }: VisitViewProps) {
   }, [load]);
 
   const fail = (error: unknown) => toast({ tone: 'error', title: copy.failed, description: requestErrorMessage(error) });
+
+  // a finished job waits for the customer: look again every 15 seconds and when the tab comes back
+  const state = visit ? visitState(visit) : null;
+  useEffect(() => {
+    if (state !== 'confirming' && state !== 'issue') return;
+    const refresh = () => void visitApi.getVisit(id).then(setVisit, () => undefined);
+    const timer = window.setInterval(refresh, 15_000);
+    const onShow = () => document.visibilityState === 'visible' && refresh();
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  }, [state, id]);
+
+  // M-05.3: the customer confirmed while this was open
+  const navigate = useNavigate();
+  const confetti = useRef<ConfettiApi>(null);
+  const previous = useRef(state);
+  useEffect(() => {
+    const was = previous.current;
+    previous.current = state;
+    if (was !== 'confirming' || state !== 'confirmed' || !visit?.job) return;
+    const customerId = visit.customer.id;
+    confetti.current?.celebrate();
+    toast({
+      tone: 'success',
+      title: jobCopy.confirmed.toast(firstName(visit.customer.name), formatNaira(totalOf(visit.job))),
+      action: customerId ? { label: jobCopy.confirmed.view, onClick: () => navigate(`/app/customers/view/${customerId}`) } : undefined,
+      duration: 6000,
+    });
+  }, [state, visit, toast, navigate]);
 
   if (failed === 'not-found') return <Shell layout={layout} back={copy.back} onBack={onClose}><p className="font-body text-[14px] text-[#666666]">{copy.notFound}</p></Shell>;
   if (failed) return <Shell layout={layout} back={copy.back} onBack={onClose}><LoadFailed message={copy.loadFailed} retryLabel={copy.retry} onRetry={() => void load()} /></Shell>;
@@ -111,26 +149,39 @@ export function VisitView({ id, view, go, layout, onClose }: VisitViewProps) {
     return <SentView offer={sent} layout={layout} onDone={() => go('details', { replace: true })} />;
   }
   return (
-    <Details
-      visit={visit}
-      layout={layout}
-      onBack={onClose}
-      onChange={setVisit}
-      onMove={() => go('move')}
-      onNext={() => go('next')}
-      onOffered={(offer) => {
-        setSent(offer);
-        go('sent');
-      }}
-    />
+    <>
+      <ConfettiCannon apiRef={confetti} />
+      <Details
+        visit={visit}
+        layout={layout}
+        onBack={onClose}
+        onChange={setVisit}
+        onMove={() => go('move')}
+        onNext={() => go('next')}
+        onOffered={(offer) => {
+          setSent(offer);
+          go('sent');
+        }}
+      />
+    </>
   );
 }
 
 /** the page's or panel's frame: back link, then the content */
-function Shell({ layout, back, onBack, children, footer }: { layout: 'page' | 'drawer'; back: string; onBack: () => void; children: ReactNode; footer?: ReactNode }) {
+function Shell({ layout, back, onBack, children, footer, panelTitle }: { layout: 'page' | 'drawer'; back: string; onBack: () => void; children: ReactNode; footer?: ReactNode; panelTitle?: string }) {
   return (
     <div className={cn('font-body flex flex-col gap-5', layout === 'page' ? 'animate-step pb-32' : 'min-h-full px-7 pt-7 pb-6')}>
-      <BackLink label={back} onClick={onBack} />
+      {layout === 'drawer' && panelTitle ? (
+        // M-20.2 desktop: the panel's name and a round close button
+        <div className="flex items-center justify-between pb-4">
+          <p className="text-[15px] font-semibold text-[#070b19]">{panelTitle}</p>
+          <Button variant="outline" aria-label={jobCopy.close} title={jobCopy.close} className="h-9 w-9 rounded-full border border-[#e2e4e9] px-0 lg:h-9" onClick={onBack}>
+            <Icon src={arrowRight} className="h-4 w-4" />
+          </Button>
+        </div>
+      ) : (
+        <BackLink label={back} onClick={onBack} />
+      )}
       {children}
       {footer && (layout === 'page' ? footer : <div className="sticky bottom-0 mt-auto -mx-7 border-t border-[#e2e4e9] bg-white px-7 pt-4">{footer}</div>)}
     </div>
@@ -139,7 +190,11 @@ function Shell({ layout, back, onBack, children, footer }: { layout: 'page' | 'd
 
 const PILL: Record<VisitState, string> = {
   upcoming: 'bg-[#e5f7eb] text-[#1a8040]',
-  started: 'bg-[#f4f5f7] text-[#070b19]',
+  due: 'bg-[#eeff00] text-[#070b19]',
+  'in-progress': 'bg-[#eeff00] text-[#070b19]',
+  confirming: 'bg-[#eeff00] text-[#070b19]',
+  confirmed: 'bg-[#e5f7eb] text-[#1a8040]',
+  issue: 'bg-[#fdecec] text-[#d93a3a]',
   arrived: 'bg-[#e5f7eb] text-[#1a8040]',
   done: 'bg-[#e5f7eb] text-[#1a8040]',
   moving: 'bg-[#eeff00] text-[#070b19]',
@@ -157,10 +212,18 @@ function statusText(visit: OwnerVisit, state: VisitState): { text: string; tone:
     }
     case 'moving':
       return { text: copy.status.waitingFor(name), tone: PILL.moving };
-    case 'started':
-      return { text: copy.status.started(minutesSince(visit.startsAt)), tone: PILL.started };
+    case 'due':
+      return { text: jobCopy.status.due, tone: PILL.due };
     case 'arrived':
-      return { text: copy.status.arrived, tone: PILL.arrived };
+      return { text: jobCopy.status.here, tone: PILL.arrived };
+    case 'in-progress':
+      return { text: jobCopy.status.inProgress, tone: PILL['in-progress'] };
+    case 'confirming':
+      return { text: jobCopy.status.waitingFor(name), tone: PILL.confirming };
+    case 'confirmed':
+      return { text: jobCopy.status.confirmed, tone: PILL.confirmed };
+    case 'issue':
+      return { text: jobCopy.status.issue(name), tone: PILL.issue };
     case 'done':
       return { text: copy.status.done, tone: PILL.done };
     case 'no-show':
@@ -206,7 +269,7 @@ function Details({
   const name = firstName(visit.customer.name);
   const status = statusText(visit, state);
   const drawer = layout === 'drawer';
-  const actionable = state === 'upcoming' || state === 'started' || state === 'arrived';
+  const actionable = state === 'upcoming' || state === 'due' || state === 'arrived';
 
   async function run(key: string, call: () => Promise<OwnerVisit>, said?: string) {
     setBusy(key);
@@ -236,7 +299,14 @@ function Details({
   );
 
   let body: ReactNode;
-  if (state === 'moving' && visit.move) {
+  if (JOB_STATES.includes(state)) {
+    body = (
+      <>
+        <JobBody visit={visit} state={state} layout={layout} onChange={onChange} onDidntCome={() => setSheet('did-come')} onNext={onNext} onOffered={onOffered} />
+        {drawer && actionable && <OptionRows visit={visit} onPick={pick} />}
+      </>
+    );
+  } else if (state === 'moving' && visit.move) {
     const move = visit.move;
     body = (
       <>
@@ -326,7 +396,7 @@ function Details({
   }
 
   return (
-    <Shell layout={layout} back={copy.back} onBack={onBack}>
+    <Shell layout={layout} back={copy.back} onBack={onBack} panelTitle={JOB_STATES.includes(state) && !actionable ? jobCopy.panelTitle : undefined}>
       <div className="flex items-center gap-3.5">
         <Avatar name={visit.customer.name} className="h-12 w-12 text-[18px]" />
         <div className="min-w-0 flex-1">
@@ -398,9 +468,7 @@ function TimelineRow({ icon, title, line, yellow = false }: { icon: string; titl
 function NextCard({ visit, onOther, onOffered }: { visit: OwnerVisit; onOther: () => void; onOffered: (offer: OwnerVisit) => void }) {
   const toast = useToast();
   const name = firstName(visit.customer.name);
-  const from = addDays(dateKey(new Date(visit.startsAt)), Math.max(1, (visit.customer.usualGapDays ?? 28) - 7));
-  const free = useFreeDays(visit.staffId, visit.minutes, undefined, from < dateKey(new Date()) ? dateKey(new Date()) : from);
-  const suggestion = free.state.status === 'ready' ? suggestNext(visit, visit.customer.usualGapDays, free.state.days) : null;
+  const { suggestion, ready } = useSuggestedNext(visit);
   const [sending, setSending] = useState(false);
 
   async function send() {
@@ -433,7 +501,7 @@ function NextCard({ visit, onOther, onOffered }: { visit: OwnerVisit; onOther: (
             </p>
           </>
         ) : (
-          <p className="relative mt-2 text-[14px] text-white/80">{free.state.status === 'ready' ? copy.next.noSuggestion : ' '}</p>
+          <p className="relative mt-2 text-[14px] text-white/80">{ready ? copy.next.noSuggestion : ' '}</p>
         )}
         <div className="relative mt-4 grid grid-cols-2 gap-2.5">
           <Button variant="outline" disabled={!suggestion} loading={sending} className="h-[46px] rounded-[16px] border-0 bg-[#eeff00] lg:h-[46px]" onClick={() => void send()}>

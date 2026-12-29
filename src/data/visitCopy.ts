@@ -13,7 +13,6 @@ export const visitCopy = {
     confirmed: 'Confirmed',
     waitingFor: (name: string) => `Waiting for ${name}`,
     noReply: (hours: number) => `No reply · ${hours} hours`,
-    started: (minutes: number) => (minutes < 60 ? `Started ${minutes} min ago` : `Started ${Math.floor(minutes / 60)} h ago`),
     arrived: 'Here now',
     done: 'Done',
     noShow: 'Didn’t come',

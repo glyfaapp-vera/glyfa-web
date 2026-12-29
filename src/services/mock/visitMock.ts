@@ -10,6 +10,8 @@ import type { VisitMarks } from '../homeTypes';
 import type { CancelReason, FreeDay, MoveRequest, OwnerVisit, VisitApi, VisitCustomer, Waiting } from '../visitTypes';
 import { MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE, mockAvailabilityOf, mockBusyAsBookings } from './availabilityMock';
 import { mockBusinessControls } from './businessMock';
+import { mockPriceOf } from './jobMock';
+import { jobOf } from './jobStore';
 import { marksOf, setMarks } from './visitStore';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -51,6 +53,7 @@ function toVisit(booking: CalendarBooking): OwnerVisit {
     startsAt: booking.startsAt,
     endsAt: booking.endsAt,
     service: booking.service,
+    price: mockPriceOf(booking.service),
     minutes: Math.round((Date.parse(booking.endsAt) - Date.parse(booking.startsAt)) / 60_000),
     staffId: booking.staffId,
     staffName: booking.staffName,
@@ -61,6 +64,7 @@ function toVisit(booking: CalendarBooking): OwnerVisit {
     move: moves.get(booking.id) ?? null,
     waiting: booking.status === 'pending' ? (waiting.get(booking.id) ?? null) : null,
     cancelled: cancelled.get(booking.id) ?? null,
+    job: jobOf(booking),
   });
 }
 

@@ -21,11 +21,23 @@ export interface AppData {
   business: BusinessProfileState;
   home: HomeSummary;
   reload: () => Promise<void>;
+  /** for useHideTabBar */
+  setTabBarHidden: (hidden: boolean) => void;
 }
 
 /** data loaded once by the shell, for every page inside it */
 export function useAppData() {
   return useOutletContext<AppData>();
+}
+
+/** hides the phone tab bar while a page is in a state with its own bar at the bottom (M-20.2) */
+export function useHideTabBar(hidden: boolean) {
+  const { setTabBarHidden } = useAppData();
+  useEffect(() => {
+    if (!hidden) return;
+    setTabBarHidden(true);
+    return () => setTabBarHidden(false);
+  }, [hidden, setTabBarHidden]);
 }
 
 const OWNER_NAV: GooeyNavItem[] = [
@@ -134,7 +146,8 @@ export function AppShell() {
   // hours editing, a staff member's profile and services, a person's rate or hours and the screens inside customers hide the tab bar so their actions can sit at the bottom
   // Team hours itself only has actions there once hours were saved, or for staff, who get the locked screen
   const teamHoursStep = /^\/app\/team-hours\/?$/.test(pathname) && (role === 'staff' || Boolean((state as { saved?: unknown } | null)?.saved));
-  const hideTabBar = teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|activity\/.+|team\/add|calendar\/visit\/[^/]+\/(move|next|sent)|backup-owner\/pick|take-over\/ask|ask-owner|booking-link(?!\/link(\/?$))|booking-link\/link\/name)/.test(pathname);
+  const [pageHidesTabBar, setPageHidesTabBar] = useState(false);
+  const hideTabBar = pageHidesTabBar || teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|activity\/.+|team\/add|calendar\/visit\/[^/]+\/(move|next|sent)|backup-owner\/pick|take-over\/ask|ask-owner|booking-link(?!\/link(\/?$))|booking-link\/link\/name)/.test(pathname);
   // the business profile starts at the top of the screen on phones, with its own buttons there
   const ownHeader = /^\/app\/booking-link(\/(?!link)|$)/.test(pathname);
   // the calendar's person columns and the customer, commission, hours and service pages use the design's full width
@@ -206,7 +219,7 @@ export function AppShell() {
         <main className={cn('min-w-0 px-4 pt-4 lg:px-0 lg:pt-0 lg:pb-6', wide ? 'lg:max-w-[1112px]' : 'lg:max-w-[960px]', hideTabBar ? 'pb-6' : 'pb-32')}>
           {load.status === 'ready' && (
             <InAppShellContext.Provider value>
-              <Outlet context={{ business: load.business, home: load.home, reload: fetchData } satisfies AppData} />
+              <Outlet context={{ business: load.business, home: load.home, reload: fetchData, setTabBarHidden: setPageHidesTabBar } satisfies AppData} />
             </InAppShellContext.Provider>
           )}
 

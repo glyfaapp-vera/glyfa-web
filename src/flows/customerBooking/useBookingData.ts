@@ -44,14 +44,16 @@ export const DAYS_AHEAD = 31;
 
 export function useDays(serviceId: string, memberId: string | null) {
   const { business } = useBooking();
-  const from = lagosDateKey(new Date());
-  const to = addDaysToKey(from, DAYS_AHEAD - 1);
-  return useRemote<BookingDay[]>(`${business.slug}|${serviceId}|${memberId ?? 'any'}|${from}`, () => customerBookingApi.getDays(business.slug, serviceId, memberId, from, to));
+  return useDaysAt(business.slug, serviceId, memberId);
 }
 
-export function useTimes(serviceId: string, memberId: string | null, date: string | null) {
-  const { business } = useBooking();
-  return useRemote<DayTimes>(date ? `${business.slug}|${serviceId}|${memberId ?? 'any'}|${date}` : null, () =>
-    customerBookingApi.getTimes(business.slug, serviceId, memberId, date ?? ''),
-  );
+/** the same, for a page outside the booking steps (C-10's new time) */
+export function useDaysAt(slug: string, serviceId: string, memberId: string | null) {
+  const from = lagosDateKey(new Date());
+  const to = addDaysToKey(from, DAYS_AHEAD - 1);
+  return useRemote<BookingDay[]>(`${slug}|${serviceId}|${memberId ?? 'any'}|${from}`, () => customerBookingApi.getDays(slug, serviceId, memberId, from, to));
+}
+
+export function useTimesAt(slug: string, serviceId: string, memberId: string | null, date: string | null) {
+  return useRemote<DayTimes>(date ? `${slug}|${serviceId}|${memberId ?? 'any'}|${date}` : null, () => customerBookingApi.getTimes(slug, serviceId, memberId, date ?? ''));
 }

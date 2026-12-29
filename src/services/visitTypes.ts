@@ -2,6 +2,7 @@
 // and offering their next visit. the customer confirms every new time themselves, never the owner
 
 import type { BookingStatus, VisitMarks } from './homeTypes';
+import type { Job } from './jobTypes';
 
 /** a new time sent to the customer. the old time stays booked until they confirm */
 export interface MoveRequest {
@@ -42,6 +43,8 @@ export interface OwnerVisit {
   startsAt: string;
   endsAt: string;
   service: string;
+  /** the service's price now, naira. null when it isn't offered any more */
+  price: number | null;
   minutes: number;
   staffId: string;
   staffName: string;
@@ -53,6 +56,8 @@ export interface OwnerVisit {
   move: MoveRequest | null;
   waiting: Waiting | null;
   cancelled: { reason: CancelReason; at: string } | null;
+  /** M-20, M-05: null until the job starts */
+  job: Job | null;
 }
 
 export interface FreeDay {

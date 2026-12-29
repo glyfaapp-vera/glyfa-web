@@ -15,7 +15,7 @@ import { endOf, groupTimes, payLine } from './bookingRules';
 import { BookingBar, ContinueIcon, DarkButton, DesktopSteps, Icon, PhoneProgress, StepHeading, SummaryCard } from './BookingParts';
 import { PersonAvatar } from './PersonAvatar';
 import { useAfterNext } from './useAfterNext';
-import { useDays, useProviders, useTimes } from './useBookingData';
+import { useDays, useProviders, useTimesAt } from './useBookingData';
 import calendar from '@/assets/icons/solar-calendar.svg';
 import checkCircle from '@/assets/icons/solar-check-circle.svg';
 import chevronLeft from '@/assets/icons/solar-chevron-left.svg';
@@ -27,7 +27,7 @@ const time = copy.time;
 
 // C.4 / C.5, and C.2 on desktop where who and when share one page
 export function TimeStep({ service }: { service: BookableService }) {
-  const { draft, update, go, isDesktop } = useBooking();
+  const { business, draft, update, go, isDesktop } = useBooking();
   const toast = useToast();
   const afterNext = useAfterNext();
   const [saving, setSaving] = useState(false);
@@ -98,6 +98,8 @@ export function TimeStep({ service }: { service: BookableService }) {
               <DayStrip days={openDays} selected={draft.date} perPage={perPage} onPick={(date) => date !== draft.date && update({ date, startsAt: null })} />
               {selectedDay && (
                 <DayTimesPanel
+                  slug={business.slug}
+                  memberId={draft.memberId}
                   service={service}
                   day={selectedDay}
                   startsAt={startsAt}
@@ -160,7 +162,7 @@ function WhoChips({ people, picked, onPick }: { people: Provider[]; picked: stri
   );
 }
 
-function DayStrip({ days, selected, perPage, onPick }: { days: BookingDay[]; selected: string | null; perPage: number; onPick: (date: string) => void }) {
+export function DayStrip({ days, selected, perPage, onPick }: { days: BookingDay[]; selected: string | null; perPage: number; onPick: (date: string) => void }) {
   const selectedIndex = Math.max(0, days.findIndex((day) => day.date === selected));
   const [page, setPage] = useState(() => Math.floor(selectedIndex / perPage));
   // follow the picked day when it's moved from outside (the next free time)
@@ -217,21 +219,24 @@ function DayStrip({ days, selected, perPage, onPick }: { days: BookingDay[]; sel
   );
 }
 
-function DayTimesPanel({
+export function DayTimesPanel({
+  slug,
+  memberId,
   service,
   day,
   startsAt,
   onPick,
   onNextFree,
 }: {
-  service: BookableService;
+  slug: string;
+  memberId: string | null;
+  service: Pick<BookableService, 'id'>;
   day: BookingDay;
   startsAt: string | null;
   onPick: (iso: string) => void;
   onNextFree: (iso: string) => void;
 }) {
-  const { draft } = useBooking();
-  const times = useTimes(service.id, draft.memberId, day.status === 'full' ? null : day.date);
+  const times = useTimesAt(slug, service.id, memberId, day.status === 'full' ? null : day.date);
 
   if (day.status === 'full') return <FullDay day={day} onNextFree={onNextFree} />;
   if (times.state.status === 'failed') return <LoadFailed message={copy.loadFailed} retryLabel={copy.retry} onRetry={times.retry} />;

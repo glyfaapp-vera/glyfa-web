@@ -30,20 +30,42 @@ export function whenSaid(iso: string, now: Date = new Date()): string {
 /** capitalised for the start of a line */
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export type VisitState = 'cancelled' | 'waiting' | 'moving' | 'no-show' | 'done' | 'arrived' | 'started' | 'upcoming';
+export type VisitState =
+  | 'cancelled'
+  | 'waiting'
+  | 'moving'
+  | 'no-show'
+  /** the job (M-20, M-05): started, finished and waiting for the customer, confirmed, or questioned */
+  | 'in-progress'
+  | 'confirming'
+  | 'confirmed'
+  | 'issue'
+  | 'done'
+  | 'arrived'
+  /** M-20.1: from 15 minutes before the start, nothing marked yet */
+  | 'due'
+  | 'upcoming';
+
+/** a job can start this long before its time */
+export const EARLY_START_MINUTES = 15;
 
 export function visitState(visit: OwnerVisit, now: Date = new Date()): VisitState {
   if (visit.status === 'cancelled') return 'cancelled';
   if (visit.status === 'pending') return 'waiting';
+  const job = visit.job;
+  if (job?.confirmedAt) return 'confirmed';
+  if (job?.issue) return 'issue';
+  if (job?.finishedAt) return 'confirming';
+  if (job) return 'in-progress';
   if (visit.marks?.noShowAt) return 'no-show';
   if (visit.marks?.doneAt) return 'done';
   if (visit.marks?.arrivedAt) return 'arrived';
   if (visit.move) return 'moving';
-  return now.getTime() >= Date.parse(visit.startsAt) ? 'started' : 'upcoming';
+  return now.getTime() >= Date.parse(visit.startsAt) - EARLY_START_MINUTES * 60_000 ? 'due' : 'upcoming';
 }
 
 /** didn't come only makes sense once the visit has started and nobody marked it */
-export const canMarkNoShow = (visit: OwnerVisit, now: Date = new Date()) => visitState(visit, now) === 'started';
+export const canMarkNoShow = (visit: OwnerVisit, now: Date = new Date()) => visitState(visit, now) === 'due' && now.getTime() >= Date.parse(visit.startsAt);
 
 export const minutesSince = (iso: string, now: Date = new Date()) => Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / 60_000));
 export const hoursSince = (iso: string, now: Date = new Date()) => Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / 3_600_000));
