@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toAttempt, toBusiness, toNextStep, toOpenTime, toService } from './customerBookingReal';
+import { paidUrl, toAttempt, toBusiness, toNextStep, toOpenTime, toService } from './customerBookingReal';
 
 // shapes from staging on 2026-12-28
 const business = {
@@ -137,5 +137,11 @@ describe('customer booking real', () => {
         address: null,
       },
     });
+  });
+});
+
+describe('Paystack return address', () => {
+  it('sends the customer back to the business’s paid page', () => {
+    expect(paidUrl('ngozi-s-hair-studio', 'https://staging.glyfaapp.com')).toBe('https://staging.glyfaapp.com/book/ngozi-s-hair-studio/paid');
   });
 });

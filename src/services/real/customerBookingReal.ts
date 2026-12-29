@@ -198,6 +198,14 @@ export function toNextStep(raw: unknown): NextStep {
 }
 
 const tokenHeader = (attempt: BookingAttempt) => ({ ...anonymous, headers: { 'X-Booking-Token': attempt.token } });
+/**
+ * where Paystack sends the customer after a deposit: our paid page, which reads the ?reference= Paystack
+ * adds. the backend takes it at the code or the deposit step (callbackUrl), so it's sent with both
+ */
+export function paidUrl(slug: string, origin: string = window.location.origin): string {
+  return `${origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/book/${encodeURIComponent(slug)}/paid`;
+}
+const callback = (attempt: BookingAttempt) => (attempt.slug ? { callbackUrl: paidUrl(attempt.slug) } : {});
 const attemptPath = (attempt: BookingAttempt, step: string) => `/customer-booking/attempts/${enc(attempt.id)}/${step}`;
 
 /** 409 on an attempt: it ran out or moved on */
@@ -247,7 +255,7 @@ export const realCustomerBookingApi: CustomerBookingApi = {
         whatsappReminders: request.reminders,
       };
       const response = await apiRequest<unknown>(`${base(slug)}/attempts`, { method: 'POST', body, anonymous: true, headers: { 'Idempotency-Key': key } });
-      return toAttempt(response);
+      return { ...toAttempt(response), slug };
     }, { 409: 'conflict' }),
 
   resendCode: (attempt, channel) =>
@@ -260,7 +268,7 @@ export const realCustomerBookingApi: CustomerBookingApi = {
 
   async verifyCode(attempt, code): Promise<VerifyResult> {
     try {
-      const response = await apiRequest<unknown>(attemptPath(attempt, 'otp/verify'), { method: 'POST', body: { code }, ...tokenHeader(attempt) });
+      const response = await apiRequest<unknown>(attemptPath(attempt, 'otp/verify'), { method: 'POST', body: { code, ...callback(attempt) }, ...tokenHeader(attempt) });
       return { status: 'ok', next: toNextStep(response) };
     } catch (error) {
       // a wrong code is a 400, a hold that ran out a 409
@@ -280,7 +288,7 @@ export const realCustomerBookingApi: CustomerBookingApi = {
 
   chooseDeposit: (attempt, pay, email) =>
     attemptCall(async () =>
-      toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'deposit'), { method: 'POST', body: { payDeposit: pay, ...(email ? { email } : {}) }, ...tokenHeader(attempt) })),
+      toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'deposit'), { method: 'POST', body: { payDeposit: pay, ...(email ? { email } : {}), ...callback(attempt) }, ...tokenHeader(attempt) })),
     ),
 
   resume: (attempt) => attemptCall(async () => toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'confirm'), { method: 'POST', ...tokenHeader(attempt) }))),

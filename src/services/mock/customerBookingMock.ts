@@ -261,6 +261,7 @@ export const mockCustomerBookingApi: CustomerBookingApi = {
       expiresAt: new Date(Date.now() + HOLD_MS).toISOString(),
       resendAt: Date.now() + RESEND_MS,
       channel: 'whatsapp',
+      slug,
     };
     save({ attempt, slug, request, memberId, wrongTries: 0, verified: false, email: null, depositPaid: 0, booking: null });
     return attempt;
