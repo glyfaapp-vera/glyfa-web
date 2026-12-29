@@ -1,0 +1,110 @@
+// M-20 and M-05: running a job from the visit. the design says "she"; customers can be anyone, so "they"
+
+import type { IssueReason, PaidBy } from '@/services/jobTypes';
+
+export const jobCopy = {
+  panelTitle: 'Job',
+  close: 'Close',
+  status: {
+    due: 'Due now',
+    here: 'Here now',
+    inProgress: 'In progress',
+    waitingFor: (name: string) => `Waiting for ${name}`,
+    confirmed: 'Confirmed',
+    issue: (name: string) => `${name} flagged a problem`,
+  },
+  steps: ['Booked', 'Started', 'Finished', 'Confirmed'] as const,
+  stepsLabel: 'Job progress',
+  /** "Today, Tue 29 Dec" */
+  today: (day: string) => `Today, ${day}`,
+  /** "Braids with Chioma · ₦8,000" */
+  serviceLine: (service: string, staff: string, price: string | null) => (price ? `${service} with ${staff} · ${price}` : `${service} with ${staff}`),
+  start: 'Start job',
+  didntCome: 'Didn’t come',
+  startNote: 'Starting the job lets you track time and takes materials from stock when you finish.',
+  started: (name: string) => `${name}’s job started.`,
+  startedAt: (time: string) => `Started ${time}`,
+  timerLabel: 'Time on this job',
+  stock: {
+    title: 'Will come out of stock',
+    edit: 'Edit',
+    done: 'Done',
+    none: 'Nothing set to come out of stock for this service.',
+    amount: (name: string) => `${name} amount`,
+    saved: 'Stock updated.',
+  },
+  extras: {
+    title: 'Extras',
+    add: 'Add an extra service or item',
+    remove: (name: string) => `Remove ${name}`,
+    sheetTitle: 'Add an extra',
+    services: 'Your services',
+    or: 'Or something else',
+    what: 'What is it?',
+    whatPlaceholder: 'e.g. extra product',
+    price: 'Price',
+    pricePlaceholder: '0',
+    needName: 'Say what the extra is.',
+    needPrice: 'Enter a price.',
+    addButton: 'Add to job',
+    added: (name: string) => `${name} added to the job.`,
+  },
+  /** "Braids · ₦8,000" */
+  barTitle: (service: string, total: string, extras: number) => (extras ? `${service} + ${extras} more · ${total}` : `${service} · ${total}`),
+  finish: 'Finish job',
+  finishSheet: {
+    title: (name: string, service: string) => `Finish ${name}’s ${service.toLowerCase()}`,
+    extra: (name: string) => `Extra: ${name.toLowerCase()}`,
+    total: 'Total',
+    howPaid: (name: string) => `How did ${name} pay?`,
+    ask: (name: string) => `Ask ${name} to confirm on WhatsApp`,
+    askLine: 'Confirmed jobs make your records stronger',
+    noPhone: 'There’s no phone number for them, so they can’t be asked.',
+    finishAndSend: 'Finish and send',
+    finishOnly: 'Finish job',
+    done: (name: string) => `Job finished. Sent to ${name} to confirm.`,
+    doneOnly: 'Job finished.',
+  },
+  paidBy: { transfer: 'Transfer', cash: 'Cash', pos: 'POS', 'not-yet': 'Not yet' } satisfies Record<PaidBy, string>,
+  rows: {
+    finished: 'Finished',
+    /** "12:58 pm · 2 hr 54 min" */
+    finishedValue: (time: string, took: string) => `${time} · ${took}`,
+    total: 'Total',
+    /** "₦8,500 · Transfer" */
+    totalValue: (total: string, paid: string) => `${total} · ${paid}`,
+    stockUsed: 'Stock used',
+    nothing: 'Nothing',
+    confirmedBy: (name: string) => `Confirmed by ${name}`,
+    countedConfirmed: 'Counted as confirmed',
+    addedTo: 'Added to',
+    /** "Records · December" */
+    records: (month: string) => `Records · ${month}`,
+  },
+  waiting: {
+    sentAt: (name: string, time: string) => `Sent to ${name} at ${time}`,
+    countsIn: 'Counts as confirmed in 48 hours if they don’t reply',
+    remind: (name: string) => `Remind ${name}`,
+    reminded: (time: string) => `Reminded at ${time}`,
+    reminderSent: (name: string) => `Reminder sent to ${name}.`,
+    notSent: (name: string) => `Not sent to ${name}`,
+    notSentLine: 'Ask them to confirm, so the job counts in your records',
+    ask: (name: string) => `Ask ${name} to confirm`,
+    asked: (name: string) => `Sent to ${name} to confirm.`,
+  },
+  issue: {
+    title: (name: string) => `${name} says something’s wrong`,
+    reasons: { price: 'Price is wrong', 'not-finished': 'Not finished', 'not-happy': 'Not happy with it', 'not-there': 'They weren’t there' } satisfies Record<IssueReason, string>,
+    open: 'The job stays open until you sort it out together.',
+    message: (name: string) => `Message ${name}`,
+  },
+  confirmed: {
+    toast: (name: string, total: string) => `${name} confirmed. ${total} added to your records.`,
+    view: 'View',
+    nextTitle: (name: string) => `Book ${name}’s next visit?`,
+    /** "Usually every 6 weeks · Tue 9 Feb" */
+    nextLine: (gap: string | null, day: string) => (gap ? `Usually every ${gap} · ${day}` : day),
+    send: 'Send',
+  },
+  failed: 'That didn’t work',
+} as const;

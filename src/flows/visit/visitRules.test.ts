@@ -8,6 +8,7 @@ const visit = (change: Partial<OwnerVisit> = {}): OwnerVisit => ({
   startsAt: at(17, 10),
   endsAt: at(17, 12),
   service: 'Braids',
+  price: 8000,
   minutes: 120,
   staffId: 'm2',
   staffName: 'Chioma',
@@ -18,6 +19,7 @@ const visit = (change: Partial<OwnerVisit> = {}): OwnerVisit => ({
   move: null,
   waiting: null,
   cancelled: null,
+  job: null,
   ...change,
 });
 
@@ -26,12 +28,26 @@ describe('visit state', () => {
   const after = new Date(2026, 11, 17, 10, 40);
   it('reads the state the screens need', () => {
     expect(visitState(visit(), before)).toBe('upcoming');
-    expect(visitState(visit(), after)).toBe('started');
+    expect(visitState(visit(), after)).toBe('due');
     expect(visitState(visit({ status: 'pending' }), after)).toBe('waiting');
     expect(visitState(visit({ status: 'cancelled' }), after)).toBe('cancelled');
     expect(visitState(visit({ marks: { arrivedAt: at(17, 10), doneAt: at(17, 12), noShowAt: null } }), after)).toBe('done');
     expect(visitState(visit({ marks: { arrivedAt: null, doneAt: null, noShowAt: at(17, 10, 30) } }), after)).toBe('no-show');
     expect(visitState(visit({ move: { startsAt: at(19, 11), endsAt: at(19, 13), sentAt: at(16, 9), remindedAt: null } }), before)).toBe('moving');
+  });
+
+  it('is due from 15 minutes before the start', () => {
+    expect(visitState(visit(), new Date(2026, 11, 17, 9, 44))).toBe('upcoming');
+    expect(visitState(visit(), new Date(2026, 11, 17, 9, 45))).toBe('due');
+    expect(canMarkNoShow(visit(), new Date(2026, 11, 17, 9, 50))).toBe(false);
+  });
+
+  it('follows the job once it starts', () => {
+    const job = { startedAt: at(17, 10, 4), price: 8000, extras: [], stock: [], finishedAt: null, paidBy: null, sentAt: null, remindedAt: null, confirmedAt: null, confirmedBy: null, issue: null };
+    expect(visitState(visit({ job }), after)).toBe('in-progress');
+    expect(visitState(visit({ job: { ...job, finishedAt: at(17, 12), paidBy: 'cash' } }), after)).toBe('confirming');
+    expect(visitState(visit({ job: { ...job, finishedAt: at(17, 12), issue: { reasons: ['price'], note: '', at: at(17, 13) } } }), after)).toBe('issue');
+    expect(visitState(visit({ job: { ...job, finishedAt: at(17, 12), confirmedAt: at(17, 13), confirmedBy: 'customer' } }), after)).toBe('confirmed');
   });
 
   it('allows didn’t come only after the start', () => {

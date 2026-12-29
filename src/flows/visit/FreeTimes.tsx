@@ -4,10 +4,10 @@ import { ListRowsSkeleton } from '@/components/ui/Skeleton';
 import { visitCopy as copy } from '@/data/visitCopy';
 import { addDays, dateKey } from '@/lib/availability';
 import { cn } from '@/lib/cn';
-import { visitApi, type FreeDay } from '@/services/visitApi';
+import { visitApi, type FreeDay, type OwnerVisit } from '@/services/visitApi';
 import { Icon } from '../customerBooking/BookingParts';
 import { LoadFailed } from '../customers/LoadFailed';
-import { clockOf } from './visitRules';
+import { clockOf, suggestNext } from './visitRules';
 import chevronLeft from '@/assets/icons/solar-chevron-left.svg';
 import chevronRight from '@/assets/icons/solar-chevron-right.svg';
 
@@ -31,6 +31,15 @@ export function useFreeDays(staffId: string | null, minutes: number, exceptVisit
     };
   }, [staffId, minutes, exceptVisitId, from, attempt]);
   return { state, retry: () => setAttempt((n) => n + 1) };
+}
+
+/** M-18.1 / M-05.3: their usual gap after this visit, with the same person. null while loading or when nothing fits */
+export function useSuggestedNext(visit: OwnerVisit) {
+  const today = dateKey(new Date());
+  const from = addDays(dateKey(new Date(visit.startsAt)), Math.max(1, (visit.customer.usualGapDays ?? 28) - 7));
+  const free = useFreeDays(visit.staffId, visit.minutes, undefined, from < today ? today : from);
+  const suggestion = free.state.status === 'ready' ? suggestNext(visit, visit.customer.usualGapDays, free.state.days) : null;
+  return { suggestion, ready: free.state.status === 'ready' };
 }
 
 const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });

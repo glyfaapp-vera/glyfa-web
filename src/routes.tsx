@@ -114,6 +114,8 @@ export const router = createBrowserRouter([
       { path: 'signed-out', lazy: screen(() => import('@/pages/SignedOutPage'), 'SignedOutPage') },
       // where a business's link opens (M-17), then picking a time (M-15). no sign-in
       { path: 'book/:slug/:step?', lazy: screen(() => import('@/flows/book/BusinessPage'), 'BusinessPage') },
+      // the customer's own booking from their WhatsApp link (C-10, C-12)
+      { path: 'visit/:token/:view?', lazy: screen(() => import('@/flows/customerVisit/CustomerVisitPage'), 'CustomerVisitPage') },
       // older links to one service with one person start the new steps with that service picked
       { path: 'book/:slug/:serviceId/:staffId/:step?', element: <OldBookingLink /> },
       {
