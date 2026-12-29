@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { AuthHeading } from '@/components/auth/AuthHeading';
 import { Button } from '@/components/ui/Button';
 import { ButtonIcon } from '@/components/ui/ButtonIcon';
@@ -13,7 +13,6 @@ import { DayGrid, Legend } from '../DayGrid';
 import { useCalendar } from '../useCalendar';
 import { formatHourRange, joinNames } from '../visitRules';
 import { WeekStrip } from '../WeekStrip';
-import { VisitSheet } from './VisitSheet';
 import { WeekGrid, WeekList } from './WeekViews';
 
 const page = calendarCopy.calendar;
@@ -22,8 +21,10 @@ const copy = calendarCopy.visitCalendar;
 // M-14 on phones: owner sees everyone side by side, staff only their own visits
 export function MobileCalendar() {
   const calendar = useCalendar();
+  const navigate = useNavigate();
   const { staff, today, people, shown, single, who, availability, days, selected, view, bookings, dayBookings, dayBlocks, freeTimes, closed, working, onDay, openDay, shift } = calendar;
-  const [openVisit, setOpenVisit] = useState<CalendarBooking | null>(null);
+  // M-19: a visit opens as its own page
+  const openVisit = (booking: CalendarBooking) => navigate(`/app/calendar/visit/${booking.id}`);
   const { showSkeleton, showContent } = useSkeletonTiming(calendar.status === 'loading');
 
   const heading = staff ? (
@@ -89,7 +90,7 @@ export function MobileCalendar() {
                     blocks={dayBlocks}
                     closed={closed(selected)}
                     freeTimes={freeTimes?.length ?? null}
-                    onOpen={staff ? undefined : setOpenVisit}
+                    onOpen={staff ? undefined : openVisit}
                   />
                 ) : dayBookings.length === 0 ? (
                   <EmptyDay dateKey={selected} people={shown} availability={availability} closed={closed(selected)} onShare={calendar.shareLink} />
@@ -103,7 +104,7 @@ export function MobileCalendar() {
                       bookings={dayBookings}
                       blocks={dayBlocks}
                       columns
-                      onOpen={setOpenVisit}
+                      onOpen={openVisit}
                     />
                     <Legend />
                   </>
@@ -120,7 +121,6 @@ export function MobileCalendar() {
         </SkeletonReveal>
       )}
 
-      <VisitSheet booking={openVisit} onClose={() => setOpenVisit(null)} />
     </div>
   );
 }

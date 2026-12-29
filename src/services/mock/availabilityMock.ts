@@ -88,6 +88,8 @@ export const MOCK_CALENDAR_BOOKINGS: CalendarBooking[] = [
   booking('c2', 'm1', clashA, 10, 'Braids', 'Ada', 'confirmed'),
   booking('c3', 'm1', clashB, 14, 'Wig install', 'Tola', 'confirmed'),
   booking('c4', 'm3', 2, 10, 'Braids', 'Kemi', 'confirmed'),
+  // yesterday's, done: M-18.1 offers the next visit from it
+  booking('p1', 'm2', -1, 11, 'Braids', 'Ada', 'confirmed'),
 ];
 
 const isStaff = () => mockBusinessControls.getRole() === 'staff';

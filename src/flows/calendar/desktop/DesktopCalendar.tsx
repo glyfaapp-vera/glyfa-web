@@ -141,7 +141,13 @@ export function DesktopCalendar() {
         </SkeletonReveal>
       )}
 
-      <VisitDrawer booking={openVisit} onClose={() => setOpenVisit(null)} />
+      <VisitDrawer
+        booking={openVisit}
+        onClose={() => {
+          setOpenVisit(null);
+          calendar.reloadBookings();
+        }}
+      />
     </div>
   );
 }

@@ -128,6 +128,7 @@ export const router = createBrowserRouter([
               { path: 'calendar', lazy: screen(() => import('@/flows/calendar/CalendarPage'), 'CalendarPage') },
               { path: 'calendar/hours/:step?', lazy: screen(() => import('@/flows/calendar/HoursFlow'), 'HoursFlow') },
               { path: 'calendar/block', lazy: screen(() => import('@/flows/calendar/BlockTimePage'), 'BlockTimePage') },
+              { path: 'calendar/visit/:visitId/:view?', lazy: screen(() => import('@/flows/visit/VisitPage'), 'VisitPage') },
               // owner only, staff are sent to the locked page
               { path: 'calendar/bookings/:bookingId', lazy: screen(() => import('@/flows/calendar/BookingActivityPage'), 'BookingActivityPage') },
               // owner only, the screens send staff to the locked page themselves
