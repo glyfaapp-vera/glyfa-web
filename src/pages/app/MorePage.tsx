@@ -24,6 +24,7 @@ const OWNER_ROWS = [
   { key: 'team', to: '/app/team' },
   { key: 'bookingLink', to: '/app/booking-link' },
   { key: 'customers', to: '/app/customers' },
+  { key: 'messages', to: '/app/messages' },
   { key: 'hours', to: '/app/calendar/hours' },
   { key: 'blockTime', to: '/app/calendar/block' },
   { key: 'activity', to: '/app/activity' },

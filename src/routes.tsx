@@ -134,7 +134,8 @@ export const router = createBrowserRouter([
               // owner only, staff are sent to the locked page
               { path: 'calendar/bookings/:bookingId', lazy: screen(() => import('@/flows/calendar/BookingActivityPage'), 'BookingActivityPage') },
               // owner only, the screens send staff to the locked page themselves
-              { path: 'customers/view/:customerId', lazy: screen(() => import('@/flows/customers/CustomerPage'), 'CustomerPage') },
+              { path: 'messages/:kind?', lazy: screen(() => import('@/flows/messages/MessagesPage'), 'MessagesPage') },
+              { path: 'customers/view/:customerId/:view?', lazy: screen(() => import('@/flows/customers/CustomerPage'), 'CustomerPage') },
               { path: 'customers/:step?', lazy: screen(() => import('@/flows/customers/CustomersFlow'), 'CustomersFlow') },
               { path: 'commission', lazy: screen(() => import('@/flows/commission/CommissionPage'), 'CommissionPage') },
               { path: 'commission/margins', lazy: screen(() => import('@/flows/commission/MarginsPage'), 'MarginsPage') },

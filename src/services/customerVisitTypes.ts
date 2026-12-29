@@ -3,6 +3,7 @@
 
 import type { BookingBusiness } from './customerBookingTypes';
 import type { IssueReason, JobExtra, PaidBy } from './jobTypes';
+import type { ContactPrefs } from './messageTypes';
 
 export type CustomerVisitStatus =
   /** booked and still ahead */
@@ -51,4 +52,7 @@ export interface CustomerVisitApi {
   confirmJob(token: string): Promise<CustomerVisit>;
   /** C-12.2 */
   reportIssue(token: string, issue: { reasons: IssueReason[]; note: string }): Promise<CustomerVisit>;
+  /** X-05.1. glyfa's defaults until they choose: WhatsApp, reminders on, no offers */
+  getContactPrefs(token: string): Promise<ContactPrefs>;
+  saveContactPrefs(token: string, prefs: ContactPrefs): Promise<ContactPrefs>;
 }

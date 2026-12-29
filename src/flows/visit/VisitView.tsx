@@ -24,6 +24,8 @@ import { formatNaira } from '../services/serviceRules';
 import { FreeTimes, useFreeDays, useSuggestedNext } from './FreeTimes';
 import { totalOf } from './jobRules';
 import { JOB_STATES, JobBody } from './JobView';
+import { SentMessages } from '../messages/SentMessages';
+import { messageCopy } from '@/data/messageCopy';
 import { CancelSheet, DidComeSheet, OptionRows, OptionsSheet, type VisitAction } from './VisitSheets';
 import { capital, clockOf, dayOf, dayTimeOf, gapWeeks, hoursSince, hoursUntil, shortDayTimeOf, visitState, whenSaid, type VisitState } from './visitRules';
 import calendarAdd from '@/assets/icons/solar-calendar-add.svg';
@@ -37,7 +39,7 @@ import restart from '@/assets/icons/solar-restart.svg';
 import share from '@/assets/icons/solar-share.svg';
 import sentArt from '@/assets/illustrations/invite-sent.svg';
 
-export type VisitViewName = 'details' | 'move' | 'next' | 'sent';
+export type VisitViewName = 'details' | 'move' | 'next' | 'sent' | 'messages';
 
 interface VisitViewProps {
   id: string;
@@ -140,6 +142,7 @@ export function VisitView({ id, view, go, layout, onClose }: VisitViewProps) {
       />
     );
   }
+  if (view === 'messages') return <SentMessages visit={visit} layout={layout} onBack={() => go('details')} />;
   if (view === 'sent') {
     if (!sent) {
       // a refresh lost the offer: back to the visit
@@ -158,6 +161,7 @@ export function VisitView({ id, view, go, layout, onClose }: VisitViewProps) {
         onChange={setVisit}
         onMove={() => go('move')}
         onNext={() => go('next')}
+        onMessages={() => go('messages')}
         onOffered={(offer) => {
           setSent(offer);
           go('sent');
@@ -252,6 +256,7 @@ function Details({
   onChange,
   onMove,
   onNext,
+  onMessages,
   onOffered,
 }: {
   visit: OwnerVisit;
@@ -260,6 +265,7 @@ function Details({
   onChange: (visit: OwnerVisit) => void;
   onMove: () => void;
   onNext: () => void;
+  onMessages: () => void;
   onOffered: (offer: OwnerVisit) => void;
 }) {
   const toast = useToast();
@@ -418,6 +424,13 @@ function Details({
         )}
       </div>
       {body}
+      {/* M-40.3 has no drawn way in yet: a quiet link under the visit */}
+      {state !== 'waiting' && (
+        <button type="button" onClick={onMessages} className="flex items-center gap-2 self-start rounded-[8px] text-[14px] font-semibold text-[#0e7c86] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none">
+          <Icon src={chat} className="h-4 w-4" />
+          {messageCopy.sent.link(name)}
+        </button>
+      )}
 
       {sheet === 'options' && <OptionsSheet visit={visit} onPick={pick} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && (

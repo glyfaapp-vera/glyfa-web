@@ -2,7 +2,7 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { VisitView, type VisitViewName } from './VisitView';
 
-const VIEWS: readonly VisitViewName[] = ['details', 'move', 'next', 'sent'];
+const VIEWS: readonly VisitViewName[] = ['details', 'move', 'next', 'sent', 'messages'];
 
 // /app/calendar/visit/:visitId/:view? on phones (M-18, M-19). desktop opens the same view in the calendar's panel
 export function VisitPage() {

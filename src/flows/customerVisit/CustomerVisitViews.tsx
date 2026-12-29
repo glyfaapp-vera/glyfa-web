@@ -1,24 +1,29 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
+import { Switch } from '@/components/ui/Switch';
 import { dangerButtonClass } from '@/components/ui/buttonStyles';
 import { gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
 import { ListRowsSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { customerVisitCopy as copy } from '@/data/customerVisitCopy';
+import { messageCopy } from '@/data/messageCopy';
 import { cn } from '@/lib/cn';
 import { formatLagosDayTime, lagosDateKey } from '@/lib/lagosTime';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { AuthApiError } from '@/services/authTypes';
 import { customerVisitApi, type CancelWhy, type CustomerVisit } from '@/services/customerVisitApi';
 import type { IssueReason } from '@/services/jobTypes';
-import { BookingSheet, DarkButton, Icon, InfoNote } from '../customerBooking/BookingParts';
+import type { Channel, ContactPrefs } from '@/services/messageTypes';
+import { BookingSheet, DarkButton, Icon, InfoNote, Radio } from '../customerBooking/BookingParts';
 import { DayStrip, DayTimesPanel } from '../customerBooking/TimeStep';
 import { useDaysAt } from '../customerBooking/useBookingData';
 import { LoadFailed } from '../customers/LoadFailed';
 import { formatNaira } from '../services/serviceRules';
 import calendar from '@/assets/icons/solar-calendar.svg';
+import chat from '@/assets/icons/solar-chat-round-dots.svg';
+import phone from '@/assets/icons/solar-smartphone.svg';
 import checkCircle from '@/assets/icons/solar-check-circle.svg';
 import chevronRight from '@/assets/icons/solar-chevron-right.svg';
 import lock from '@/assets/icons/solar-lock.svg';
@@ -434,6 +439,115 @@ export function DoneView({ visit }: { visit: CustomerVisit }) {
       <Heading title={copy.past.title(visit.customerFirstName)} line={copy.past.line} />
       <BookingCard visit={visit} />
       {again(copy.past.again)}
+    </div>
+  );
+}
+
+// X-05.1: how they want to hear from the business. changes always send
+export function ContactView({ visit, onSaved }: { visit: CustomerVisit; onSaved: () => void }) {
+  const toast = useToast();
+  const [prefs, setPrefs] = useState<ContactPrefs | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const business = visit.business.name;
+  const r = messageCopy.reach;
+
+  useEffect(() => {
+    let cancelled = false;
+    customerVisitApi.getContactPrefs(visit.token).then(
+      (found) => !cancelled && setPrefs(found),
+      () => !cancelled && setFailed(true),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [visit.token]);
+
+  async function save() {
+    if (!prefs) return;
+    setSaving(true);
+    try {
+      await customerVisitApi.saveContactPrefs(visit.token, prefs);
+      toast({ tone: 'success', title: r.saved });
+      onSaved();
+    } catch (error) {
+      toast({ tone: 'error', title: copy.failed, description: requestErrorMessage(error) });
+      setSaving(false);
+    }
+  }
+
+  const channelCard = (channel: Channel, icon: string, title: string, line: string) => {
+    const on = prefs?.channel === channel;
+    return (
+      <button
+        type="button"
+        role="radio"
+        aria-checked={on}
+        onClick={() => prefs && setPrefs({ ...prefs, channel })}
+        className={cn(
+          'flex flex-col gap-2.5 rounded-[20px] p-4 text-left transition-[background-color,border-color,transform] duration-200 focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] motion-reduce:active:scale-100',
+          on ? 'border-[1.5px] border-[#070b19] bg-[#faffcc]' : 'border border-[#e2e4e9] bg-white hover:border-[#a6abb2]',
+        )}
+      >
+        <span className="flex items-center justify-between">
+          <Icon src={icon} className="h-[22px] w-[22px]" />
+          <Radio on={on} />
+        </span>
+        <span className="mt-1 text-[15px] font-semibold text-[#070b19]">{title}</span>
+        <span className="text-[12px] text-[#666666]">{line}</span>
+      </button>
+    );
+  };
+
+  const row = 'flex items-center gap-3 border-t border-[#e2e4e9] px-4 py-3.5 first:border-t-0';
+  return (
+    <div className="font-body flex flex-col gap-5">
+      <Heading title={r.title} line={r.line(business)} />
+      {failed ? (
+        <p className="text-[14px] text-[#666666]">{copy.loadFailed}</p>
+      ) : !prefs ? (
+        <ListRowsSkeleton rows={3} withPill={false} />
+      ) : (
+        <>
+          <div role="radiogroup" aria-label={r.channel} className="grid grid-cols-2 gap-2.5">
+            {channelCard('whatsapp', chat, r.whatsapp, r.whatsappLine)}
+            {channelCard('sms', phone, r.sms, r.smsLine)}
+          </div>
+          <ul className="overflow-hidden rounded-[24px] bg-white shadow-[0_6px_20px_rgba(0,26,51,0.06)] lg:border lg:border-[#e2e4e9] lg:shadow-none">
+            <li className={row}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-[#070b19]">{r.changes}</span>
+                <span className="mt-0.5 block text-[13px] text-[#666666]">{r.changesLine}</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-[#f4f5f7] px-2.5 py-1 text-[12px] leading-[15px] font-semibold text-[#070b19]">{messageCopy.always}</span>
+            </li>
+            <li className={row}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-[#070b19]">{r.reminders}</span>
+                <span className="mt-0.5 block text-[13px] text-[#666666]">{r.remindersLine}</span>
+              </span>
+              <Switch checked={prefs.reminders} onChange={(reminders) => setPrefs({ ...prefs, reminders })} label={r.reminders} size="xl" whiteKnob className="shrink-0" />
+            </li>
+            <li className={row}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-[#070b19]">{r.offers}</span>
+                <span className="mt-0.5 block text-[13px] text-[#666666]">{r.offersLine}</span>
+              </span>
+              <Switch checked={prefs.offers} onChange={(offers) => setPrefs({ ...prefs, offers })} label={r.offers} size="xl" whiteKnob className="shrink-0" />
+            </li>
+          </ul>
+          <p className="flex gap-2.5 text-[13px] leading-[18px] text-[#666666] italic">
+            <Icon src={lock} className="mt-px h-4 w-4 opacity-70" />
+            <span>{r.note(business)}</span>
+          </p>
+          <ActionBar>
+            <DarkButton fullWidth loading={saving} onClick={() => void save()}>
+              <Icon src={checkCircle} className="h-[18px] w-[18px] invert" />
+              {r.save}
+            </DarkButton>
+          </ActionBar>
+        </>
+      )}
     </div>
   );
 }

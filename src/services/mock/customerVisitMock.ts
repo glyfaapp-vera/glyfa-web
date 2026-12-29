@@ -11,7 +11,11 @@ import { mockSlug } from './bookingLinkMock';
 import { mockCustomerBookingApi } from './customerBookingMock';
 import { mockPriceOf } from './jobMock';
 import { jobOf, saveJob } from './jobStore';
+import { MOCK_CUSTOMER_IDS, mockPrefsOf, mockSavePrefs } from './messageMock';
 import { mockServiceCatalog } from './serviceMock';
+
+/** the saved customer behind the booking, or one keyed by the booking for a first-time customer */
+const customerOf = (booking: CalendarBooking) => MOCK_CUSTOMER_IDS[booking.customerFirstName] ?? `booking-${booking.id}`;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** changes and cancelling are free up to this long before */
@@ -101,6 +105,19 @@ export const mockCustomerVisitApi: CustomerVisitApi = {
     const job = toConfirm(booking);
     saveJob(booking, { ...job, confirmedAt: new Date().toISOString(), confirmedBy: 'customer' });
     return toVisit(booking);
+  },
+
+  async getContactPrefs(token) {
+    await wait(300);
+    const prefs = mockPrefsOf(customerOf(find(token)));
+    return prefs ? { channel: prefs.channel, reminders: prefs.reminders, offers: prefs.offers } : { channel: 'whatsapp', reminders: true, offers: false };
+  },
+
+  async saveContactPrefs(token, prefs) {
+    await wait(450);
+    const booking = find(token);
+    mockSavePrefs(customerOf(booking), prefs);
+    return { ...prefs };
   },
 
   async reportIssue(token, { reasons, note }) {
