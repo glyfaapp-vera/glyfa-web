@@ -21,6 +21,8 @@ export const BACKEND_LIVE = {
   bookings: false,
   /** the customer's booking flow (C-01 to C-07): /customer-booking, /business/public, /payments */
   customerBooking: false,
+  /** stock and what each service uses (M-07, M-12). not in the API yet */
+  stock: false,
   /** booking messages and customers' contact choices (M-40, X-05). not in the API yet */
   messages: false,
   /** hours, breaks, days off */

@@ -6,6 +6,7 @@ import type { Job, JobApi } from '../jobTypes';
 import { MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE } from './availabilityMock';
 import { mockBusinessControls } from './businessMock';
 import { jobOf, saveJob, stockFor } from './jobStore';
+import { mockTakeStock } from './stockMock';
 import { mockServiceCatalog } from './serviceMock';
 import { marksOf } from './visitStore';
 
@@ -96,6 +97,8 @@ export const mockJobApi: JobApi = {
     const booking = find(visitId);
     const job = open(booking);
     const now = new Date().toISOString();
+    // M-07: what the job used comes out of stock
+    mockTakeStock(job.stock, { service: booking.service, customer: booking.customerFirstName, by: booking.staffName });
     return save(booking, { ...job, finishedAt: now, paidBy, sentAt: askToConfirm && booking.customerPhone ? now : null });
   },
 

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
+import { ActionRow } from '@/components/ui/ListRow';
+import { costCopy } from '@/data/stockCopy';
 import { TweenNumber } from '@/components/effects/TweenNumber';
 import { Button } from '@/components/ui/Button';
 import { gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
@@ -129,6 +131,8 @@ function OwnerServicesPage() {
       <>
         <Stats services={load.active} earnings={load.earnings} />
         <Active services={load.active} desktop={desktop} {...rowProps} />
+        {/* M-12.3 has no drawn way in yet: a row under the list */}
+        {load.active.length > 0 && <ActionRow title={costCopy.keep.link} description={costCopy.keep.linkLine} onClick={() => navigate('/app/services/keep')} className="mt-1" />}
         {mockServiceControls && counts!.active + counts!.retired === 0 && (
           <TextLink onClick={() => (mockServiceControls?.fillWithSamples(), start())}>{list.devFill}</TextLink>
         )}

@@ -147,11 +147,11 @@ export function AppShell() {
   // Team hours itself only has actions there once hours were saved, or for staff, who get the locked screen
   const teamHoursStep = /^\/app\/team-hours\/?$/.test(pathname) && (role === 'staff' || Boolean((state as { saved?: unknown } | null)?.saved));
   const [pageHidesTabBar, setPageHidesTabBar] = useState(false);
-  const hideTabBar = pageHidesTabBar || teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|activity\/.+|team\/add|calendar\/visit\/[^/]+\/(move|next|sent)|messages\/.+|backup-owner\/pick|take-over\/ask|ask-owner|booking-link(?!\/link(\/?$))|booking-link\/link\/name)/.test(pathname);
+  const hideTabBar = pageHidesTabBar || teamHoursStep || /^\/app\/(calendar\/hours\/[^/]+|staff\/(?![^/]+\/sign-in).+|customers\/.+|commission\/person\/.+|team-hours\/.+|my-hours\/.+|time-off\/.+|bookings\/.+|activity\/.+|team\/add|calendar\/visit\/[^/]+\/(move|next|sent)|messages\/.+|stock\/.+|backup-owner\/pick|take-over\/ask|ask-owner|booking-link(?!\/link(\/?$))|booking-link\/link\/name)/.test(pathname);
   // the business profile starts at the top of the screen on phones, with its own buttons there
   const ownHeader = /^\/app\/booking-link(\/(?!link)|$)/.test(pathname);
   // the calendar's person columns and the customer, commission, hours and service pages use the design's full width
-  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(team(\/add(\/[^/]+)?)?|sign-in-methods|backup-owner(\/pick)?|take-over(\/ask)?|alerts(\/settings)?|calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share|link))?|activity|customers|customers\/(export|view\/[^/]+(\/messages)?)|commission(\/.+)?|services|services\/item\/[^/]+|messages(\/[^/]+)?|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
+  const wide = (role === 'staff' && /^\/app\/?$/.test(pathname)) || /^\/app\/(team(\/add(\/[^/]+)?)?|sign-in-methods|backup-owner(\/pick)?|take-over(\/ask)?|alerts(\/settings)?|calendar|bookings\/[^/]+|ask-owner|booking-link(\/(public|share|link))?|activity|customers|customers\/(export|view\/[^/]+(\/messages)?)|commission(\/.+)?|services|services\/item\/[^/]+|services\/keep(\/[^/]+)?|messages(\/[^/]+)?|stock(\/[^/]+)?|team-hours(\/.+)?|my-hours(\/.+)?|staff\/[^/]+(\/(remove|bookings|removed|past-work))?|me)\/?$/.test(pathname);
   const logoUrl = business?.profile.logo?.kind === 'photo' ? business.profile.logo.url : null;
 
   return (
