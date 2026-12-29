@@ -16,6 +16,11 @@ import { customerApi, type ConsentEvent, type ConsentMethod, type CustomerDetail
 import { whatsAppLink } from '../calendar/visitRules';
 import { formatNaira } from '../services/serviceRules';
 import { HowDialog, WithdrawDialog } from './ConsentDialogs';
+import { messageCopy } from '@/data/messageCopy';
+import { messageApi, type CustomerPrefs } from '@/services/messageApi';
+import { CustomerMessages } from '../messages/SentMessages';
+import chatIcon from '@/assets/icons/solar-chat-round-dots.svg';
+import { InfoNote } from '../customerBooking/BookingParts';
 import { CustomerList } from './CustomerList';
 import { Avatar, SectionLabel, SwitchRow } from './CustomerParts';
 import { firstName, gapText, shortDay, sinceMonthYear, stamp } from './customerRules';
@@ -38,10 +43,26 @@ export function CustomerPage() {
 }
 
 function OwnerCustomerPage() {
-  const { customerId = '' } = useParams();
+  const { customerId = '', view } = useParams();
   const navigate = useNavigate();
   const desktop = useIsDesktop();
-  const person = <Person key={customerId} id={customerId} onChanged={() => undefined} />;
+  const person = <Person key={customerId} id={customerId} onChanged={() => undefined} onMessages={desktop ? () => navigate(`/app/customers/view/${customerId}/messages`) : undefined} />;
+
+  if (view !== undefined && view !== 'messages') return <Navigate to={`/app/customers/view/${customerId}`} replace />;
+  // X-05.2 desktop: the profile beside what was sent to them, opened from the panel
+  if (view === 'messages') {
+    return (
+      <div className="animate-step font-body flex flex-col gap-[18px] pb-28 lg:pb-0">
+        <BackLink label={copy.back} onClick={() => navigate(desktop ? `/app/customers/view/${customerId}` : '/app/customers')} />
+        <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+          {desktop && <Person key={customerId} id={customerId} onChanged={() => undefined} />}
+          <section className="flex min-w-0 flex-col gap-5">
+            <CustomerMessages customerId={customerId} />
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   // M-06.1 desktop: the table, with the open customer on the right
   if (desktop) return <CustomerList selectedId={customerId} panel={person} onImport={() => navigate('/app/customers/import')} onMarketingList={() => navigate('/app/customers/export')} />;
@@ -53,7 +74,7 @@ function OwnerCustomerPage() {
   );
 }
 
-function Person({ id, onChanged }: { id: string; onChanged: () => void }) {
+function Person({ id, onChanged, onMessages }: { id: string; onChanged: () => void; onMessages?: () => void }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const { showSkeleton, showContent } = useSkeletonTiming(load.status === 'loading');
 
@@ -87,6 +108,7 @@ function Person({ id, onChanged }: { id: string; onChanged: () => void }) {
       <SkeletonReveal>
         <PersonDetail
           customer={load.customer}
+          onMessages={onMessages}
           onChange={(customer) => {
             setLoad({ status: 'ready', customer });
             onChanged();
@@ -98,7 +120,7 @@ function Person({ id, onChanged }: { id: string; onChanged: () => void }) {
   return <section className="font-body min-w-0 lg:rounded-[24px] lg:bg-white lg:p-6">{body}</section>;
 }
 
-function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChange: (customer: CustomerDetail) => void }) {
+function PersonDetail({ customer, onChange, onMessages }: { customer: CustomerDetail; onChange: (customer: CustomerDetail) => void; onMessages?: () => void }) {
   const { business } = useAppData();
   const navigate = useNavigate();
   const toast = useToast();
@@ -106,6 +128,18 @@ function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChan
   const [saving, setSaving] = useState(false);
   const name = firstName(customer.name);
   const { consent, withdrewAt } = customer;
+  // X-05: once the customer chose how to hear from the business, their choice replaces the switch
+  const [prefs, setPrefs] = useState<CustomerPrefs | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    messageApi.getCustomerPrefs(customer.id).then(
+      (found) => !cancelled && setPrefs(found),
+      () => !cancelled && setPrefs(null),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [customer.id]);
 
   async function run(change: () => Promise<CustomerDetail>, done?: string) {
     setSaving(true);
@@ -172,8 +206,17 @@ function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChan
         </div>
       )}
 
-      {/* M-38's consent, kept on the customer's page (the user's choice, 2026-12-28) */}
-      <div className="flex flex-col gap-3">
+      {prefs && <ReachPrefs name={name} prefs={prefs} />}
+      {onMessages && (
+        // desktop's way to X-05.2's messages, beside M-06.1's table (the user's choice, 2026-12-29)
+        <button type="button" onClick={onMessages} className="flex items-center gap-2 self-start rounded-[8px] text-[14px] font-semibold text-[#0e7c86] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none">
+          <img src={chatIcon} alt="" aria-hidden="true" className="h-4 w-4" />
+          {messageCopy.sent.link(name)}
+        </button>
+      )}
+
+      {/* M-38's consent, kept on the customer's page (the user's choice, 2026-12-28), until they choose themselves */}
+      <div className={cn('flex flex-col gap-3', prefs !== null && 'hidden')}>
         <SectionLabel>{copy.marketing}</SectionLabel>
         <SwitchRow
           title={copy.switchTitle}
@@ -204,6 +247,40 @@ function PersonDetail({ customer, onChange }: { customer: CustomerDetail; onChan
 
       <HowDialog open={dialog === 'how'} name={name} recordedBy={business.ownerName} saving={saving} onSave={(method) => void record(method)} onClose={() => setDialog(null)} />
       <WithdrawDialog open={dialog === 'withdraw'} name={name} saving={saving} onConfirm={(method) => void withdraw(method)} onClose={() => setDialog(null)} />
+    </div>
+  );
+}
+
+// X-05.2: what the customer chose, read-only
+function ReachPrefs({ name, prefs }: { name: string; prefs: CustomerPrefs }) {
+  const m = messageCopy.prefs;
+  const pill = (text: string, off = false) => (
+    <span className={cn('rounded-full px-2.5 py-1 text-[12px] leading-[15px] font-semibold', off ? 'bg-[#fceded] text-[#d63030]' : 'bg-[#f4f5f7] text-[#070b19]')}>{text}</span>
+  );
+  return (
+    <div className="flex flex-col gap-3 motion-safe:animate-step">
+      <div className="flex items-center justify-between gap-3">
+        <SectionLabel>{m.label(name)}</SectionLabel>
+        <span className="shrink-0 text-[12px] text-[#666666] italic">{m.setBy(name)}</span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {pill(prefs.channel === 'whatsapp' ? m.whatsapp : m.sms)}
+        {pill(prefs.reminders ? m.remindersOn : m.remindersOff, !prefs.reminders)}
+        {pill(prefs.offers ? m.offersOn : m.offersOff, !prefs.offers)}
+      </div>
+      <dl className="overflow-hidden rounded-[24px] bg-white text-[14px] shadow-[0_6px_20px_rgba(0,26,51,0.06)] lg:border lg:border-[#e2e4e9] lg:shadow-none">
+        {prefs.last && (
+          <div className="flex items-center justify-between gap-4 border-b border-[#e2e4e9] px-4 py-[13px]">
+            <dt className="text-[#666666]">{m.lastMessage}</dt>
+            <dd className="text-right font-semibold text-[#070b19]">{m.lastValue(m.lastKind[prefs.last.kind], messageCopy.sent.status[prefs.last.status])}</dd>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-4 px-4 py-[13px]">
+          <dt className="text-[#666666]">{m.offers}</dt>
+          <dd className="text-right font-semibold text-[#070b19]">{prefs.offers ? m.offersAllowed : prefs.offersOffAt ? m.offersTurnedOff(shortDay(prefs.offersOffAt)) : m.offersOff}</dd>
+        </div>
+      </dl>
+      <InfoNote>{m.note(name, prefs.offers)}</InfoNote>
     </div>
   );
 }

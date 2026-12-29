@@ -54,6 +54,7 @@ export const homeCopy = {
       services: { title: 'Services and prices', description: 'Set the price, time and deposit for each' },
       team: { title: 'Team', description: 'Staff and what they see. Each sees only their own bookings' },
       bookingLink: { title: 'Booking link', description: 'Share one link so customers book themselves' },
+      messages: { title: 'Booking messages', description: 'Confirmations and reminders customers get' },
       customers: { title: 'Customers and contacts', description: 'Bring your list from another app. Export your own marketing list' },
       me: { title: 'My profile', description: 'Your services, hours and bookings' },
       // TODO(design): temporary, remove once M-34 gives hours and time off their own place

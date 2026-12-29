@@ -12,4 +12,6 @@ export const realCustomerVisitApi: CustomerVisitApi = {
   cancel: notYet('Cancelling'),
   confirmJob: notYet('Confirming'),
   reportIssue: notYet('Sending this'),
+  getContactPrefs: notYet('Your choices'),
+  saveContactPrefs: notYet('Saving your choices'),
 };

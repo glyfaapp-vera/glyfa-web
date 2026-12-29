@@ -7,9 +7,9 @@ import { AuthApiError } from '@/services/authTypes';
 import { customerVisitApi, type CustomerVisit } from '@/services/customerVisitApi';
 import { DesktopTopBar, PhoneHeader } from '../customerBooking/BookingParts';
 import { LoadFailed } from '../customers/LoadFailed';
-import { ChangeView, ConfirmView, DoneView, ManageView, WrongView } from './CustomerVisitViews';
+import { ChangeView, ConfirmView, ContactView, DoneView, ManageView, WrongView } from './CustomerVisitViews';
 
-const VIEWS = ['change', 'wrong'] as const;
+const VIEWS = ['change', 'wrong', 'contact'] as const;
 export type CustomerVisitView = (typeof VIEWS)[number] | undefined;
 
 // /visit/:token/:view? — the customer's own booking from their WhatsApp link (C-10, C-12). no sign-in
@@ -60,7 +60,10 @@ export function CustomerVisitPage() {
   // the view has to suit where the booking is: a link to "change" after it's cancelled shows the booking
   const status = visit.status;
   let content: ReactNode;
-  if (view === 'change' && status === 'booked' && visit.freeUntil) {
+  if (view === 'contact') {
+    // X-05.1, from the link in their messages: whatever state the booking is in
+    content = <ContactView visit={visit} onSaved={() => go(undefined, true)} />;
+  } else if (view === 'change' && status === 'booked' && visit.freeUntil) {
     content = (
       <ChangeView
         visit={visit}
