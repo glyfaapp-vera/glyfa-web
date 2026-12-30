@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultWording } from '@/data/messageCopy';
-import { allowanceState, fillTemplate, insertToken, sampleValues } from './messageRules';
+import { allowanceState, fillTemplate, insertToken, sampleValues, tokensFor } from './messageRules';
 
 describe('message rules', () => {
   it('fills the preview as the design shows it', () => {
@@ -23,5 +23,18 @@ describe('message rules', () => {
     expect(allowanceState(188, 500)).toEqual({ left: 312, fraction: 0.624, low: false });
     expect(allowanceState(452, 500).low).toBe(true);
     expect(allowanceState(600, 500).left).toBe(0);
+  });
+});
+
+describe('the details each message takes', () => {
+  it('offers the Book again link only on thank you and we miss you', () => {
+    expect(tokensFor('thank-you')).toEqual(['Name', 'Service', 'Staff', 'Book again link']);
+    expect(tokensFor('miss-you')).toEqual(['Name', 'Service', 'Staff', 'Book again link']);
+    expect(tokensFor('day-before')).toEqual(['Name', 'Time', 'Service', 'Staff', 'Change or cancel link']);
+  });
+
+  it('fills the Book again link as the design shows it', () => {
+    const text = 'Thanks for coming in, {Name}. Book your next {Service} with {Staff} at Ngozi’s Hair Studio: {Book again link}';
+    expect(fillTemplate(text, sampleValues('thank-you'))).toBe('Thanks for coming in, Ada. Book your next Braids with Chioma at Ngozi’s Hair Studio: glyfa.me/ngozis-studio/again');
   });
 });
