@@ -13,17 +13,15 @@ import { ListRowsSkeleton, SkeletonReveal } from '@/components/ui/Skeleton';
 import { StatTile } from '@/components/ui/StatTile';
 import { useToast } from '@/components/ui/Toast';
 import { customerCopy as copy } from '@/data/customerCopy';
-import { parseCsv } from '@/lib/csv';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { usePageTitle } from '@/pages/app/usePageTitle';
 import { AuthApiError } from '@/services/authTypes';
-import { customerApi, type CustomerStats, type ImportPreview, type ImportResult } from '@/services/customerApi';
+import { customerApi, type CustomerStats, type ImportAnalysis, type ImportColumns, type ImportResult } from '@/services/customerApi';
 import { ChipGroup } from '../services/ChipGroup';
 import { TickIllustration } from '../security/SecurityIcons';
 import { useFlowStep } from '../useFlowStep';
 import { CustomerList } from './CustomerList';
-import { CONTACT_FIELDS, IMPORTED_FIELDS, matchColumns, toContacts, type ColumnMatch } from './importRules';
 import { LoadFailed } from './LoadFailed';
 import { MarketingList } from './MarketingList';
 import { useLoad } from './useLoad';
@@ -42,13 +40,16 @@ const SLUGS: Record<Step, string> = {
 type Source = 'file' | 'phone' | 'app';
 const SOURCES: readonly Source[] = ['file', 'phone', 'app'];
 
-/** the file being imported, kept while the owner moves between its steps */
+/** the file being imported and the backend's check of it, kept while the owner moves between its steps */
 interface ImportFile {
-  fileName: string;
-  headers: string[];
-  rows: string[][];
-  columns: ColumnMatch;
+  file: File;
+  analysis: ImportAnalysis;
+  /** the phone column the owner picked, when the backend found none */
+  phoneColumn: number | null;
 }
+
+/** the rows of M-37.2, in the design's order. notes are shown but never brought in */
+const COLUMN_FIELDS: readonly (keyof ImportColumns)[] = ['name', 'phone', 'email', 'notes'];
 
 // the design's 760px column on desktop; on phones the actions sit at the bottom (no tab bar here)
 const columnClass = 'flex flex-col lg:max-w-[760px] max-lg:min-h-[calc(100dvh-7rem)]';
@@ -64,6 +65,7 @@ export function CustomersFlow() {
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<ImportFile | null>(null);
+  const [reading, setReading] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const navigate = useNavigate();
   usePageTitle(copy.list.title);
@@ -71,30 +73,37 @@ export function CustomersFlow() {
   if (business.viewer.role === 'staff') return <Navigate to="/app/locked" replace />;
   if (step === null) return <NotFoundPage />;
 
+  // the backend reads the file and matches its columns
+  async function analyze(picked: File, phoneColumn: number | null = null): Promise<ImportFile | null> {
+    setReading(true);
+    try {
+      let analysis = await customerApi.analyzeImport(picked);
+      if (phoneColumn !== null) analysis = await customerApi.setImportPhoneColumn(analysis.id, phoneColumn);
+      return { file: picked, analysis, phoneColumn };
+    } catch (error) {
+      toast({ tone: 'error', title: copy.file.unreadable.title, description: requestErrorMessage(error) });
+      return null;
+    } finally {
+      setReading(false);
+    }
+  }
+
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files?.[0];
     event.target.value = '';
     if (!picked) return;
-    let table: string[][];
-    try {
-      table = parseCsv(await picked.text());
-    } catch {
-      toast({ tone: 'error', ...copy.file.unreadable });
-      return;
-    }
-    const [headers, ...rows] = table;
-    if (!headers || headers.length < 2) {
-      toast({ tone: 'error', ...copy.file.unreadable });
-      return;
-    }
-    if (rows.length === 0) {
-      toast({ tone: 'error', ...copy.file.empty });
-      return;
-    }
-    const trimmed = headers.map((header) => header.trim());
-    setFile({ fileName: picked.name, headers: trimmed, rows, columns: matchColumns(trimmed) });
+    const next = await analyze(picked);
+    if (!next) return;
+    setFile(next);
     setResult(null);
     goTo('columns', { replace: step !== 'import' });
+  }
+
+  /** the check ran out or customers changed: the same file and column, checked again */
+  async function checkAgain() {
+    if (!file) return;
+    const next = await analyze(file.file, file.phoneColumn);
+    if (next) setFile(next);
   }
 
   const chooseFile = () => fileInput.current?.click();
@@ -106,23 +115,24 @@ export function CustomersFlow() {
 
   let content: ReactNode;
   if (step === 'list') content = <CustomerList onImport={() => goTo('import')} onMarketingList={() => goTo('export')} />;
-  else if (step === 'import') content = <ImportStep onBack={() => goTo('list')} onImport={chooseFile} onExport={() => goTo('export')} />;
+  else if (step === 'import') content = <ImportStep reading={reading} onBack={() => goTo('list')} onImport={chooseFile} onExport={() => goTo('export')} />;
   else if (step === 'columns') {
     content = (
       <ColumnsStep
         file={file!}
+        reading={reading}
         onBack={() => goTo('import')}
         onChooseAnother={chooseFile}
-        onReview={(columns) => {
-          setFile({ ...file!, columns });
-          goTo('review');
-        }}
+        onPicked={(next) => setFile(next)}
+        onReview={() => goTo('review')}
       />
     );
   } else if (step === 'review') {
     content = (
       <ReviewStep
         file={file!}
+        reading={reading}
+        onCheckAgain={() => void checkAgain()}
         onBack={() => goTo('columns')}
         onImported={(imported) => {
           setResult(imported);
@@ -147,7 +157,7 @@ export function CustomersFlow() {
 }
 
 // M-37.1. TODO(design): "Add customer" opens this until adding one by hand is designed
-function ImportStep({ onBack, onImport, onExport }: { onBack: () => void; onImport: () => void; onExport: () => void }) {
+function ImportStep({ reading, onBack, onImport, onExport }: { reading: boolean; onBack: () => void; onImport: () => void; onExport: () => void }) {
   const toast = useToast();
   const [source, setSource] = useState<Source>('file');
   const { state, retry, showSkeleton, showContent } = useLoad<CustomerStats>(() => customerApi.getStats());
@@ -191,7 +201,7 @@ function ImportStep({ onBack, onImport, onExport }: { onBack: () => void; onImpo
           className="mt-4 [&_legend]:mb-4 [&_legend]:text-[15px]"
         />
         <div className={actionsClass}>
-          <Button fullWidth className="lg:w-[280px]" onClick={startImport}>
+          <Button fullWidth className="lg:w-[280px]" loading={reading} onClick={startImport}>
             <ButtonIcon name="upload" />
             {hub.import}
           </Button>
@@ -208,48 +218,68 @@ function ImportStep({ onBack, onImport, onExport }: { onBack: () => void; onImpo
 // M-37.2 and, when no phone column matched, M-37.2a
 function ColumnsStep({
   file,
+  reading,
   onBack,
   onChooseAnother,
+  onPicked,
   onReview,
 }: {
   file: ImportFile;
+  reading: boolean;
   onBack: () => void;
   onChooseAnother: () => void;
-  onReview: (columns: ColumnMatch) => void;
+  onPicked: (file: ImportFile) => void;
+  onReview: () => void;
 }) {
-  const matched = matchColumns(file.headers);
+  const toast = useToast();
+  const { analysis } = file;
+  const { headers, columns: matched } = analysis;
   const [phoneColumn, setPhoneColumn] = useState<number | null>(null);
+  const [picking, setPicking] = useState(false);
   const cols = copy.columns;
+
+  // the backend checks the file again with that column as the phone numbers
+  async function choosePhoneColumn(column: number) {
+    setPicking(true);
+    try {
+      onPicked({ ...file, analysis: await customerApi.setImportPhoneColumn(analysis.id, column), phoneColumn: column });
+      onReview();
+    } catch (error) {
+      toast({ tone: 'error', title: copy.review.loadFailed, description: requestErrorMessage(error) });
+      setPicking(false);
+    }
+  }
 
   if (matched.phone === null) {
     const none = copy.noPhone;
     return (
       <div className={columnClass}>
         <BackLink label={cols.back} onClick={onBack} />
-        <AuthHeading title={none.title} description={none.subtitle(file.fileName, file.rows.length)} />
+        <AuthHeading title={none.title} description={none.subtitle(file.file.name, analysis.rows)} />
         <PageCard className="max-lg:flex-1">
           <Callout tone="error" title={none.errorTitle}>
             {none.errorBody}
           </Callout>
           <ChipGroup
             label={none.pick}
-            options={file.headers.map((_, index) => index)}
+            options={headers.map((_, index) => index)}
             value={phoneColumn}
             onChange={setPhoneColumn}
-            format={(index) => file.headers[index] || `Column ${index + 1}`}
+            format={(index) => headers[index] || `Column ${index + 1}`}
             className="mt-4 [&_legend]:mb-4 [&_legend]:text-[15px]"
           />
           <div className={actionsClass}>
             <Button
               fullWidth
               className="lg:w-[280px]"
-              disabled={phoneColumn === null}
-              onClick={() => onReview({ ...matched, phone: phoneColumn, name: matched.name === phoneColumn ? null : matched.name })}
+              loading={picking}
+              disabled={phoneColumn === null || reading}
+              onClick={() => phoneColumn !== null && void choosePhoneColumn(phoneColumn)}
             >
               <ButtonIcon name="arrow-right" />
               {cols.review}
             </Button>
-            <LinkButton icon="refresh-link" onClick={onChooseAnother} className={besidePrimary}>
+            <LinkButton icon="refresh-link" onClick={onChooseAnother} disabled={picking || reading} className={besidePrimary}>
               {cols.chooseAnother}
             </LinkButton>
           </div>
@@ -261,17 +291,17 @@ function ColumnsStep({
   return (
     <div className={columnClass}>
       <BackLink label={cols.back} onClick={onBack} />
-      <AuthHeading title={cols.title} description={cols.subtitle(file.fileName, file.rows.length)} />
+      <AuthHeading title={cols.title} description={cols.subtitle(file.file.name, analysis.rows)} />
       <PageCard className="max-lg:flex-1">
         <ul className="flex flex-col gap-2">
-          {CONTACT_FIELDS.map((field) => {
+          {COLUMN_FIELDS.map((field) => {
             const column = matched[field];
-            const imported = column !== null && IMPORTED_FIELDS.includes(field);
+            const imported = column !== null && field !== 'notes';
             return (
               <li key={field}>
                 <ListRow
                   title={cols.fields[field]}
-                  description={column === null ? cols.notInFile : cols.from(file.headers[column]!)}
+                  description={column === null ? cols.notInFile : cols.from(headers[column] ?? '')}
                   trailing={imported ? <Pill tone="success">{cols.matched}</Pill> : <Pill>{cols.skip}</Pill>}
                 />
               </li>
@@ -282,11 +312,11 @@ function ColumnsStep({
           {cols.tidiedBody}
         </Callout>
         <div className={actionsClass}>
-          <Button fullWidth className="lg:w-[280px]" onClick={() => onReview(matched)}>
+          <Button fullWidth className="lg:w-[280px]" disabled={reading} onClick={onReview}>
             <ButtonIcon name="arrow-right" />
             {cols.review}
           </Button>
-          <LinkButton icon="refresh-link" onClick={onChooseAnother} className={besidePrimary}>
+          <LinkButton icon="refresh-link" onClick={onChooseAnother} disabled={reading} className={besidePrimary}>
             {cols.chooseAnother}
           </LinkButton>
         </div>
@@ -295,31 +325,43 @@ function ColumnsStep({
   );
 }
 
-// M-37.3
-function ReviewStep({ file, onBack, onImported }: { file: ImportFile; onBack: () => void; onImported: (result: ImportResult) => void }) {
+// M-37.3, from the backend's check
+function ReviewStep({
+  file,
+  reading,
+  onCheckAgain,
+  onBack,
+  onImported,
+}: {
+  file: ImportFile;
+  reading: boolean;
+  onCheckAgain: () => void;
+  onBack: () => void;
+  onImported: (result: ImportResult) => void;
+}) {
   const toast = useToast();
-  const [contacts] = useState(() => toContacts(file.rows, file.columns));
-  const { state, retry, showSkeleton, showContent } = useLoad<ImportPreview>(() => customerApi.previewImport(contacts));
+  const { analysis } = file;
   const [importing, setImporting] = useState(false);
   const review = copy.review;
 
-  async function confirm(previewId: string) {
+  async function confirm() {
     setImporting(true);
     try {
-      onImported(await customerApi.importContacts(contacts, previewId));
+      onImported(await customerApi.importContacts(analysis.id));
     } catch (error) {
       toast({ tone: 'error', title: review.failed, description: requestErrorMessage(error) });
       setImporting(false);
       // the check is out of date, so show a fresh one
-      if (error instanceof AuthApiError && error.code === 'conflict') retry();
+      if (error instanceof AuthApiError && error.code === 'conflict') onCheckAgain();
     }
   }
 
   let body: ReactNode;
-  if (state.status === 'failed') body = <LoadFailed message={review.loadFailed} retryLabel={review.retry} onRetry={retry} />;
-  else if (state.status === 'loading' || !showContent) body = showSkeleton ? <ListRowsSkeleton rows={3} /> : null;
+  // TODO(design): no screen for a file the backend can't take without a name column. it needs choosing again
+  if (!analysis.preview) body = <LoadFailed message={review.loadFailed} retryLabel={copy.columns.chooseAnother} onRetry={onBack} />;
+  else if (reading) body = <ListRowsSkeleton rows={3} />;
   else {
-    const preview = state.data;
+    const preview = analysis.preview;
     const count = preview.newCount + preview.merges.length;
     body = (
       <SkeletonReveal className="flex flex-1 flex-col">
@@ -355,7 +397,7 @@ function ReviewStep({ file, onBack, onImported }: { file: ImportFile; onBack: ()
           </>
         )}
         <div className={actionsClass}>
-          <Button fullWidth className="lg:w-[280px]" loading={importing} disabled={count === 0} onClick={() => void confirm(preview.id)}>
+          <Button fullWidth className="lg:w-[280px]" loading={importing} disabled={count === 0} onClick={() => void confirm()}>
             <ButtonIcon name="upload" />
             {review.import(count)}
           </Button>
@@ -370,7 +412,7 @@ function ReviewStep({ file, onBack, onImported }: { file: ImportFile; onBack: ()
   return (
     <div className={columnClass}>
       <BackLink label={copy.columns.back} onClick={onBack} />
-      <AuthHeading title={review.title} description={review.subtitle(contacts.length)} />
+      <AuthHeading title={review.title} description={review.subtitle(analysis.rows)} />
       <PageCard className="max-lg:flex-1">{body}</PageCard>
     </div>
   );
@@ -391,7 +433,7 @@ function DoneStep({ file, result, onMarkWhoAgreed }: { file: ImportFile; result:
       <PageCard className="max-lg:flex-1 lg:w-full lg:max-w-[600px]">
         <div className="text-center">
           <TickIllustration />
-          <AuthHeading title={done.title} description={done.subtitle(result.rows, file.fileName)} />
+          <AuthHeading title={done.title} description={done.subtitle(result.rows, file.file.name)} />
         </div>
         <ul className="flex flex-col gap-1.5">
           {rows.map((row) => (

@@ -8,10 +8,9 @@
 //   undo of a consent entry: left out, the screen hides its Undo button
 //   consent from a booking (staff): customerApi.ts keeps it on the mock, with the bookings
 
-import { toCsv } from '@/lib/csv';
 import { matchesSearch, PAGE_SIZE, pageOf } from '@/lib/paging';
 import { AuthApiError } from '../authTypes';
-import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerVisit, CustomerFilter, ImportContact, ImportPreview, ImportSkipReason } from '../customerTypes';
+import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerVisit, CustomerFilter, ImportAnalysis, ImportSkipReason } from '../customerTypes';
 import { apiRequest } from '../http';
 import { call } from './authReal';
 import { readAllPages, type ApiPage } from './readAllPages';
@@ -48,6 +47,8 @@ interface ApiHistoryEntry {
 
 interface ApiAnalysis {
   analysisId: string;
+  columns: { index: number; name: string }[];
+  mapping: { nameColumnIndex?: number | null; firstNameColumnIndex?: number | null; lastNameColumnIndex?: number | null; phoneColumnIndex?: number | null; emailColumnIndex?: number | null };
   missingMappings: string[];
   counts: { new: number; merged: number; skipped: number };
   merged: { rowNumber: number; name?: string | null; mergeReason: string }[];
@@ -169,33 +170,47 @@ async function setConsent(id: string, route: 'agree' | 'disagree', method: objec
   return readCustomer(id);
 }
 
-// sent as a clean file with headers the backend knows, so the columns the owner checked are the
-// ones used, and row numbers still match their file. JSON contacts stop at 500, a file at 10,000.
-// a number we can't read goes as it was: the backend also takes ones from abroad
-export function importFile(contacts: readonly ImportContact[]): File {
-  const rows = contacts.map((contact) => [contact.name, contact.phone ?? contact.rawPhone.replace('(0)', ' ').replace(/[().\s-]+/g, ' ').trim(), contact.email]);
-  // no byte-order mark: it would become part of the first header
-  return new File([toCsv([['Name', 'Phone', 'Email'], ...rows])], 'contacts.csv', { type: 'text/csv' });
-}
-
 function skipReason(reason: string): ImportSkipReason {
   if (reason === 'missing_phone_number') return 'no-phone';
   // the docs only name the one above
   return /name/i.test(reason) ? 'no-name' : 'bad-phone';
 }
 
-export function toPreview(analysis: ApiAnalysis, contacts: readonly ImportContact[]): ImportPreview {
-  const byLine = new Map(contacts.map((contact) => [contact.line, contact]));
-  const nameOf = (row: { rowNumber: number; name?: string | null }) => row.name || byLine.get(row.rowNumber)?.rawPhone || `Row ${row.rowNumber}`;
-  const { counts } = analysis;
+// TODO(backend): the analysis doesn't say which column has notes. the columns check shows that row,
+// though notes are never brought in, so it's picked out by its header
+const NOTES = /^(notes?|comments?|remarks?)$/i;
+
+/** the backend's analysis as the import screens show it. no preview while a name or phone column is missing */
+export function toAnalysis(analysis: ApiAnalysis): ImportAnalysis {
+  const headers = [...analysis.columns].sort((a, b) => a.index - b.index).map((column) => column.name.trim());
+  const { mapping, counts } = analysis;
+  const notes = headers.findIndex((header) => NOTES.test(header.replace(/[^a-z]/gi, '')));
+  const rowName = (row: { rowNumber: number; name?: string | null }) => row.name || `Row ${row.rowNumber}`;
+  const rows = counts.new + counts.merged + counts.skipped;
   return {
     id: analysis.analysisId,
-    rows: counts.new + counts.merged + counts.skipped,
-    newCount: counts.new,
-    merges: analysis.merged.map((row) => ({ line: row.rowNumber, name: nameOf(row), reason: row.mergeReason === 'existing_customer' ? 'existing' : 'twice' })),
-    skips: analysis.skipped.map((row) => ({ line: row.rowNumber, name: nameOf(row), reason: skipReason(row.skipReason) })),
+    headers,
+    rows,
+    columns: {
+      name: mapping.nameColumnIndex ?? mapping.firstNameColumnIndex ?? null,
+      phone: mapping.phoneColumnIndex ?? null,
+      email: mapping.emailColumnIndex ?? null,
+      notes: notes === -1 ? null : notes,
+    },
+    preview:
+      analysis.missingMappings.length > 0
+        ? null
+        : {
+            rows,
+            newCount: counts.new,
+            merges: analysis.merged.map((row) => ({ line: row.rowNumber, name: rowName(row), reason: row.mergeReason === 'existing_customer' ? 'existing' : 'twice' })),
+            skips: analysis.skipped.map((row) => ({ line: row.rowNumber, name: rowName(row), reason: skipReason(row.skipReason) })),
+          },
   };
 }
+
+/** an analysis that ran out or was already imported has to be done again */
+const ANALYSIS_GONE = { 409: 'conflict', 410: 'conflict' } as const;
 
 export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisitConsent' | 'undoVisitConsent'> = {
   getStats: () =>
@@ -204,24 +219,29 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
       return { customers, agreedToMarketing, notAgreed, imported: added.filter(isImported).length, lapsed: null, lapsedWithOffers: null };
     }),
 
-  previewImport: (contacts) =>
+  // the file goes as it is: the backend reads it, matches the columns and tidies the numbers
+  analyzeImport: (file) =>
     call(async () => {
       const form = new FormData();
-      form.append('file', importFile(contacts));
-      const analysis = await apiRequest<ApiAnalysis>(`${BASE}/import/analyze`, { method: 'POST', body: form, timeoutMs: UPLOAD_TIMEOUT_MS });
-      if (analysis.missingMappings.length > 0) throw new AuthApiError('server', 'The columns were not recognised');
-      return toPreview(analysis, contacts);
+      form.append('file', file, file.name);
+      return toAnalysis(await apiRequest<ApiAnalysis>(`${BASE}/import/analyze`, { method: 'POST', body: form, timeoutMs: UPLOAD_TIMEOUT_MS }));
     }),
 
+  setImportPhoneColumn: (analysisId, column) =>
+    call(
+      async () => toAnalysis(await apiRequest<ApiAnalysis>(`${BASE}/import/analyses/${encodeURIComponent(analysisId)}`, { method: 'PATCH', body: { phoneColumnIndex: column } })),
+      ANALYSIS_GONE,
+    ),
+
   // safe to repeat: the same analysis is only brought in once
-  importContacts: (_contacts, previewId) =>
+  importContacts: (analysisId) =>
     call(
       async () => {
-        const { counts } = await apiRequest<Pick<ApiAnalysis, 'counts'>>(`${BASE}/import/analyses/${encodeURIComponent(previewId)}/import`, { method: 'POST', timeoutMs: UPLOAD_TIMEOUT_MS });
+        const { counts } = await apiRequest<Pick<ApiAnalysis, 'counts'>>(`${BASE}/import/analyses/${encodeURIComponent(analysisId)}/import`, { method: 'POST', timeoutMs: UPLOAD_TIMEOUT_MS });
         return { rows: counts.new + counts.merged + counts.skipped, added: counts.new, merged: counts.merged, skipped: counts.skipped };
       },
-      // customers changed meanwhile, or the check is over 24 hours old. it has to be done again
-      { 409: 'conflict', 410: 'conflict' },
+      // customers changed meanwhile, or the check is over 24 hours old
+      ANALYSIS_GONE,
     ),
 
   listCustomers: ({ page, search, filter, sort = 'recent' }) =>

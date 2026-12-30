@@ -31,7 +31,9 @@ describe('marketing consent', () => {
 
   it('starts imported contacts as not agreed and leaves them out of the list', async () => {
     const before = await api.getMarketingExport();
-    await api.importContacts([{ line: 2, name: 'Chidi', phone: '+2348175540093', rawPhone: '08175540093', email: '' }], 'mock');
+    const analysis = await api.analyzeImport(new File(['Name,Phone\nChidi,08175540093\n'], 'clients.csv', { type: 'text/csv' }));
+    expect(analysis).toMatchObject({ headers: ['Name', 'Phone'], rows: 1, columns: { name: 0, phone: 1, email: null, notes: null }, preview: { newCount: 1 } });
+    await api.importContacts(analysis.id);
     const { items } = await api.listCustomers({ page: 1, search: 'Chidi', filter: 'imported' });
     expect(items[0]?.consent).toBeNull();
     const after = await api.getMarketingExport();

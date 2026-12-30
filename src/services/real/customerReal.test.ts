@@ -1,9 +1,8 @@
 // shapes from staging Swagger at /api/v1/docs (customers)
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseCsv } from '@/lib/csv';
 import { writeStoredSession } from '@/session/sessionStore';
-import { importFile, realCustomerApi as api, toCustomerVisits } from './customerReal';
+import { realCustomerApi as api, toCustomerVisits } from './customerReal';
 
 const BASE = '/business/customers';
 const fetchMock = vi.fn();
@@ -25,8 +24,6 @@ const customer = (over: object = {}) => ({
 const page = (customers: object[], total = customers.length, totalPages = 1) => ({ customers, pagination: { page: 1, limit: 100, total, totalPages } });
 const noBookings = { bookings: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 1 } };
 const history = (entries: object[]) => ({ history: entries, pagination: { page: 1, limit: 100, total: entries.length, totalPages: 1 } });
-const contact = (over: object = {}) => ({ line: 2, name: 'Ada', phone: '+2348035550142', rawPhone: '08035550142', email: '', ...over });
-
 class Failure {
   constructor(readonly status: number) {}
 }
@@ -117,55 +114,77 @@ describe('marketing consent', () => {
 });
 
 describe('import', () => {
-  it('sends a clean file, keeping numbers from abroad as they were', async () => {
-    const file = importFile([contact(), contact({ line: 3, name: 'Bo, Jr', phone: null, rawPhone: '+44 (0)20-7946 0000', email: 'bo@example.com' })]);
-    const text = await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.readAsText(file);
-    });
-    expect(parseCsv(text)).toEqual([
-      ['Name', 'Phone', 'Email'],
-      ['Ada', '+2348035550142', ''],
-      ['Bo, Jr', '+44 20 7946 0000', 'bo@example.com'],
-    ]);
+  // the analyze example from Swagger (2026-12-30)
+  const analysis = (over: object = {}) => ({
+    analysisId: 'a1',
+    source: 'csv',
+    status: 'ready',
+    columns: [
+      { index: 0, name: 'Full name' },
+      { index: 1, name: 'Mobile' },
+      { index: 2, name: 'E-mail' },
+      { index: 3, name: 'Comments' },
+    ],
+    mapping: { nameColumnIndex: 0, phoneColumnIndex: 1, emailColumnIndex: 2 },
+    missingMappings: [],
+    counts: { new: 1, merged: 1, skipped: 2 },
+    new: [{ rowNumber: 2, name: 'Ada', phoneNumber: '+2348031112233', status: 'new' }],
+    merged: [{ rowNumber: 3, name: 'Tola', mergeReason: 'existing_customer' }],
+    skipped: [
+      { rowNumber: 4, name: 'Kemi', skipReason: 'missing_phone_number' },
+      { rowNumber: 5, skipReason: 'missing_name' },
+    ],
+    ...over,
   });
 
-  it('previews, then imports that same check', async () => {
-    let uploaded: unknown;
+  it('sends the file as it is and shows what the backend matched and found', async () => {
+    let uploaded: FormData | undefined;
     routes[`POST ${BASE}/import/analyze`] = (init) => {
-      uploaded = init.body;
-      return {
-        analysisId: 'a1',
-        missingMappings: [],
-        counts: { new: 1, merged: 1, skipped: 2 },
-        merged: [{ rowNumber: 3, name: 'Tola', mergeReason: 'existing_customer' }],
-        skipped: [
-          { rowNumber: 4, name: 'Kemi', skipReason: 'missing_phone_number' },
-          { rowNumber: 5, skipReason: 'missing_name' },
-        ],
-      };
+      uploaded = init.body as FormData;
+      return analysis();
     };
-    routes[`POST ${BASE}/import/analyses/a1/import`] = () => ({ analysisId: 'a1', counts: { new: 1, merged: 1, skipped: 2 } });
-    const contacts = [contact(), contact({ line: 5, name: '', rawPhone: '0803 111 2233' })];
-    const preview = await api.previewImport(contacts);
-    expect(uploaded).toBeInstanceOf(FormData);
-    expect(preview).toEqual({
+    const file = new File(['Full name,Mobile\nAda,0803 111 2233\n'], 'clients.csv', { type: 'text/csv' });
+    const result = await api.analyzeImport(file);
+    expect((uploaded!.get('file') as File).name).toBe('clients.csv');
+    expect(result).toEqual({
       id: 'a1',
+      headers: ['Full name', 'Mobile', 'E-mail', 'Comments'],
       rows: 4,
-      newCount: 1,
-      merges: [{ line: 3, name: 'Tola', reason: 'existing' }],
-      skips: [
-        { line: 4, name: 'Kemi', reason: 'no-phone' },
-        { line: 5, name: '0803 111 2233', reason: 'no-name' },
-      ],
+      columns: { name: 0, phone: 1, email: 2, notes: 3 },
+      preview: {
+        rows: 4,
+        newCount: 1,
+        merges: [{ line: 3, name: 'Tola', reason: 'existing' }],
+        skips: [
+          { line: 4, name: 'Kemi', reason: 'no-phone' },
+          { line: 5, name: 'Row 5', reason: 'no-name' },
+        ],
+      },
     });
-    expect(await api.importContacts(contacts, preview.id)).toEqual({ rows: 4, added: 1, merged: 1, skipped: 2 });
   });
 
-  it('says when the check is out of date', async () => {
+  it('has no preview without a phone column, and sends the one the owner picks', async () => {
+    routes[`POST ${BASE}/import/analyze`] = () => analysis({ mapping: { nameColumnIndex: 0 }, missingMappings: ['phoneNumber'] });
+    const first = await api.analyzeImport(new File(['x'], 'clients.csv'));
+    expect(first.columns.phone).toBeNull();
+    expect(first.preview).toBeNull();
+
+    let sent: unknown;
+    routes[`PATCH ${BASE}/import/analyses/a1`] = (init) => {
+      sent = bodyOf(init);
+      return analysis({ mapping: { nameColumnIndex: 0, phoneColumnIndex: 3 } });
+    };
+    const picked = await api.setImportPhoneColumn('a1', 3);
+    expect(sent).toEqual({ phoneColumnIndex: 3 });
+    expect(picked.columns.phone).toBe(3);
+    expect(picked.preview?.newCount).toBe(1);
+  });
+
+  it('imports the check, and says when it is out of date', async () => {
+    routes[`POST ${BASE}/import/analyses/a1/import`] = () => ({ analysisId: 'a1', counts: { new: 1, merged: 1, skipped: 2 } });
+    expect(await api.importContacts('a1')).toEqual({ rows: 4, added: 1, merged: 1, skipped: 2 });
     routes[`POST ${BASE}/import/analyses/a1/import`] = () => new Failure(410);
-    await expect(api.importContacts([], 'a1')).rejects.toMatchObject({ code: 'conflict' });
+    await expect(api.importContacts('a1')).rejects.toMatchObject({ code: 'conflict' });
   });
 });
 
