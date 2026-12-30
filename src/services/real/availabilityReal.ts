@@ -1,11 +1,10 @@
-// hours, breaks and days off: /business/calendar on staging Swagger (business-calendar).
-// the calendar's bookings and block time have no endpoints yet, so those keep the proposed paths
-// in the README and 'availability' stays off until they exist. what hours and days off need is
-// live with the team, see hoursApi.ts.
+// hours, breaks and days off: /business/calendar on staging Swagger (business-calendar). the
+// calendar's bookings come from GET /business/calendar. block time has no endpoint yet, so it keeps
+// the proposed path in the README. what hours and days off need is live with the team, see hoursApi.ts.
 // the web only signs owners in for now (see businessReal's viewer), so everything goes through the
 // owner's members/{memberId} routes, which also take the owner's own id. staff will need the /me routes
 
-import { openTimes } from '@/lib/availability';
+import { addDays, dateKey, openTimes } from '@/lib/availability';
 import type {
   Availability,
   AvailabilityApi,
@@ -15,7 +14,6 @@ import type {
   CalendarBooking,
   DayOffReason,
   TeamPerson,
-  TimeBlock,
   WeeklyHours,
 } from '../availabilityTypes';
 import { WEEKDAYS, type Weekday } from '../businessTypes';
@@ -66,6 +64,64 @@ interface ApiStaffMember {
 
 // what a closed day shows if it's opened again, as with opening hours
 const CLOSED_DAY = { start: '09:00', end: '18:00' };
+
+/** one event from GET /business/calendar. breaks, days off and closed days come from the member's own calendar */
+export interface ApiCalendarEvent {
+  eventId: string;
+  type: 'booking' | 'break' | 'day_off' | 'closed' | string;
+  bookingId?: string;
+  memberId: string;
+  memberName: string;
+  startsAt?: string;
+  endsAt?: string;
+  /** the end plus the time kept free after it */
+  blockedUntil?: string;
+  status?: 'scheduled' | 'completed' | string;
+  serviceName?: string;
+  customerName?: string | null;
+  customerPhoneNumber?: string | null;
+}
+
+/** the backend reads 31 days at most */
+const CALENDAR_DAYS = 31;
+
+/** a booking event as the calendar shows it. busy = up to the end of the time kept free after it */
+export function toCalendarBooking(event: ApiCalendarEvent, busy = false): CalendarBooking | null {
+  if (event.type !== 'booking' || !event.bookingId || !event.startsAt || !event.endsAt) return null;
+  return {
+    id: event.bookingId,
+    startsAt: event.startsAt,
+    endsAt: (busy && event.blockedUntil) || event.endsAt,
+    service: event.serviceName ?? '',
+    customerFirstName: event.customerName?.trim().split(/\s+/)[0] ?? '',
+    // only scheduled and completed bookings come back
+    status: 'confirmed',
+    staffId: event.memberId,
+    staffName: event.memberName,
+    customerPhone: event.customerPhoneNumber ?? null,
+  };
+}
+
+/**
+ * bookings that start on the device's days from..to. the backend goes by UTC days, so a day either
+ * side is read too, in pieces of 31 days
+ */
+async function readCalendarBookings(from: string, to: string, memberId: string | null, busy = false): Promise<CalendarBooking[]> {
+  const last = addDays(to, 1);
+  const found = new Map<string, CalendarBooking>();
+  for (let start = addDays(from, -1); start <= last; start = addDays(start, CALENDAR_DAYS)) {
+    const end = addDays(start, CALENDAR_DAYS - 1) < last ? addDays(start, CALENDAR_DAYS - 1) : last;
+    const query = new URLSearchParams({ from: start, to: end });
+    if (memberId) query.set('memberId', memberId);
+    const { events } = await apiRequest<{ events: ApiCalendarEvent[] }>(`/business/calendar?${query}`);
+    for (const event of events) {
+      const booking = toCalendarBooking(event, busy);
+      const day = booking && dateKey(new Date(booking.startsAt));
+      if (booking && day && day >= from && day <= to) found.set(booking.id, booking);
+    }
+  }
+  return [...found.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
 
 const member = (memberId: string) => `/business/calendar/members/${encodeURIComponent(memberId)}`;
 
@@ -170,12 +226,7 @@ export const realAvailabilityApi: AvailabilityApi = {
 
   getAvailability: (memberId) => call(async () => toAvailability(await getCalendar(memberId))),
 
-  // TODO(backend): no endpoint yet
-  getBookings: (from, to, memberId) => {
-    const query = new URLSearchParams({ from, to });
-    if (memberId) query.set('memberId', memberId);
-    return call(() => apiRequest<CalendarBooking[]>(`/calendar/bookings?${query}`));
-  },
+  getBookings: (from, to, memberId) => call(() => readCalendarBookings(from, to, memberId)),
 
   // only days off have a preview. hours and breaks don't touch bookings on the backend
   checkChange: (memberId, change) => call(async () => (change.kind === 'days-off' ? getConflicts(memberId, change.from, change.to) : [])),
@@ -208,16 +259,12 @@ export const realAvailabilityApi: AvailabilityApi = {
   // worked out here, like the mock: working time less breaks, days off and upcoming bookings
   getOpenTimes: (memberId, date) =>
     call(async () => {
-      const [calendar, services] = await Promise.all([getCalendar(memberId), readStaffServices(memberId)]);
-      return openTimes(toAvailability(calendar), upcomingOf(services).map(({ booking, busyUntil }) => ({ ...booking, endsAt: busyUntil })), date);
+      const [calendar, bookings] = await Promise.all([getCalendar(memberId), readCalendarBookings(date, date, memberId, true)]);
+      return openTimes(toAvailability(calendar), bookings, date);
     }),
 
-  // TODO(backend): no endpoint yet
-  getBlocks: (from, to, memberId) => {
-    const query = new URLSearchParams({ from, to });
-    if (memberId) query.set('memberId', memberId);
-    return call(() => apiRequest<TimeBlock[]>(`/calendar/blocks?${query}`));
-  },
+  // TODO(backend): no block time yet, so there are none to show
+  getBlocks: () => Promise.resolve([]),
 
   // TODO(backend): no endpoint yet
   blockTime: (memberId, block) =>

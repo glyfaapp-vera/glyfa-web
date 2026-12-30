@@ -206,3 +206,67 @@ describe('days off', () => {
     await expect(realAvailabilityApi.applyChange('sm-2', dayOff, 'keep')).rejects.toBeInstanceOf(AuthApiError);
   });
 });
+
+describe('calendar bookings', () => {
+  const booking = (id: string, startsAt: string, endsAt: string, extra: Record<string, unknown> = {}) => ({
+    eventId: `booking:${id}`,
+    type: 'booking',
+    allDay: false,
+    bookingId: id,
+    memberId: 'sm-2',
+    memberName: 'Chioma Okafor',
+    memberRole: 'STAFF',
+    startsAt,
+    endsAt,
+    blockedUntil: endsAt.replace(':00:00.000Z', ':15:00.000Z'),
+    status: 'scheduled',
+    serviceId: 'svc-1',
+    serviceName: 'Braids',
+    customerName: 'Ada Okafor',
+    customerPhoneNumber: '+2348035550142',
+    ...extra,
+  });
+  const lunchBreak = { eventId: 'break:br-1:2026-12-21', type: 'break', allDay: false, memberId: 'sm-2', memberName: 'Chioma Okafor', startsAt: '2026-12-21T12:00:00.000Z', endsAt: '2026-12-21T12:30:00.000Z', breakId: 'br-1', name: 'Lunch' };
+  const calendar = (events: unknown[]) => () => ok({ businessId: 'biz-1', from: '', to: '', summary: [], events });
+
+  it('reads the week a day either side and keeps the bookings that start on its days', async () => {
+    routes['GET /business/calendar?from=2026-12-20&to=2026-12-28&memberId=sm-2'] = calendar([
+      // 23:30Z on the 20th is 00:30 on the 21st in Lagos
+      booking('bk-1', '2026-12-20T23:30:00.000Z', '2026-12-21T01:00:00.000Z', { status: 'completed' }),
+      booking('bk-0', '2026-12-20T09:00:00.000Z', '2026-12-20T10:00:00.000Z'),
+      lunchBreak,
+      booking('bk-2', '2026-12-22T09:00:00.000Z', '2026-12-22T10:00:00.000Z', { customerName: null, customerPhoneNumber: null }),
+    ]);
+    const list = await realAvailabilityApi.getBookings('2026-12-21', '2026-12-27', 'sm-2');
+    expect(list.map((item) => item.id)).toEqual(['bk-1', 'bk-2']);
+    expect(list[0]).toEqual({
+      id: 'bk-1',
+      startsAt: '2026-12-20T23:30:00.000Z',
+      endsAt: '2026-12-21T01:00:00.000Z',
+      service: 'Braids',
+      customerFirstName: 'Ada',
+      status: 'confirmed',
+      staffId: 'sm-2',
+      staffName: 'Chioma Okafor',
+      customerPhone: '+2348035550142',
+    });
+    expect(list[1]).toMatchObject({ customerFirstName: '', customerPhone: null });
+  });
+
+  it('reads everyone when no one is picked, in pieces of 31 days', async () => {
+    routes['GET /business/calendar?from=2026-12-31&to=2027-01-30'] = calendar([booking('bk-3', '2027-01-10T09:00:00.000Z', '2027-01-10T10:00:00.000Z')]);
+    routes['GET /business/calendar?from=2027-01-31&to=2027-02-02'] = calendar([booking('bk-4', '2027-02-01T09:00:00.000Z', '2027-02-01T10:00:00.000Z')]);
+    const list = await realAvailabilityApi.getBookings('2027-01-01', '2027-02-01', null);
+    expect(list.map((item) => item.id)).toEqual(['bk-3', 'bk-4']);
+  });
+
+  it('keeps the time after a booking free of new starts', async () => {
+    // Monday 4 January: 09:00 to 18:00. a 10:00–11:00 booking keeps until 11:15 busy, so 11:00 isn't offered
+    routes['GET /business/calendar?from=2027-01-03&to=2027-01-05&memberId=sm-2'] = calendar([booking('bk-5', '2027-01-04T09:00:00.000Z', '2027-01-04T10:00:00.000Z')]);
+    const times = await realAvailabilityApi.getOpenTimes('sm-2', '2027-01-04');
+    expect(times).toContain('09:30');
+    expect(times).not.toContain('10:30');
+    expect(times).not.toContain('11:00');
+    expect(times).toContain('11:30');
+  });
+});
