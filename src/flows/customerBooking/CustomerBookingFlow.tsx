@@ -18,6 +18,7 @@ import { checkDetails } from './bookingRules';
 import { DesktopTopBar, PhoneHeader } from './BookingParts';
 import { CodeStep } from './CodeStep';
 import { DepositStep, PaidStep, type DepositNext } from './DepositStep';
+import { WaitlistCodeStep, WaitlistDetailsStep } from './WaitlistSteps';
 import { ReturningStep } from './ReturningStep';
 import { DetailsStep } from './DetailsStep';
 import { ReviewStep, TakenSheet } from './ReviewStep';
@@ -106,6 +107,8 @@ const BACK: Partial<Record<BookingStep, BookingStep | 'profile'>> = {
   review: 'details',
   code: 'review',
   again: 'services',
+  waitlist: 'time',
+  'waitlist-code': 'waitlist',
 };
 
 function Steps({ step, reference }: { step: BookingStep; reference: string | null }) {
@@ -114,6 +117,7 @@ function Steps({ step, reference }: { step: BookingStep; reference: string | nul
   const service = services.find((item) => item.id === draft.serviceId) ?? null;
   const providers = useProviders(service?.id ?? '');
   const personName = draft.memberId && providers.state.status === 'ready' ? (providers.state.data.find((person) => person.id === draft.memberId)?.name ?? null) : null;
+  const waitlistPerson = draft.waitlist?.memberId && providers.state.status === 'ready' ? (providers.state.data.find((person) => person.id === draft.waitlist?.memberId)?.name ?? null) : null;
   const detailsOk = checkDetails(draft.name, draft.phone).e164 !== null && draft.name.trim() !== '';
 
   // a new step starts at the top, with its heading read out
@@ -133,6 +137,8 @@ function Steps({ step, reference }: { step: BookingStep; reference: string | nul
   else if (step === 'review' && isDesktop && draft.next?.kind !== 'select-time') redirect = 'details';
   else if (step === 'code' && !draft.attempt) redirect = draft.startsAt ? 'details' : 'time';
   else if (step === 'deposit' && !isDepositNext(draft.next)) redirect = draft.attempt ? 'code' : 'time';
+  else if ((step === 'waitlist' || step === 'waitlist-code') && !draft.waitlist) redirect = 'time';
+  else if (step === 'waitlist-code' && !draft.waitlistCheck) redirect = 'waitlist';
   if (redirect && redirect !== step) return <Navigate to={`/book/${business.slug}/${redirect}`} replace />;
 
   // starting again after a finished booking
@@ -169,6 +175,12 @@ function Steps({ step, reference }: { step: BookingStep; reference: string | nul
       break;
     case 'again':
       content = <ReturningStep />;
+      break;
+    case 'waitlist':
+      content = <WaitlistDetailsStep service={service!} choice={draft.waitlist!} personName={waitlistPerson} />;
+      break;
+    case 'waitlist-code':
+      content = <WaitlistCodeStep service={service!} choice={draft.waitlist!} personName={waitlistPerson} />;
       break;
     case 'booked':
       return (

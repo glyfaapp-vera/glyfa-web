@@ -16,7 +16,7 @@ import { BookingBar, ContinueIcon, DarkButton, DesktopSteps, Icon, PhoneProgress
 import { PersonAvatar } from './PersonAvatar';
 import { useAfterNext } from './useAfterNext';
 import { useDays, useProviders, useTimesAt } from './useBookingData';
-import { WaitlistSheet } from './WaitlistSheet';
+import { useWaitlistChoice, waitlistRows, WaitlistCard, WaitlistSheet } from './WaitlistSheet';
 import { canJoinWaitlist } from '@/services/waitlistApi';
 import { waitlistCopy } from '@/data/waitlistCopy';
 import history from '@/assets/icons/solar-history.svg';
@@ -56,6 +56,11 @@ export function TimeStep({ service }: { service: BookableService }) {
   function pickPerson(memberId: string | null) {
     if (memberId !== draft.memberId) update({ memberId, date: null, startsAt: null });
   }
+
+  const nextOpen = selectedDay ? (openDays.find((day) => day.date > selectedDay.date && day.status === 'available')?.date ?? null) : null;
+  const picks = useWaitlistChoice(selectedDay?.date ?? '', nextOpen);
+  // the waitlist card takes the times' place on desktop (30 Dec); phones get the sheet
+  const joiningHere = joining && selectedDay !== null;
 
   async function next() {
     if (!draft.startsAt) return;
@@ -100,8 +105,14 @@ export function TimeStep({ service }: { service: BookableService }) {
             <p className="font-body text-[14px] text-[#666666]">{time.noTimes}</p>
           ) : (
             <>
-              <DayStrip days={openDays} selected={draft.date} perPage={perPage} onPick={(date) => date !== draft.date && update({ date, startsAt: null })} />
-              {selectedDay && (
+              <DayStrip days={openDays} selected={draft.date} perPage={perPage} onPick={(date) => {
+                  if (date === draft.date) return;
+                  setJoining(false);
+                  update({ date, startsAt: null });
+                }} />
+              {joiningHere && isDesktop ? (
+                <WaitlistCard key={selectedDay.date} service={service} date={selectedDay.date} nextOpen={nextOpen} people={people} picks={picks} />
+              ) : selectedDay && (
                 <DayTimesPanel
                   slug={business.slug}
                   memberId={draft.memberId}
@@ -110,7 +121,14 @@ export function TimeStep({ service }: { service: BookableService }) {
                   startsAt={startsAt}
                   onPick={(iso) => update({ startsAt: iso })}
                   onNextFree={(iso) => update({ date: lagosDateKey(iso), startsAt: iso })}
-                  onJoin={canJoinWaitlist ? () => setJoining(true) : undefined}
+                  onJoin={
+                    canJoinWaitlist
+                      ? () => {
+                          picks.reset();
+                          setJoining(true);
+                        }
+                      : undefined
+                  }
                   note={time.startTimes(service.name, aboutLength(service.minutes))}
                 />
               )}
@@ -121,15 +139,21 @@ export function TimeStep({ service }: { service: BookableService }) {
         )}
       </div>
 
-      {joining && selectedDay && (
-        <WaitlistSheet
-          service={service}
-          date={selectedDay.date}
-          nextOpen={openDays.find((day) => day.date > selectedDay.date && day.status === 'available')?.date ?? null}
-          people={people}
-          onClose={() => setJoining(false)}
+      {joiningHere && !isDesktop && <WaitlistSheet service={service} date={selectedDay.date} nextOpen={nextOpen} people={people} picks={picks} onClose={() => setJoining(false)} />}
+      {joiningHere ? (
+        <SummaryCard
+          rows={waitlistRows(service, picks.choice, people.find((item) => item.id === picks.memberId)?.name ?? null)}
+          total=""
+          totalLabel={waitlistCopy.summaryTotal}
+          totalLine={waitlistCopy.nothingToPay}
+          action={
+            <DarkButton fullWidth onClick={picks.continueToDetails}>
+              {copy.continue}
+              <ContinueIcon />
+            </DarkButton>
+          }
         />
-      )}
+      ) : (
       <SummaryCard
         rows={[
           { icon: checkCircle, title: service.name, line: copy.services.meta(service.minutes, formatNaira(service.price)) },
@@ -140,6 +164,7 @@ export function TimeStep({ service }: { service: BookableService }) {
         totalLine={payLine(service)}
         action={continueButton(true)}
       />
+      )}
       <BookingBar
         title={startsAt ? `${formatDayKey(lagosDateKey(startsAt))} · ${formatLagosTime(startsAt)}` : time.pickATime}
         line={startsAt && ends ? `${withWho} · ${copy.summary.ends(ends)}` : withWho}

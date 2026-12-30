@@ -12,6 +12,8 @@ import { mockSlug } from './bookingLinkMock';
 import { mockBusinessControls } from './businessMock';
 import { mockServiceCatalog } from './serviceMock';
 
+const RESEND_MS = 30_000;
+const MOCK_CODE = '123456';
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const KEY = 'glyfa.mock.waitlist';
 export const HOLD_MS = 15 * 60_000;
@@ -141,14 +143,30 @@ function ownerOnly() {
 const codeOf = (id: string) => `GLY-${String(1000 + ([...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 11) % 9000)).padStart(4, '0')}`;
 
 export const mockWaitlistApi: WaitlistApi = {
-  async join(_slug, request) {
+  support: { nextDay: true, leave: true, readEntry: true },
+
+  async startJoin(slug, request, channel) {
     await wait(600);
+    if (!mockServiceCatalog().some((item) => item.id === request.serviceId)) throw new AuthApiError('not-found', 'Service not found');
+    if (!request.name.trim() || !request.phone) throw new AuthApiError('server', 'Add your name and number');
+    return { entryId: `w${Date.now()}`, phone: request.phone, channel, resendAt: Date.now() + RESEND_MS, slug, request };
+  },
+
+  async resendJoin(check, channel) {
+    await wait(400);
+    return { ...check, channel, resendAt: Date.now() + RESEND_MS };
+  },
+
+  // the code is 123456 here, like the other customer codes on test data
+  async verifyJoin(check, code) {
+    await wait(600);
+    if (code !== MOCK_CODE) return { status: 'wrong', triesLeft: null };
+    const request = check.request;
     const store = load();
     const service = mockServiceCatalog().find((item) => item.id === request.serviceId);
     if (!service) throw new AuthApiError('not-found', 'Service not found');
-    if (!request.name.trim() || !request.phone) throw new AuthApiError('server', 'Add your name and number');
     const entry: Stored = {
-      id: `w${Date.now()}`,
+      id: check.entryId,
       name: request.name.trim(),
       serviceId: service.id,
       service: service.name,
@@ -163,7 +181,7 @@ export const mockWaitlistApi: WaitlistApi = {
     };
     const next = { ...store, entries: [...store.entries, entry] };
     write(next);
-    return toEntry(next, entry);
+    return { status: 'ok', entry: toEntry(next, entry) };
   },
 
   async getEntry(id) {

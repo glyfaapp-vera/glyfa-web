@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
@@ -29,7 +29,10 @@ const STEP_ICONS = [bell, clock, calendar];
 export function WaitlistPage() {
   const { entryId = '' } = useParams();
   const toast = useToast();
-  const [entry, setEntry] = useState<WaitlistEntry | null>(null);
+  // straight after the code (M-21.1b), the join answer says where they stand
+  const joined = (useLocation().state as { entry?: WaitlistEntry } | null)?.entry;
+  const fresh = joined?.id === entryId ? joined : null;
+  const [entry, setEntry] = useState<WaitlistEntry | null>(fresh);
   const [business, setBusiness] = useState<BookingBusiness | null>(null);
   const [failed, setFailed] = useState<'failed' | 'not-found' | null>(null);
   const [busy, setBusy] = useState<'take' | 'skip' | 'leave' | null>(null);
@@ -44,9 +47,12 @@ export function WaitlistPage() {
     }
   }, [entryId]);
 
+  // TODO(backend): a place in line can't be read again yet, so the join answer is all there is
+  const readAgain = waitlistApi.support.readEntry;
   useEffect(() => {
+    if (fresh && !readAgain) return;
     void load();
-  }, [load]);
+  }, [load, fresh, readAgain]);
 
   // the business for the header, once
   const slug = entry?.businessSlug;
@@ -65,7 +71,7 @@ export function WaitlistPage() {
   // waiting: look again now and then, so a freed time shows without a reload
   const status = entry?.status;
   useEffect(() => {
-    if (status !== 'waiting') return;
+    if (status !== 'waiting' || !readAgain) return;
     const timer = window.setInterval(() => void waitlistApi.getEntry(entryId).then(setEntry, () => undefined), 20_000);
     return () => window.clearInterval(timer);
   }, [status, entryId]);
@@ -177,9 +183,11 @@ function InLine({ entry, leaving, onLeave }: { entry: WaitlistEntry; leaving: bo
           </li>
         ))}
       </ol>
-      <Button variant="outline" loading={leaving} className="h-10 self-center rounded-[12px] border-0 bg-transparent px-3 text-[14px] font-semibold text-[#666666] lg:h-10 lg:text-[14px]" onClick={onLeave}>
-        {copy.leave}
-      </Button>
+      {waitlistApi.support.leave && (
+        <Button variant="outline" loading={leaving} className="h-10 self-center rounded-[12px] border-0 bg-transparent px-3 text-[14px] font-semibold text-[#666666] lg:h-10 lg:text-[14px]" onClick={onLeave}>
+          {copy.leave}
+        </Button>
+      )}
     </>
   );
 }

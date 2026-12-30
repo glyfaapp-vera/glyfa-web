@@ -10,7 +10,9 @@ import type { CodeChannel } from '@/services/customerBookingTypes';
 import { customerVisitApi, type ReturningCheck } from '@/services/customerVisitApi';
 import { useBooking } from './bookingDraft';
 import { formatPhoneTyping } from './bookingRules';
-import { BookingBar, CheckIcon, ContinueIcon, DarkButton, Field, StepHeading } from './BookingParts';
+import { BookingBar, CheckIcon, ContinueIcon, DarkButton, Field, Icon, StepHeading } from './BookingParts';
+import checkCircle from '@/assets/icons/solar-check-circle.svg';
+import shield from '@/assets/icons/solar-shield-check.svg';
 import { CodeBoxes } from './CodeStep';
 
 const returning = copy.returning;
@@ -23,10 +25,10 @@ export function ReturningStep() {
   const { business, draft, update } = useBooking();
   const [check, setCheck] = useState<{ check: ReturningCheck; phone: string } | null>(null);
   if (check) return <ReturningCode check={check.check} phone={check.phone} onCheck={(next) => setCheck({ ...check, check: next })} onBack={() => setCheck(null)} />;
-  return <ReturningPhone slug={business.slug} phone={draft.phone} onPhone={(phone) => update({ phone })} onSent={(sent, phone) => setCheck({ check: sent, phone })} />;
+  return <ReturningPhone slug={business.slug} businessName={business.name} phone={draft.phone} onPhone={(phone) => update({ phone })} onSent={(sent, phone) => setCheck({ check: sent, phone })} />;
 }
 
-function ReturningPhone({ slug, phone, onPhone, onSent }: { slug: string; phone: string; onPhone: (phone: string) => void; onSent: (check: ReturningCheck, phone: string) => void }) {
+function ReturningPhone({ slug, businessName, phone, onPhone, onSent }: { slug: string; businessName: string; phone: string; onPhone: (phone: string) => void; onSent: (check: ReturningCheck, phone: string) => void }) {
   const { go } = useBooking();
   const toast = useToast();
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +70,7 @@ function ReturningPhone({ slug, phone, onPhone, onSent }: { slug: string; phone:
         }}
       >
         <StepHeading title={returning.title} line={returning.line} />
-        <div className="lg:max-w-[400px]">
+        <div>
           <Field label={copy.details.phone} error={error ?? undefined} prefix={copy.details.country}>
             {(props) => (
               <input
@@ -85,12 +87,29 @@ function ReturningPhone({ slug, phone, onPhone, onSent }: { slug: string; phone:
             )}
           </Field>
         </div>
-        <div className="hidden lg:block">{sendButton(true)}</div>
-        <p className="font-body text-[12px] text-[#666666] lg:max-w-[720px]">{returning.note}</p>
+        <p className="font-body text-[12px] text-[#666666] lg:hidden">{returning.note}</p>
+        <p className="font-body hidden items-start gap-2.5 text-[13px] text-[#666666] italic lg:flex">
+          <Icon src={shield} className="h-4 w-4 opacity-70" />
+          {returning.noteDesktop}
+        </p>
         <button type="submit" className="sr-only" tabIndex={-1}>
           {returning.sendCode}
         </button>
       </form>
+      {/* C-14.0 on desktop (30 Dec): the last visit waits for the code */}
+      <aside className="hidden w-[400px] shrink-0 self-start overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(0,26,51,0.06)] lg:sticky lg:top-6 lg:block">
+        <h2 className="font-body px-[22px] pt-5 pb-2 text-[16px] font-semibold text-[#070b19]">{returning.lastTime(businessName)}</h2>
+        <div className="flex items-center gap-3 px-[22px] py-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#f4f5f7]">
+            <Icon src={checkCircle} />
+          </span>
+          <div className="font-body min-w-0">
+            <p className="truncate text-[14px] font-semibold text-[#070b19]">{returning.lastVisit}</p>
+            <p className="mt-0.5 truncate text-[12px] text-[#666666]">{returning.lastVisitLine}</p>
+          </div>
+        </div>
+        <div className="px-[22px] pt-4 pb-[22px]">{sendButton(true)}</div>
+      </aside>
       <BookingBar title={returning.newHere} action={sendButton(false)}>
         <button type="button" onClick={() => go('services')} className="font-body mt-0.5 block rounded text-left text-[12px] text-[#666666] hover:underline focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none">
           {returning.startNew}
