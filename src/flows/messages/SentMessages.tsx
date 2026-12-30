@@ -18,7 +18,7 @@ import danger from '@/assets/icons/solar-danger.svg';
 import restart from '@/assets/icons/solar-restart.svg';
 import shield from '@/assets/icons/solar-shield-check.svg';
 
-const ICONS: Record<MessageKind, string> = { confirmed: checkCircle, 'day-before': calendar, 'two-hours': clock, changed: restart, 'thank-you': chat };
+const ICONS: Record<MessageKind, string> = { confirmed: checkCircle, 'day-before': calendar, 'two-hours': clock, changed: restart, 'thank-you': chat, 'miss-you': chat };
 
 interface Loaded {
   name?: string;

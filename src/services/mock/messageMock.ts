@@ -9,7 +9,7 @@ import { MOCK_CALENDAR_BOOKINGS } from './availabilityMock';
 import { mockBusinessControls, mockPublishedProfile } from './businessMock';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-const KINDS: readonly MessageKind[] = ['confirmed', 'day-before', 'two-hours', 'changed', 'thank-you'];
+const KINDS: readonly MessageKind[] = ['confirmed', 'day-before', 'two-hours', 'changed', 'thank-you', 'miss-you'];
 const SETTINGS_KEY = 'glyfa.mock.messages';
 const PREFS_KEY = 'glyfa.mock.contactPrefs';
 const USED_KEY = 'glyfa.mock.messagesUsed';
@@ -33,6 +33,8 @@ function write(key: string, value: unknown) {
 
 const businessName = () => mockPublishedProfile().name ?? 'My business';
 
+const renamed = (text: string | undefined) => text?.replaceAll('{Change link}', '{Change or cancel link}');
+
 type Stored = Partial<Record<MessageKind, Partial<Omit<MessageSetting, 'kind'>>>>;
 
 function settingOf(kind: MessageKind, stored: Stored = read<Stored>(SETTINGS_KEY, {})): MessageSetting {
@@ -40,9 +42,10 @@ function settingOf(kind: MessageKind, stored: Stored = read<Stored>(SETTINGS_KEY
   const wording = defaultWording(kind, businessName());
   return {
     kind,
-    on: ALWAYS_SENT.includes(kind) ? true : (saved.on ?? kind !== 'thank-you'),
-    whatsapp: saved.whatsapp ?? wording.whatsapp,
-    sms: saved.sms ?? wording.sms,
+    on: ALWAYS_SENT.includes(kind) ? true : (saved.on ?? (kind !== 'thank-you' && kind !== 'miss-you')),
+    // wording saved before the 29 Dec rename still says {Change link}
+    whatsapp: renamed(saved.whatsapp) ?? wording.whatsapp,
+    sms: renamed(saved.sms) ?? wording.sms,
     custom: saved.custom ?? false,
   };
 }
