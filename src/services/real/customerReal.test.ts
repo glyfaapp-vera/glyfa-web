@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseCsv } from '@/lib/csv';
 import { writeStoredSession } from '@/session/sessionStore';
-import { importFile, realCustomerApi as api } from './customerReal';
+import { importFile, realCustomerApi as api, toCustomerVisits } from './customerReal';
 
 const BASE = '/business/customers';
 const fetchMock = vi.fn();
@@ -23,6 +23,7 @@ const customer = (over: object = {}) => ({
   ...over,
 });
 const page = (customers: object[], total = customers.length, totalPages = 1) => ({ customers, pagination: { page: 1, limit: 100, total, totalPages } });
+const noBookings = { bookings: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 1 } };
 const history = (entries: object[]) => ({ history: entries, pagination: { page: 1, limit: 100, total: entries.length, totalPages: 1 } });
 const contact = (over: object = {}) => ({ line: 2, name: 'Ada', phone: '+2348035550142', rawPhone: '08035550142', email: '', ...over });
 
@@ -81,6 +82,7 @@ describe('marketing consent', () => {
       return { matchedCount: 1 };
     };
     routes[`GET ${BASE}/c1`] = () => customer({ agreedToMarketing: true, marketingConsentGivenAt: at, marketingConsentMethod: 'in_chat' });
+    routes[`GET ${BASE}/c1/bookings?page=1&limit=100`] = () => noBookings;
     routes[`GET ${BASE}/c1/history?page=1&limit=100`] = () =>
       history([
         { id: 'h2', action: 'x', method: 'in_chat', actorName: 'Ngozi', changes: { agreedToMarketing: { before: false, after: true } }, createdAt: at },
@@ -100,6 +102,7 @@ describe('marketing consent', () => {
       return { matchedCount: 1 };
     };
     routes[`GET ${BASE}/c1`] = () => customer();
+    routes[`GET ${BASE}/c1/bookings?page=1&limit=100`] = () => noBookings;
     routes[`GET ${BASE}/c1/history?page=1&limit=100`] = () =>
       history([{ id: 'h1', action: 'marketing_consent_withdrawn', method: 'in_person', actorName: 'Ngozi', changes: { agreedToMarketing: { before: true, after: false } }, createdAt: at }]);
     const saved = await api.withdrawConsent('c1', 'in-person');
@@ -172,4 +175,25 @@ it('lists only people who agreed, and counts the rest', async () => {
   const list = await api.getMarketingExport();
   expect(list.included).toEqual([{ id: 'c1', name: 'Ada Okafor', phone: '+2348035550142', email: 'ada@example.com' }]);
   expect(list.leftOut).toEqual({ imported: 1, neverAsked: 1, withdrew: 1 });
+});
+
+describe("a customer's visits", () => {
+  it('lists what is booked and what happened, leaves out cancelled ones, and works out the usual gap', () => {
+    const now = Date.parse('2026-12-30T12:00:00Z');
+    const result = toCustomerVisits(
+      [
+        { id: 'b4', code: 'GLY-4', status: 'scheduled', serviceName: 'Braids', staffName: 'Chioma', startsAt: '2027-01-20T10:00:00.000Z' },
+        { id: 'b3', status: 'completed', serviceName: 'Braids', staffName: 'Chioma', startsAt: '2026-12-01T10:00:00.000Z' },
+        { id: 'b2', status: 'cancelled', serviceName: 'Weave', staffName: null, startsAt: '2026-11-10T10:00:00.000Z' },
+        { id: 'b1', status: 'completed', serviceName: 'Braids', staffName: null, startsAt: '2026-10-20T10:00:00.000Z' },
+      ],
+      now,
+    );
+    expect(result.visits.map((visit) => [visit.id, visit.status])).toEqual([
+      ['b4', 'upcoming'],
+      ['b3', 'done'],
+      ['b1', 'done'],
+    ]);
+    expect(result).toMatchObject({ visitCount: 2, lastVisitAt: '2026-12-01T10:00:00.000Z', usualGapDays: 42 });
+  });
 });
