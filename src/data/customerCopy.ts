@@ -280,6 +280,10 @@ export const customerListCopy = {
   },
   addSheet: {
     title: 'Add a customer',
+    photo: 'Add a photo (optional)',
+    photoChange: 'Change the photo',
+    photoLine: 'Only your team sees it. No photo shows their initials.',
+    photoFailed: 'That photo couldn’t be added. Try a JPEG or PNG.',
     name: 'Name',
     phone: 'Phone number',
     country: 'NG  +234',

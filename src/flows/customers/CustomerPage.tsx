@@ -174,7 +174,7 @@ function PersonDetail({ customer, onChange, onMessages }: { customer: CustomerDe
   return (
     <div className="flex flex-col gap-[18px]">
       <div className="flex items-center gap-3.5">
-        <Avatar name={customer.name} className="h-14 w-14 text-[20px]" />
+        <Avatar name={customer.name} photo={customer.photoUrl} className="h-14 w-14 text-[20px]" />
         <div className="min-w-0 flex-1">
           <h1 tabIndex={-1} className="font-head truncate text-[22px] leading-[33px] font-semibold text-[#070b19] outline-none">
             {customer.name}

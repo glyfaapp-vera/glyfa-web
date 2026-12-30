@@ -201,6 +201,9 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
 
   getCustomer: (id) => call(() => readCustomer(id)),
 
+  // TODO(backend): no customer photo yet (M-06.5)
+  canPhoto: false,
+
   addCustomer: ({ name, phone, agreed }) =>
     call(
       async () => {

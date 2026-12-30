@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { BackLink } from '@/components/app/BackLink';
@@ -12,6 +12,7 @@ import { customerCopy, customerListCopy as copy } from '@/data/customerCopy';
 import { useServerList } from '@/hooks/usePagedList';
 import { cn } from '@/lib/cn';
 import { checkNigerianPhone, formatPhoneForDisplay } from '@/lib/phone';
+import { shrinkPhoto } from '@/lib/photo';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { AuthApiError } from '@/services/authTypes';
@@ -233,7 +234,7 @@ function PhoneRow({ customer, lapsed, searching, onOpen }: { customer: Customer;
       : visitLine(customer);
   return (
     <button type="button" onClick={onOpen} aria-label={copy.open(customer.name)} className="flex w-full items-center gap-3 px-[18px] py-3.5 text-left transition-colors hover:bg-[#f9fafb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-inset">
-      <Avatar name={customer.name} className="h-10 w-10 text-[15px]" />
+      <Avatar name={customer.name} photo={customer.photoUrl} className="h-10 w-10 text-[15px]" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold text-[#070b19]">{customer.name}</span>
         <span className="mt-[3px] block truncate text-[13px] text-[#666666]">{line}</span>
@@ -286,7 +287,7 @@ export function CustomerTable({ list, filter, selectedId, compact = false, onOpe
               )}
             >
               <span className="flex min-w-0 items-center gap-2.5">
-                <Avatar name={customer.name} className="h-9 w-9 shrink-0 text-[14px]" />
+                <Avatar name={customer.name} photo={customer.photoUrl} className="h-9 w-9 shrink-0 text-[14px]" />
                 <span className="truncate text-[15px] font-semibold">{customer.name}</span>
                 <Badge customer={customer} lapsed={lapsed} />
               </span>
@@ -401,6 +402,7 @@ function AddSheet({ initial, onImport, onClose, onAdded }: { initial: { name: st
   const [phone, setPhone] = useState(initial.phone);
   const [note, setNote] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [taken, setTaken] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -413,7 +415,7 @@ function AddSheet({ initial, onImport, onClose, onAdded }: { initial: { name: st
     if (!name.trim() || !checked.ok) return;
     setSaving(true);
     try {
-      const customer = await customerApi.addCustomer({ name: name.trim(), phone: checked.e164, note: note.trim(), agreed });
+      const customer = await customerApi.addCustomer({ name: name.trim(), phone: checked.e164, note: note.trim(), agreed, photo });
       toast({ tone: 'success', title: copy.addSheet.added(firstName(customer.name)) });
       onAdded(customer);
     } catch (error) {
@@ -424,7 +426,7 @@ function AddSheet({ initial, onImport, onClose, onAdded }: { initial: { name: st
   }
 
   return (
-    <BookingSheet title={copy.addSheet.title} onClose={onClose}>
+    <BookingSheet title={copy.addSheet.title} onClose={onClose} className="lg:w-[390px]">
       <form
         noValidate
         className="font-body flex flex-col gap-4"
@@ -434,6 +436,7 @@ function AddSheet({ initial, onImport, onClose, onAdded }: { initial: { name: st
         }}
       >
         <p className="font-head text-[22px] leading-[33px] font-semibold text-[#070b19]">{copy.addSheet.title}</p>
+        {customerApi.canPhoto && <PhotoPick photo={photo} onChange={setPhoto} />}
         <Field label={copy.addSheet.name} error={nameError}>
           {(props) => <input {...props} autoComplete="off" maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />}
         </Field>
@@ -472,5 +475,47 @@ function AddSheet({ initial, onImport, onClose, onAdded }: { initial: { name: st
         </button>
       </form>
     </BookingSheet>
+  );
+}
+
+/** M-06.5: an optional photo, round, beside what it's for */
+function PhotoPick({ photo, onChange }: { photo: string | null; onChange: (photo: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setFailed(false);
+    setBusy(true);
+    try {
+      onChange(await shrinkPhoto(file, 512));
+    } catch {
+      setFailed(true);
+    }
+    setBusy(false);
+    if (input.current) input.current.value = '';
+  }
+
+  return (
+    <div className="flex items-center gap-3.5">
+      <button
+        type="button"
+        aria-label={photo ? copy.addSheet.photoChange : copy.addSheet.photo}
+        disabled={busy}
+        onClick={() => input.current?.click()}
+        className={cn(
+          'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#b2b2b8] bg-[#f4f5f7] transition-colors hover:border-[#070b19] focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none',
+          busy && 'animate-pulse',
+        )}
+      >
+        {photo ? <img src={photo} alt="" className="h-full w-full object-cover motion-safe:animate-dialog-pop" /> : <Icon src={upload} className="h-5 w-5" />}
+      </button>
+      <div className="min-w-0">
+        <p className="text-[14px] font-semibold text-[#070b19]">{copy.addSheet.photo}</p>
+        <p className={cn('mt-0.5 text-[12px]', failed ? 'text-[#bf2626]' : 'text-[#666666]')}>{failed ? copy.addSheet.photoFailed : copy.addSheet.photoLine}</p>
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => void pick(event.target.files?.[0])} />
+    </div>
   );
 }

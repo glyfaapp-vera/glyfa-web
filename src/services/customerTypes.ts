@@ -81,6 +81,8 @@ export interface Customer {
   usualGapDays: number | null;
   /** what the owner noted when adding them */
   note: string | null;
+  /** M-06.5, seen by the team only. missing or null shows their initials */
+  photoUrl?: string | null;
 }
 
 /** kept for good: a withdrawal never removes the yes before it */
@@ -123,6 +125,8 @@ export interface NewCustomer {
   note: string;
   /** they told the owner yes to offers, in person */
   agreed: boolean;
+  /** a data URL from the photo picker, or null */
+  photo?: string | null;
 }
 
 export interface MarketingContact {
@@ -157,6 +161,8 @@ export interface CustomerApi {
   listCustomers(input: { page: number; search: string; filter: CustomerFilter; sort?: CustomerSort }): Promise<Page<Customer>>;
   /** M-06.5. 'already-registered' when the number is already a customer */
   addCustomer(input: NewCustomer): Promise<Customer>;
+  /** M-06.5's photo. off where the backend can't keep one */
+  canPhoto: boolean;
   /** not seen in 8+ weeks and happy to get offers, for "Message them" */
   listLapsedWithOffers(): Promise<Customer[]>;
   getCustomer(id: string): Promise<CustomerDetail>;

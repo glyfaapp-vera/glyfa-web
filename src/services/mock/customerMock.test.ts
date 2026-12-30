@@ -38,4 +38,12 @@ describe('marketing consent', () => {
     expect(after.included.length).toBe(before.included.length);
     expect(after.leftOut.imported).toBe(before.leftOut.imported + 1);
   });
+
+  it('keeps the photo given when adding someone, and none when left out (M-06.5)', async () => {
+    const photo = 'data:image/jpeg;base64,eA==';
+    const withPhoto = await api.addCustomer({ name: 'Grace Ibe', phone: '+2348094412208', note: '', agreed: false, photo });
+    const without = await api.addCustomer({ name: 'Kunle Ade', phone: '+2348094412209', note: '', agreed: false });
+    expect(withPhoto.photoUrl).toBe(photo);
+    expect(without.photoUrl).toBeNull();
+  });
 });
