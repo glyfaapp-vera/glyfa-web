@@ -18,27 +18,25 @@ import { usePageTitle } from './usePageTitle';
 
 const copy = homeCopy.more;
 
+// H-4, in the 29 Dec order
 const OWNER_ROWS = [
   { key: 'profile', to: '/app/profile' },
   { key: 'services', to: '/app/services' },
   { key: 'team', to: '/app/team' },
   { key: 'bookingLink', to: '/app/booking-link' },
-  { key: 'customers', to: '/app/customers' },
-  { key: 'messages', to: '/app/messages' },
-  { key: 'hours', to: '/app/calendar/hours' },
-  { key: 'blockTime', to: '/app/calendar/block' },
-  { key: 'activity', to: '/app/activity' },
-  { key: 'backupOwner', to: '/app/backup-owner' },
   { key: 'payout', to: '/app/payout' },
   { key: 'security', to: '/security' },
+  { key: 'customers', to: '/app/customers' },
+  { key: 'messages', to: '/app/messages' },
+  { key: 'alerts', to: '/app/alerts/settings' },
+  { key: 'activity', to: '/app/activity' },
+  { key: 'backupOwner', to: '/app/backup-owner' },
 ] as const;
 
 // TODO(design): no staff More yet
 const STAFF_ROWS = [
   { key: 'me', to: '/app/me' },
   { key: 'myActivity', to: '/app/activity' },
-  // breaks are only here until the hours designs have a place for them. time off is on My hours
-  { key: 'hours', to: '/app/calendar/hours' },
   { key: 'security', to: '/security' },
 ] as const;
 

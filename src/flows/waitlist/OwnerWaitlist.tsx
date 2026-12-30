@@ -18,7 +18,7 @@ import { LoadFailed } from '../customers/LoadFailed';
 import { clockOf } from '../visit/visitRules';
 import arrowRight from '@/assets/icons/solar-arrow-right.svg';
 import chevronRight from '@/assets/icons/solar-chevron-right.svg';
-import history from '@/assets/icons/solar-history.svg';
+import users from '@/assets/icons/solar-users.svg';
 
 const copy = waitlistCopy.owner;
 /** "Wed 23" */
@@ -42,20 +42,19 @@ export function useWaitlistCount(date: string, enabled: boolean) {
 }
 
 /** the calendar's way to M-21.4, under the days. not drawn in the design */
-export function WaitlistBar({ date, count, onOpen }: { date: string; count: number; onOpen: () => void }) {
+// M-14.1's yellow chip (29 Dec): opens M-21.4 for the day shown
+export function WaitlistChip({ date, count, onOpen }: { date: string; count: number; onOpen: () => void }) {
   if (!count) return null;
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="font-body flex w-full items-center gap-3 rounded-[16px] bg-[#faffcc] px-4 py-3 text-left transition-colors hover:bg-[#f5ff99] focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none motion-safe:animate-step"
+      aria-label={copy.open(shortDay(date))}
+      className="font-body group flex shrink-0 items-center gap-1.5 rounded-full bg-[#ebff00] py-2 pr-2.5 pl-3 text-[13px] leading-4 font-semibold whitespace-nowrap text-[#070b19] transition-colors hover:bg-[#dff000] focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:ring-offset-2 focus-visible:outline-none motion-safe:animate-step"
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white">
-        <Icon src={history} className="h-4 w-4" />
-      </span>
-      <span className="min-w-0 flex-1 text-[14px] font-semibold text-[#070b19]">{copy.open(shortDay(date))}</span>
-      <span className="rounded-full bg-[#eeff00] px-2.5 py-1 text-[12px] leading-[15px] font-semibold text-[#070b19]">{copy.waiting(count)}</span>
-      <Icon src={chevronRight} className="h-4 w-4" />
+      <Icon src={users} className="h-4 w-4" />
+      {copy.chip(count)}
+      <Icon src={chevronRight} className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
     </button>
   );
 }

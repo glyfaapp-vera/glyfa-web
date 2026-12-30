@@ -2,7 +2,7 @@
 
 export const backupOwnerCopy = {
   title: 'Backup owner',
-  back: 'Settings',
+  back: 'More',
   intro: {
     title: 'Keep your business safe',
     body: 'If you ever lose access for good, someone you trust can keep it going.',

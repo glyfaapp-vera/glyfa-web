@@ -95,6 +95,7 @@ function OwnerServicesPage() {
   function pick(action: ServiceAction, service: ListedService) {
     setMenuFor(null);
     if (action === 'edit') navigate(`/app/services/item/${service.id}`);
+    else if (action === 'costs') navigate(`/app/services/item/${service.id}#costs`);
     else if (action === 'pause') setAsking({ kind: 'pause', service });
     else if (action === 'retire') setAsking({ kind: 'retire', service });
     else if (action === 'delete') setAsking({ kind: everBooked(service) ? 'blocked' : 'delete', service });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { BackLink } from '@/components/app/BackLink';
@@ -72,7 +72,13 @@ function Editor({ service: saved, commission }: Loaded) {
   const navigate = useNavigate();
   const toast = useToast();
   // back from the overlap screen with the edits still in place
-  const returned = (useLocation().state as { change?: ServiceChange } | null)?.change;
+  const location = useLocation();
+  const returned = (location.state as { change?: ServiceChange } | null)?.change;
+  // X-06.2 "Costs and what you keep" lands here at M-12.1
+  const toCosts = location.hash === '#costs';
+  useEffect(() => {
+    if (toCosts) document.getElementById('costs')?.scrollIntoView({ block: 'start' });
+  }, [toCosts]);
   const [service, setService] = useState(saved);
   const [draft, setDraft] = useState<Draft>(() => {
     const { price, minutes, depositMode, depositKind, depositValue, materials } = { ...saved, ...returned };
@@ -145,15 +151,17 @@ function Editor({ service: saved, commission }: Loaded) {
       <div className="grid items-start gap-[22px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-[22px] lg:gap-5">
           {/* M-12.1 (replaces M-36.5's single amount and margin per person, the user's choice 2026-12-29): what a visit uses and what's left */}
-          <ServiceCosts
-            service={{ id: service.id, name: service.name, price: draft.price, materials: service.materials }}
-            commission={commission}
-            onMaterials={async (materials) => {
-              const result = await serviceApi.updateService(service.id, { materials });
-              setService(result.service);
-              update({ materials });
-            }}
-          />
+          <div id="costs" className="scroll-mt-6">
+            <ServiceCosts
+              service={{ id: service.id, name: service.name, price: draft.price, materials: service.materials }}
+              commission={commission}
+              onMaterials={async (materials) => {
+                const result = await serviceApi.updateService(service.id, { materials });
+                setService(result.service);
+                update({ materials });
+              }}
+            />
+          </div>
         </div>
         {/* ours, kept from M-10: the redesign doesn't draw price, time and deposit */}
         <div className="min-w-0">

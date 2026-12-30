@@ -119,7 +119,11 @@ export const costCopy = {
     perVisit: 'How much per visit',
     /** "= ₦1,100" */
     equals: (amount: string) => `= ${amount}`,
-    oneOffLink: 'Not in stock? Add a one-off cost instead',
+    /** "Not in stock? Add it to Stock, or add a one-off cost" */
+    notInStock: 'Not in stock?',
+    toStock: 'Add it to Stock',
+    or: ', or',
+    oneOffLink: 'add a one-off cost',
     fromStockLink: 'Pick from your stock instead',
     oneOffName: 'What is it?',
     oneOffPlaceholder: 'e.g. towel wash',

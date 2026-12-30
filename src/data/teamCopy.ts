@@ -156,8 +156,13 @@ export const rosterCopy = {
   note: 'Staff sign in with their own phone number and only see their own bookings.',
   noteDesktop: 'Staff sign in with their own phone number and only see their own bookings. Invites last 7 days.',
   noteExpired: 'Invites last 7 days. Resending sends a new link and the old one stops working.',
-  hours: 'Team hours',
+  settings: 'Team settings',
   commission: 'Commission',
+  /** "Default 15% · set per person or service" */
+  commissionLine: (percent: number | null) => (percent === null ? 'Set per person or service' : `Default ${percent}% · set per person or service`),
+  whoSees: 'Who can see what',
+  whoSeesLine: 'What staff can open and change',
+
   loadFailed: 'We could not load your team.',
   retry: 'Try again',
   joined: (name: string) => `${name} joined your team. They can see their bookings now.`,

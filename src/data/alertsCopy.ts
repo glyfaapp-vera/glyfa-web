@@ -58,7 +58,7 @@ export const alertsCopy = {
     copied: 'Link copied',
   },
   settingsPage: {
-    back: 'Settings',
+    back: 'More',
     description: 'Choose what you hear about, and where.',
     about: 'Tell me about',
     types: { bookings: 'New bookings', changes: 'Changes and cancellations', money: 'Money in and out', summary: 'Morning summary' },

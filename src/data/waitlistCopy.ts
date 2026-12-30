@@ -102,6 +102,8 @@ export const waitlistCopy = {
     loadFailed: 'We could not load the waitlist.',
     failed: 'That didn’t work',
     waiting: (count: number) => `${count} waiting`,
+    /** "Waitlist · 3" */
+    chip: (count: number) => `Waitlist · ${count}`,
     open: (day: string) => `Waitlist for ${day}`,
   },
 };

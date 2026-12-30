@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { AdaptiveStepper } from '@/components/ui/AdaptiveStepper';
 import { Button } from '@/components/ui/Button';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
@@ -199,6 +199,7 @@ function CostRow({ icon, title, line, amount, busy, onRemove }: { icon: React.Re
 // M-12.2: from stock with how much a visit takes, or a one-off amount
 function AddCostSheet({ service, keepOld, onClose, onAdded }: { service: CostService; keepOld: number; onClose: () => void; onAdded: (lines: CostLine[]) => Promise<void> }) {
   const toast = useToast();
+  const navigate = useNavigate();
   const [items, setItems] = useState<StockItem[] | null>(null);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<StockItem | null>(null);
@@ -313,9 +314,22 @@ function AddCostSheet({ service, keepOld, onClose, onAdded }: { service: CostSer
             {error && <p className="text-[13px] text-[#bf2626]">{error}</p>}
           </div>
         )}
-        <button type="button" onClick={() => (setOneOff((open) => !open), setError(null))} className="self-center rounded-[6px] text-[13px] font-semibold text-[#666666] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none">
-          {oneOff ? a.fromStockLink : a.oneOffLink}
-        </button>
+        {oneOff ? (
+          <button type="button" onClick={() => (setOneOff(false), setError(null))} className={linkClass}>
+            {a.fromStockLink}
+          </button>
+        ) : (
+          <p className="self-center text-center text-[13px] font-semibold text-[#666666]">
+            {a.notInStock}{' '}
+            <button type="button" onClick={() => navigate('/app/stock', { state: { add: true } })} className={linkClass}>
+              {a.toStock}
+            </button>
+            {a.or}{' '}
+            <button type="button" onClick={() => (setOneOff(true), setError(null))} className={linkClass}>
+              {a.oneOffLink}
+            </button>
+          </p>
+        )}
         <DarkButton fullWidth loading={saving} onClick={() => void add()}>
           <Icon src={checkCircle} className="h-[18px] w-[18px] invert" />
           {a.add(service.name)}
@@ -324,3 +338,5 @@ function AddCostSheet({ service, keepOld, onClose, onAdded }: { service: CostSer
     </BookingSheet>
   );
 }
+
+const linkClass = 'rounded-[6px] text-[13px] font-semibold text-[#666666] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none';

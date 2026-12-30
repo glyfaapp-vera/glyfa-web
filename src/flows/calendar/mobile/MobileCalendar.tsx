@@ -14,7 +14,7 @@ import { useCalendar } from '../useCalendar';
 import { formatHourRange, joinNames } from '../visitRules';
 import { WeekStrip } from '../WeekStrip';
 import { WeekGrid, WeekList } from './WeekViews';
-import { useWaitlistCount, WaitlistBar } from '../../waitlist/OwnerWaitlist';
+import { useWaitlistCount, WaitlistChip } from '../../waitlist/OwnerWaitlist';
 
 const page = calendarCopy.calendar;
 const copy = calendarCopy.visitCalendar;
@@ -51,7 +51,13 @@ export function MobileCalendar() {
 
   return (
     <div className="animate-step flex flex-col">
-      {heading}
+      <div className="relative">
+        {heading}
+        {/* M-14.1: top right, opposite the title */}
+        <div className="absolute top-0 right-0">
+          <WaitlistChip date={selected} count={waiting} onOpen={() => navigate(`/app/calendar/waitlist/${selected}`)} />
+        </div>
+      </div>
 
       {calendar.status === 'loading' || !showContent ? (
         showSkeleton && <ListRowsSkeleton rows={4} />
@@ -78,7 +84,6 @@ export function MobileCalendar() {
                   onPick={calendar.setSelected}
                   dayState={(key) => ({ selected: key === selected, muted: closed(key) || !working(key), dot: onDay(key).length > 0 })}
                 />
-                <WaitlistBar date={selected} count={waiting} onOpen={() => navigate(`/app/calendar/waitlist/${selected}`)} />
 
                 {bookings === null ? (
                   <DayLoading />
