@@ -16,7 +16,7 @@ import { useIsDesktop } from '@/lib/useMediaQuery';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { usePageTitle } from '@/pages/app/usePageTitle';
 import { AuthApiError } from '@/services/authTypes';
-import { bookingLinkApi, tidyName, validName, type BookingLink, type BookingPause, type NameCheck } from '@/services/bookingLinkApi';
+import { bookingLinkApi, tidyName, validName, type BookingLink, type BookingPause, type LinkStats, type NameCheck } from '@/services/bookingLinkApi';
 import { DarkChoices, Initial, TileRow } from '../commission/CommissionParts';
 import { BackButton } from '../commission/PersonRatePage';
 import { LoadFailed } from '../customers/LoadFailed';
@@ -143,7 +143,7 @@ function OwnerLink({ naming }: { naming: boolean }) {
               <TileRow icon={chat} title={copy.tellTitle} text={copy.tellBody} trailing={<img src={chevronRight} alt="" aria-hidden="true" className="h-4 w-4" />} />
             </button>
           ) : (
-            <Stats link={current} />
+            current.stats && <Stats stats={current.stats} />
           )}
           {!desktop && settings}
         </div>
@@ -211,7 +211,7 @@ function LinkCard({ link, renamed, desktop }: { link: BookingLink; renamed: bool
   );
 }
 
-function Stats({ link }: { link: BookingLink }) {
+function Stats({ stats: link }: { stats: LinkStats }) {
   const most = Math.max(1, ...link.opensByWeek);
   const rate = link.opens > 0 ? Math.round((link.booked / link.opens) * 100) : 0;
   return (
@@ -270,7 +270,7 @@ function NameForm({ link, inDialog, onSaved, onCancel }: { link: BookingLink; in
   const text = bookingLinkCopy.name;
   const navigate = useNavigate();
   const toast = useToast();
-  const { business } = useAppData();
+  const { business, reload } = useAppData();
   const id = useId();
   const { typed, setTyped, name, status, suggestions } = useNameCheck(link.slug);
   const [saving, setSaving] = useState(false);
@@ -281,6 +281,8 @@ function NameForm({ link, inDialog, onSaved, onCancel }: { link: BookingLink; in
     try {
       const next = await bookingLinkApi.changeName(name);
       onSaved(next);
+      // the rest of the app shares the business's link: pick up the new name
+      void reload();
       toast({ title: text.saved(shownLink(next.slug)), topic: 'booking-link' });
       navigate(PATH, { replace: true, state: { renamed: true } });
     } catch (error) {

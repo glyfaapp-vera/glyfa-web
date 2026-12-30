@@ -67,7 +67,7 @@ function suggestions(name: string): string[] {
   return [`${base}1`, parts.length > 1 ? `${parts[0]}s-${parts.slice(1).join('-')}` : `${base}-studio`, `${parts[0]}-${parts.length > 1 ? parts[parts.length - 1] : 'bookings'}`].filter((item, index, all) => all.indexOf(item) === index && !TAKEN.has(item) && item !== name && item !== read().slug);
 }
 
-const link = (): BookingLink => ({ ...structuredClone(current()), opens: 214, opensByWeek: [21, 30, 26, 44, 38, 55], booked: 38 });
+const link = (): BookingLink => ({ ...structuredClone(current()), stats: { opens: 214, opensByWeek: [21, 30, 26, 44, 38, 55], booked: 38 } });
 
 export const mockBookingLinkApi: BookingLinkApi = {
   async getLink() {

@@ -1,4 +1,4 @@
-// mock until 'bookings' is live in backendLive.ts
+// the profile card (M-17) reads the same public endpoints as the booking steps
 
 import { isLive } from './backendLive';
 import { mockPublicProfileApi } from './mock/publicProfileMock';
@@ -7,4 +7,4 @@ import { realPublicProfileApi } from './real/publicProfileReal';
 
 export * from './publicProfileTypes';
 
-export const publicProfileApi: PublicProfileApi = isLive('bookings') ? realPublicProfileApi : mockPublicProfileApi;
+export const publicProfileApi: PublicProfileApi = isLive('customerBooking') ? realPublicProfileApi : mockPublicProfileApi;
