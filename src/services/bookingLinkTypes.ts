@@ -1,6 +1,6 @@
-// M-17b: the owner's booking link. TODO(backend): nothing in Swagger yet. these are the shapes the
-// screens need: change the link name (the old one forwards for 30 days), pause bookings with a
-// message, and how often the link was opened
+// M-17b: the owner's booking link: change the link name (the old one forwards for 30 days), pause
+// bookings with a message, and how often the link was opened. the backend has the first two
+// (PUT /business/slug, /business/bookings/pause); TODO(backend): no name check or link stats yet
 
 export interface BookingPause {
   /** "YYYY-MM-DD", the day bookings open again. null = until the owner turns them back on */
@@ -15,6 +15,11 @@ export interface BookingLink {
   previous: { slug: string; until: string } | null;
   /** null when taking bookings */
   pause: BookingPause | null;
+  /** null where the backend can't count them yet */
+  stats: LinkStats | null;
+}
+
+export interface LinkStats {
   /** this month */
   opens: number;
   /** opens each week, oldest first, for the chart */

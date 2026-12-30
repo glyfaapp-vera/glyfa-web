@@ -43,7 +43,7 @@ const RESEND_FALLBACK_MS = 30_000;
 
 // --- business and services
 
-interface ApiPublicBusiness {
+export interface ApiPublicBusiness {
   businessName: string;
   slug: string;
   logo: string | null;

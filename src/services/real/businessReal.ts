@@ -1,6 +1,7 @@
 // backend saves per section, so saveProfile sends each one in turn. the logo is saved
 // on upload, and initials aren't stored at all (they last until reload)
 
+import { bookingUrl } from '@/lib/bookingLink';
 import { PAGE_SIZE, type Page } from '@/lib/paging';
 import { readStoredSession } from '@/session/sessionStore';
 import {
@@ -183,8 +184,8 @@ export const realBusinessApi: BusinessApi = {
         // TODO(backend): no roles yet, so whoever is signed in is the owner
         viewer: { role: 'owner', displayName: viewerName() },
         ownerName: viewerName(),
-        // TODO(backend): build from business.slug once the booking page exists
-        bookingPageUrl: null,
+        // the booking page is live (C-01 to C-07)
+        bookingPageUrl: bookingUrl(business.slug),
       };
     }),
 
