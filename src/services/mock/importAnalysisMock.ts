@@ -1,5 +1,20 @@
+// what the backend does with an imported file, for the mock only: match the columns by their
+// headers and tidy the numbers. the real check is POST /business/customers/import/analyze
+
 import { checkNigerianPhone } from '@/lib/phone';
-import type { ImportContact } from '@/services/customerTypes';
+
+/** one row of the file, after the columns are matched and the number tidied */
+export interface ImportContact {
+  /** line in the file, the header is line 1 */
+  line: number;
+  name: string;
+  /** E.164; null when the row has no number we can read */
+  phone: string | null;
+  /** the number as it was in the file, so a bad one can be told apart from a missing one */
+  rawPhone: string;
+  /** '' when there is none */
+  email: string;
+}
 
 export type ContactField = 'name' | 'phone' | 'email' | 'notes';
 

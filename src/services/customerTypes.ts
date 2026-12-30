@@ -15,25 +15,32 @@ export interface CustomerStats {
   lapsedWithOffers: number | null;
 }
 
-/** one row of an imported file, after the columns are matched and the number tidied */
-export interface ImportContact {
-  /** line in the file, the header is line 1 */
-  line: number;
-  name: string;
-  /** E.164; null when the row has no number we can read */
-  phone: string | null;
-  /** the number as it was in the file, so a bad one can be told apart from a missing one */
-  rawPhone: string;
-  /** '' when there is none */
-  email: string;
+/** the columns a file's fields come from, by index. null when the file has none */
+export interface ImportColumns {
+  name: number | null;
+  phone: number | null;
+  email: number | null;
+  /** shown on the columns check, never brought in */
+  notes: number | null;
+}
+
+/** the backend's check of a file: its columns, what it matched, and what importing would do */
+export interface ImportAnalysis {
+  /** names this check when picking a column or importing */
+  id: string;
+  /** the file's headers, in order */
+  headers: string[];
+  /** data rows in the file */
+  rows: number;
+  columns: ImportColumns;
+  /** null until a name and a phone column are known */
+  preview: ImportPreview | null;
 }
 
 export type ImportMergeReason = 'existing' | 'twice';
 export type ImportSkipReason = 'no-phone' | 'bad-phone' | 'no-name';
 
 export interface ImportPreview {
-  /** names this check when confirming the import */
-  id: string;
   /** rows checked */
   rows: number;
   newCount: number;
@@ -155,8 +162,12 @@ export interface CustomerApi {
   /** owner only, like every call here except the visit ones */
   getStats(): Promise<CustomerStats>;
   /** what an import would do. nothing is saved */
-  previewImport(contacts: ImportContact[]): Promise<ImportPreview>;
-  importContacts(contacts: ImportContact[], previewId: string): Promise<ImportResult>;
+  /** the backend reads the file and matches its columns. nothing is added yet */
+  analyzeImport(file: File): Promise<ImportAnalysis>;
+  /** the owner's pick of the phone column, checked again */
+  setImportPhoneColumn(analysisId: string, column: number): Promise<ImportAnalysis>;
+  /** 'conflict' when the check is out of date (customers changed, or over 24 hours old) */
+  importContacts(analysisId: string): Promise<ImportResult>;
   /** most recent visit first, or by name */
   listCustomers(input: { page: number; search: string; filter: CustomerFilter; sort?: CustomerSort }): Promise<Page<Customer>>;
   /** M-06.5. 'already-registered' when the number is already a customer */

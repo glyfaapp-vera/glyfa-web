@@ -4,9 +4,11 @@
 
 import { matchesSearch, pageOf } from '@/lib/paging';
 import { AuthApiError } from '../authTypes';
-import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerFilter, ImportContact, ImportPreview, VisitConsent } from '../customerTypes';
+import { parseCsv } from '@/lib/csv';
+import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerFilter, ImportAnalysis, ImportPreview, VisitConsent } from '../customerTypes';
 import { mockBookingApi } from './bookingMock';
 import { mockBusinessControls } from './businessMock';
+import { matchColumns, toContacts, type ColumnMatch, type ImportContact } from './importAnalysisMock';
 import { isLapsed, isNewCustomer, isRegular } from '@/flows/customers/customerRules';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -175,7 +177,7 @@ function ownerOnly() {
 function plan(contacts: ImportContact[]) {
   const known = new Set(customers.map((customer) => customer.phone));
   const inFile = new Set<string>();
-  const preview: ImportPreview = { id: 'mock', rows: contacts.length, newCount: 0, merges: [], skips: [] };
+  const preview: ImportPreview = { rows: contacts.length, newCount: 0, merges: [], skips: [] };
   const added: ImportContact[] = [];
   for (const contact of contacts) {
     const name = contact.name || contact.rawPhone || `Row ${contact.line}`;
@@ -194,6 +196,28 @@ function plan(contacts: ImportContact[]) {
   return { preview, added };
 }
 
+// files checked but not imported yet, like the backend's analyses
+interface MockAnalysis {
+  headers: string[];
+  rows: string[][];
+  columns: ColumnMatch;
+}
+const analyses = new Map<string, MockAnalysis>();
+let nextAnalysis = 1;
+
+function toAnalysis(id: string, { headers, rows, columns }: MockAnalysis): ImportAnalysis {
+  // like the backend: no preview until there's a phone column
+  const preview = columns.phone === null ? null : structuredClone(plan(toContacts(rows, columns)).preview);
+  return { id, headers, rows: rows.length, columns: { ...columns }, preview };
+}
+
+function analysisOf(id: string): MockAnalysis {
+  const analysis = analyses.get(id);
+  // gone after an import, as the backend's are after 24 hours
+  if (!analysis) throw new AuthApiError('conflict', 'This check has run out. Choose the file again');
+  return analysis;
+}
+
 export const mockCustomerApi: CustomerApi = {
   async getStats() {
     await wait(300);
@@ -209,16 +233,40 @@ export const mockCustomerApi: CustomerApi = {
     };
   },
 
-  async previewImport(contacts) {
+  async analyzeImport(file) {
     await wait(500);
     ownerOnly();
-    return structuredClone(plan(contacts).preview);
+    let table: string[][];
+    try {
+      table = parseCsv(await file.text());
+    } catch {
+      throw new AuthApiError('server', 'Choose a CSV file with a header row.');
+    }
+    const [headers, ...rows] = table;
+    if (!headers || headers.length < 2) throw new AuthApiError('server', 'Choose a CSV file with a header row.');
+    if (rows.length === 0) throw new AuthApiError('server', 'Choose a CSV file with at least one row under the header.');
+    const trimmed = headers.map((header) => header.trim());
+    const id = `mock-${nextAnalysis++}`;
+    const analysis = { headers: trimmed, rows, columns: matchColumns(trimmed) };
+    analyses.set(id, analysis);
+    return toAnalysis(id, analysis);
   },
 
-  async importContacts(contacts) {
+  async setImportPhoneColumn(analysisId, column) {
+    await wait(400);
+    ownerOnly();
+    const analysis = analysisOf(analysisId);
+    analysis.columns = { ...analysis.columns, phone: column, name: analysis.columns.name === column ? null : analysis.columns.name };
+    return toAnalysis(analysisId, analysis);
+  },
+
+  async importContacts(analysisId) {
     await wait(800);
     ownerOnly();
-    const { preview, added } = plan(contacts);
+    const analysis = analysisOf(analysisId);
+    if (analysis.columns.phone === null) throw new AuthApiError('server', 'Pick the column that has phone numbers');
+    const { preview, added } = plan(toContacts(analysis.rows, analysis.columns));
+    analyses.delete(analysisId);
     const fresh: MockCustomer[] = added.map((contact) => ({
       id: `c${nextId++}`,
       name: contact.name || contact.phone!,

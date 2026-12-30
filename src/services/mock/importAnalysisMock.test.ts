@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchColumns, toContacts } from './importRules';
+import { matchColumns, toContacts } from './importAnalysisMock';
 
 describe('matchColumns', () => {
   it('matches the headers other apps use', () => {

@@ -1,8 +1,7 @@
 // M-38 Customers, marketing consent and the marketing list, and M-37's import. text as in the
 // design, with "they" where it says "she": we don't know who the customer is
 
-import type { ConsentMethod, CustomerFilter, ImportMergeReason, ImportSkipReason } from '@/services/customerTypes';
-import type { ContactField } from '@/flows/customers/importRules';
+import type { ConsentMethod, CustomerFilter, ImportColumns, ImportMergeReason, ImportSkipReason } from '@/services/customerTypes';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -142,7 +141,7 @@ export const customerCopy = {
     back: 'Back',
     title: 'Check the columns',
     subtitle: (fileName: string, rows: number) => `${fileName} · ${plural(rows, 'row', 'rows')}. We matched what we could.`,
-    fields: { name: 'Name', phone: 'Phone', email: 'Email', notes: 'Notes' } satisfies Record<ContactField, string>,
+    fields: { name: 'Name', phone: 'Phone', email: 'Email', notes: 'Notes' } satisfies Record<keyof ImportColumns, string>,
     from: (header: string) => `From “${header}”`,
     notInFile: 'Not in this file',
     matched: 'Matched',
