@@ -141,14 +141,15 @@ function AskForm({ role, stopped, onSent }: { role: MyBackupRole; stopped: boole
         <input
           ref={fileInput}
           type="file"
-          multiple
+          multiple={backupOwnerApi.support.proofFiles > 1}
           accept="image/*,application/pdf"
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
             const added = [...(event.target.files ?? [])];
-            setFiles((before) => [...before, ...added].slice(0, 5));
+            const most = backupOwnerApi.support.proofFiles;
+            setFiles((before) => (most === 1 ? added.slice(0, 1) : [...before, ...added].slice(0, most)));
             event.target.value = '';
           }}
         />
