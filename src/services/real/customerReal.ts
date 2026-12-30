@@ -11,7 +11,7 @@
 import { toCsv } from '@/lib/csv';
 import { matchesSearch, PAGE_SIZE, pageOf } from '@/lib/paging';
 import { AuthApiError } from '../authTypes';
-import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerFilter, ImportContact, ImportPreview, ImportSkipReason } from '../customerTypes';
+import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerVisit, CustomerFilter, ImportContact, ImportPreview, ImportSkipReason } from '../customerTypes';
 import { apiRequest } from '../http';
 import { call } from './authReal';
 import { readAllPages, type ApiPage } from './readAllPages';
@@ -108,10 +108,49 @@ const TAGS: Record<CustomerFilter, Tag | undefined> = { all: undefined, regulars
 /** filters that need visits, which the backend doesn't have yet */
 const NEEDS_VISITS: readonly CustomerFilter[] = ['regulars', 'new', 'lapsed'];
 
+interface ApiCustomerBooking {
+  id: string;
+  code?: string;
+  status: string;
+  serviceName: string;
+  staffName: string | null;
+  startsAt: string;
+  endsAt?: string;
+}
+
+const DAY_MS = 24 * 3_600_000;
+
+/**
+ * GET /business/customers/{id}/bookings as M-06's visits: what's still booked, then what happened,
+ * newest first. cancelled and no-show bookings aren't visits. TODO(backend): no prices, so spent
+ * stays unknown
+ */
+export function toCustomerVisits(bookings: readonly ApiCustomerBooking[], now = Date.now()): Pick<CustomerDetail, 'visits' | 'visitCount' | 'lastVisitAt' | 'usualGapDays'> {
+  const visits = bookings
+    .filter((booking) => !/cancel|no.?show|declin|expire/i.test(booking.status))
+    .map((booking): CustomerVisit => ({
+      id: booking.id,
+      startsAt: booking.startsAt,
+      service: booking.serviceName,
+      staffName: booking.staffName ?? '',
+      status: booking.status === 'scheduled' && Date.parse(booking.startsAt) > now ? 'upcoming' : 'done',
+    }));
+  const done = visits.filter((visit) => visit.status === 'done').sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
+  // the middle of the gaps between visits, once there are two
+  const gaps = done.slice(1).map((visit, index) => Math.round((Date.parse(done[index]!.startsAt) - Date.parse(visit.startsAt)) / DAY_MS)).sort((a, b) => a - b);
+  return {
+    visits,
+    visitCount: done.length,
+    lastVisitAt: done[0]?.startsAt ?? null,
+    usualGapDays: gaps[Math.floor(gaps.length / 2)] ?? null,
+  };
+}
+
 async function readCustomer(id: string): Promise<CustomerDetail> {
-  const [customer, { all }] = await Promise.all([
+  const [customer, { all }, bookings] = await Promise.all([
     apiRequest<ApiCustomer>(path(id)),
     readAllPages<{ history: ApiHistoryEntry[] } & ApiPage, ApiHistoryEntry>(`${path(id)}/history`, (page) => page.history),
+    readAllPages<{ bookings: ApiCustomerBooking[] } & ApiPage, ApiCustomerBooking>(`${path(id)}/bookings`, (page) => page.bookings),
   ]);
   const history = toConsentEvents(all);
   const latest = history[0];
@@ -119,7 +158,7 @@ async function readCustomer(id: string): Promise<CustomerDetail> {
     ...toCustomer(customer),
     withdrewAt: !customer.agreedToMarketing && latest?.kind === 'withdrew' ? latest.at : null,
     history,
-    visits: [],
+    ...toCustomerVisits(bookings.all),
   };
 }
 
