@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeStoredSession } from '@/session/sessionStore';
-import { realWaitlistApi, toPerson } from './waitlistReal';
+import { realWaitlistApi, toOfferEntry, toPerson } from './waitlistReal';
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -93,5 +93,65 @@ describe("the owner's waitlist", () => {
 
   it('reads any time and who they asked for', () => {
     expect(toPerson(entry({ dayparts: ['morning', 'afternoon', 'evening'], preferredMember: { id: 'm2', name: 'Chioma' } }) as Parameters<typeof toPerson>[0])).toMatchObject({ parts: [], memberName: 'Chioma', offeredAt: null });
+  });
+});
+
+describe('an offered time, from the message link', () => {
+  const link = { slug: 'ngozis-studio', token: 'one-time' };
+  const offer = {
+    waitlistEntryId: 'w1',
+    customerName: 'Amaka Eze',
+    businessName: 'Ngozi’s Hair Studio',
+    service: { id: 'svc-1', name: 'Weave', priceKobo: 1_000_000, durationInMinutes: 150 },
+    member: { id: 'm3', name: 'Joy' },
+    startsAt: '2027-01-20T14:00:00.000Z',
+    expiresAt: '2027-01-20T14:15:00.000Z',
+    status: 'offered',
+  };
+
+  it('reads the time held for them with the token', async () => {
+    fetchMock.mockResolvedValueOnce(ok(offer));
+    const entry = await realWaitlistApi.getEntry('w1', link);
+    expect(sent(0).url).toContain('/customer-booking/waitlist/w1/offer?token=one-time');
+    expect(entry).toMatchObject({
+      id: 'w1',
+      businessSlug: 'ngozis-studio',
+      customerFirstName: 'Amaka',
+      service: 'Weave',
+      status: 'offered',
+      position: 0,
+      serviceId: 'svc-1',
+      memberId: 'm3',
+      offer: { startsAt: '2027-01-20T14:00:00.000Z', endsAt: '2027-01-20T16:30:00.000Z', memberName: 'Joy', price: 10_000, expiresAt: '2027-01-20T14:15:00.000Z' },
+    });
+    await expect(realWaitlistApi.getEntry('w1')).rejects.toBeTruthy();
+  });
+
+  it('books when taking needs nothing more', async () => {
+    fetchMock.mockResolvedValueOnce(ok(offer)).mockResolvedValueOnce(ok({ attemptId: 'a1', status: 'completed', nextAction: 'booked', booking: { code: 'GLY-9', startsAt: offer.startsAt, endsAt: '2027-01-20T16:30:00.000Z', serviceName: 'Weave', priceKobo: 1_000_000 } }));
+    const entry = await realWaitlistApi.take('w1', link);
+    expect(sent(1)).toMatchObject({ method: 'POST', body: { token: 'one-time' } });
+    expect(entry).toMatchObject({ status: 'booked', booking: { code: 'GLY-9' } });
+  });
+
+  it('carries on to the deposit, or straight to the payment page', async () => {
+    fetchMock.mockResolvedValueOnce(ok(offer)).mockResolvedValueOnce(ok({ attemptId: 'a1', attemptToken: 'tok', status: 'verified', nextAction: 'pay_deposit', depositKobo: 200_000 }));
+    expect((await realWaitlistApi.take('w1', link)).continueWith).toMatchObject({ attempt: { id: 'a1', token: 'tok', slug: 'ngozis-studio' }, step: { kind: 'deposit-choice', amount: 2000 } });
+
+    // no token in the answer, as in Swagger: only the payment page can go on
+    fetchMock.mockResolvedValueOnce(ok(offer)).mockResolvedValueOnce(ok({ attemptId: 'a1', status: 'awaiting_payment', nextAction: 'payment_required', depositKobo: 200_000, payment: { checkoutUrl: 'https://checkout.paystack.com/x' } }));
+    expect((await realWaitlistApi.take('w1', link)).continueWith?.step).toMatchObject({ kind: 'payment-required', checkoutUrl: 'https://checkout.paystack.com/x' });
+  });
+
+  it('says the time went when the offer ran out, and skips with the token', async () => {
+    fetchMock.mockResolvedValueOnce(fail(404));
+    await expect(realWaitlistApi.take('w1', link)).rejects.toMatchObject({ code: 'conflict' });
+    fetchMock.mockResolvedValueOnce(ok({}));
+    expect(await realWaitlistApi.skip('w1', link)).toEqual({ status: 'waiting', offer: null });
+    expect(sent(1).url).toContain('/customer-booking/waitlist/w1/skip');
+  });
+
+  it('shows no offer once it is no longer offered', () => {
+    expect(toOfferEntry({ ...offer, status: 'expired' }, link)).toMatchObject({ status: 'waiting', offer: null });
   });
 });
