@@ -91,6 +91,8 @@ function toConfirm(booking: CalendarBooking): Job {
 }
 
 export const mockCustomerVisitApi: CustomerVisitApi = {
+  support: { manage: true },
+
   async getVisit(token) {
     await wait(350);
     return toVisit(find(token));
@@ -161,7 +163,8 @@ export const mockCustomerVisitApi: CustomerVisitApi = {
     const id = `r${Date.now()}`;
     const endsAt = new Date(Date.parse(startsAt) + service.minutes * 60_000).toISOString();
     MOCK_CALENDAR_BOOKINGS.push({ id, startsAt, endsAt, service: service.name, customerFirstName: from.customerFirstName, status: 'confirmed', staffId: from.staffId, staffName: from.staffName, customerPhone: from.customerPhone, bookedVia: 'link' });
-    return { code: codeOf(id), startsAt, endsAt, serviceName: service.name, memberId: from.staffId, memberName: from.staffName, price: service.price, depositPaid: 0, address: null, visitToken: id } satisfies ConfirmedBooking;
+    const booking: ConfirmedBooking = { code: codeOf(id), startsAt, endsAt, serviceName: service.name, memberId: from.staffId, memberName: from.staffName, price: service.price, depositPaid: 0, address: null, visitToken: id };
+    return { status: 'booked', booking };
   },
 
   async findReturning(_slug, phone) {

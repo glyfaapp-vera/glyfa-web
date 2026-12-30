@@ -9,6 +9,7 @@ import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { AuthApiError } from '@/services/authTypes';
 import type { ConfirmedBooking } from '@/services/customerBookingTypes';
 import { customerVisitApi, type CustomerVisit, type RebookOffer } from '@/services/customerVisitApi';
+import { DRAFT_KEY, emptyDraft, type BookingDraft } from '../customerBooking/bookingDraft';
 import { DarkButton, Icon, Radio } from '../customerBooking/BookingParts';
 import { LoadFailed } from '../customers/LoadFailed';
 import { formatNaira } from '../services/serviceRules';
@@ -49,7 +50,26 @@ export function RebookView({ visit, onBooked }: { visit: CustomerVisit; onBooked
     if (!picked) return;
     setBooking(true);
     try {
-      onBooked(await customerVisitApi.rebook(visit.token, picked));
+      const result = await customerVisitApi.rebook(visit.token, picked);
+      if (result.status === 'booked') {
+        onBooked(result.booking);
+        return;
+      }
+      // a deposit: the booking steps carry on with the time held
+      const slug = visit.business.slug;
+      const draft: BookingDraft = {
+        ...emptyDraft(slug),
+        serviceId: offer?.serviceId ?? visit.serviceId,
+        memberId: offer?.staffId || null,
+        date: lagosDateKey(picked),
+        startsAt: picked,
+        name: visit.customerFirstName,
+        attempt: result.attempt,
+        next: result.step,
+      };
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      if (result.step.kind === 'payment-required') window.location.assign(result.step.checkoutUrl);
+      else navigate(`/book/${encodeURIComponent(slug)}/deposit`);
     } catch (error) {
       const taken = error instanceof AuthApiError && error.code === 'conflict';
       toast({ tone: 'error', title: taken ? copy.taken : copy.failed, description: taken ? undefined : requestErrorMessage(error) });

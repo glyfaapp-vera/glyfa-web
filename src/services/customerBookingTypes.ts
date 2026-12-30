@@ -84,6 +84,8 @@ export interface BookingAttempt {
   channel: CodeChannel;
   /** the business's link, for Paystack's return address. missing on attempts saved before it was kept */
   slug?: string;
+  /** who's booking, for their own pages after. missing on attempts saved before it was kept */
+  customerName?: string;
 }
 
 export interface ConfirmedBooking {
