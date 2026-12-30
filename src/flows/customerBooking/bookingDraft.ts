@@ -1,10 +1,21 @@
 import { createContext, useContext } from 'react';
 import type { BookableService, BookingAttempt, BookingBusiness, BookingRequest, ConfirmedBooking, NextStep, PayChannel } from '@/services/customerBookingTypes';
+import type { DayPart, WaitlistCheck } from '@/services/waitlistTypes';
 
-/** 'again' is C-14.0 Booked here before?, off the services step */
-export type BookingStep = 'services' | 'who' | 'time' | 'details' | 'review' | 'code' | 'deposit' | 'paid' | 'booked' | 'again';
+/** 'again' is C-14.0 Booked here before?, off the services step. 'waitlist' and 'waitlist-code' are M-21.1a and M-21.1b */
+export type BookingStep = 'services' | 'who' | 'time' | 'details' | 'review' | 'code' | 'deposit' | 'paid' | 'booked' | 'again' | 'waitlist' | 'waitlist-code';
 
-export const BOOKING_STEPS: readonly BookingStep[] = ['services', 'who', 'time', 'details', 'review', 'code', 'deposit', 'paid', 'booked', 'again'];
+export const BOOKING_STEPS: readonly BookingStep[] = ['services', 'who', 'time', 'details', 'review', 'code', 'deposit', 'paid', 'booked', 'again', 'waitlist', 'waitlist-code'];
+
+/** what M-21.1 asked for, while the number is checked */
+export interface WaitlistChoice {
+  date: string;
+  /** empty = any time */
+  parts: DayPart[];
+  /** null = anyone */
+  memberId: string | null;
+  nextDayToo: boolean;
+}
 
 /** kept per tab, so a refresh or the payment page's return picks up where it was */
 export interface BookingDraft {
@@ -35,6 +46,10 @@ export interface BookingDraft {
   booking: ConfirmedBooking | null;
   /** picking from all times after one was taken: changes the held attempt, doesn't start another */
   rechoosing: boolean;
+  /** joining a full day's waitlist instead of booking (M-21.1) */
+  waitlist: WaitlistChoice | null;
+  /** the code sent to check their number for it */
+  waitlistCheck: WaitlistCheck | null;
 }
 
 export type PayMethod = PayChannel;
@@ -59,6 +74,8 @@ export const emptyDraft = (slug: string): BookingDraft => ({
   next: null,
   booking: null,
   rechoosing: false,
+  waitlist: null,
+  waitlistCheck: null,
 });
 
 export interface BookingContextValue {

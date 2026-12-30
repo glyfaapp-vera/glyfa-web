@@ -1,8 +1,9 @@
 // the waitlist for a full day (M-21). a freed time is held for 15 minutes for the first person in line,
-// then offered to the next. the customer's side needs no sign-in: the entry's id is the key, from their
-// WhatsApp message. times are ISO 8601, dates "YYYY-MM-DD", money whole naira
+// then offered to the next. joining checks the number with a code first (30 Dec). the customer's side
+// needs no sign-in: the entry's id is the key, from their WhatsApp message. times are ISO 8601, dates
+// "YYYY-MM-DD", money whole naira
 
-import type { ConfirmedBooking } from './customerBookingTypes';
+import type { CodeChannel, ConfirmedBooking } from './customerBookingTypes';
 
 export type DayPart = 'morning' | 'afternoon' | 'evening';
 
@@ -69,9 +70,38 @@ export interface DayWaitlist {
   lastFreed: { startsAt: string; staffName: string; offeredTo: string } | null;
 }
 
+/** a code sent to check the number before joining (M-21.1b) */
+export interface WaitlistCheck {
+  entryId: string;
+  /** E.164 */
+  phone: string;
+  channel: CodeChannel;
+  /** ms epoch: a new code can be asked for after this */
+  resendAt: number;
+  /** what was sent, for asking again */
+  slug: string;
+  request: WaitlistRequest;
+}
+
+export type WaitlistVerify = { status: 'ok'; entry: WaitlistEntry } | { status: 'wrong'; triesLeft: number | null } | { status: 'expired' };
+
+/** what the backend can do yet. the screens leave the rest out */
+export interface WaitlistSupport {
+  /** "Also tell me about Thu 24" */
+  nextDay: boolean;
+  /** the customer leaving the list */
+  leave: boolean;
+  /** reading their place in line again later, from their link */
+  readEntry: boolean;
+}
+
 export interface WaitlistApi {
-  /** customer side, no sign-in */
-  join(slug: string, request: WaitlistRequest): Promise<WaitlistEntry>;
+  support: WaitlistSupport;
+  /** customer side, no sign-in. sends a code to the number; nothing is joined until it's checked */
+  startJoin(slug: string, request: WaitlistRequest, channel: CodeChannel): Promise<WaitlistCheck>;
+  resendJoin(check: WaitlistCheck, channel: CodeChannel): Promise<WaitlistCheck>;
+  /** 'conflict' when they're already waiting for that day */
+  verifyJoin(check: WaitlistCheck, code: string): Promise<WaitlistVerify>;
   getEntry(id: string): Promise<WaitlistEntry>;
   leave(id: string): Promise<WaitlistEntry>;
   /** 'conflict' when the hold ran out */

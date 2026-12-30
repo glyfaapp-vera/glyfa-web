@@ -43,6 +43,29 @@ export const waitlistCopy = {
   anyone: 'Anyone',
   nextDay: (day: string) => `Also tell me about ${day}`,
   nextDayLine: (day: string) => `If ${day} stays full`,
+  /** M-21.1 (30 Dec): the sheet's button, then Your details and the code */
+  continue: 'Continue',
+  // M-21.1a
+  detailsTitle: 'Where should we text you?',
+  /** "If a time opens on Wed 23, we text you first and hold it for 15 minutes." */
+  detailsLine: (day: string) => `If a time opens on ${day}, we text you first and hold it for 15 minutes.`,
+  detailsNote: 'We send a code to check the number is yours. We only text you about this waitlist.',
+  sendCode: 'Send code',
+  /** "Waitlist · Wed 23 Dec" */
+  barTitle: (day: string) => `Waitlist · ${day}`,
+  /** "Weave · morning or afternoon" */
+  barLine: (service: string, parts: string) => `${service} · ${parts}`,
+  /** summary card: "Wed 23 Dec · waitlist" */
+  summaryDay: (day: string) => `${day} · waitlist`,
+  /** "Morning or afternoon, anyone" */
+  summaryLine: (parts: string, who: string) => `${parts.charAt(0).toUpperCase()}${parts.slice(1)}, ${who}`,
+  anyoneLower: 'anyone',
+  summaryTotal: 'Waitlist',
+  nothingToPay: 'Nothing to pay now',
+  // M-21.1b
+  joinButton: 'Join the waitlist',
+  alreadyWaiting: 'You’re already on the waitlist for this day.',
+  codeExpired: 'That code ran out. Send a new one.',
   yourName: 'Your name',
   yourPhone: 'WhatsApp number',
   needName: 'Add your name.',

@@ -1,4 +1,4 @@
-// mock until 'waitlist' is live in backendLive.ts
+// joining (with a code) and the owner's list are live with 'waitlist'; taking an offered time isn't yet
 
 import { isLive } from './backendLive';
 import { mockWaitlistApi } from './mock/waitlistMock';

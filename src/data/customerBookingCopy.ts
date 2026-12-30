@@ -150,6 +150,12 @@ export const customerBookingCopy = {
     title: 'Booked here before?',
     line: 'Enter the number you booked with. We’ll text you a code, then show your last visit so you can book it again.',
     note: 'No password or account. Your phone number is how we know it’s you. The “Book again” link in your thank-you message brings you straight here too.',
+    /** C-14.0 on desktop (30 Dec) */
+    noteDesktop: 'No password or account. Your phone number is how we know it’s you.',
+    /** "Last time at Ngozi’s" */
+    lastTime: (business: string) => `Last time at ${business.replace(/[’']s\b.*$/, '’s')}`,
+    lastVisit: 'Your last visit',
+    lastVisitLine: 'Shows after the code',
     sendCode: 'Send code',
     newHere: 'New here?',
     startNew: 'Start a new booking',

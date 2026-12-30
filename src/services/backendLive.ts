@@ -25,8 +25,8 @@ export const BACKEND_LIVE = {
   customerBooking: true,
   /** the customer's own booking from their link: change, cancel, confirm a job, rebook, contact choices (C-10, C-12, C-14, X-05.1). not in the API yet */
   customerVisits: false,
-  /** full days' waitlists (M-21). not in the API yet */
-  waitlist: false,
+  /** full days' waitlists (M-21): joining with a code and the owner's list. taking an offered time isn't connected yet */
+  waitlist: true,
   /** stock and what each service uses (M-07, M-12). not in the API yet */
   stock: false,
   /** booking messages and customers' contact choices (M-40, X-05). not in the API yet */
