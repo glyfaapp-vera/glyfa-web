@@ -24,6 +24,7 @@ import type {
   VerifyResult,
 } from '../customerBookingTypes';
 import { call } from './authReal';
+import { photosOf, type PhotoSource } from './serviceReal';
 import { lagosClockFromUtc } from '@/lib/lagosTime';
 
 type Json = Record<string, unknown>;
@@ -60,6 +61,9 @@ interface ApiService {
   name: string;
   description: string | null;
   image: string | null;
+  coverImage?: PhotoSource | null;
+  images?: PhotoSource[] | null;
+  includedItems?: string[] | null;
   price: number;
   durationInMinutes: number;
   depositRequirement: 'required' | 'optional' | 'none' | null;
@@ -106,8 +110,9 @@ export function toService(api: ApiService): BookableService {
   return {
     id: api.id,
     name: api.name,
-    description: api.description,
-    imageUrl: api.image,
+    // M-10.2b's included lines first, like the owner's preview, else the description
+    description: api.includedItems?.length ? api.includedItems.join('\n') : api.description,
+    imageUrl: photosOf(api)[0]?.url ?? null,
     price: api.price,
     minutes: api.durationInMinutes,
     deposit: { need: amount > 0 ? need : 'none', amount: amount > 0 ? amount : 0 },

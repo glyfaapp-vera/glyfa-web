@@ -10,7 +10,7 @@ import { dataUrlToBlob, isDataUrl } from '@/lib/photo';
 import { businessApi } from '../businessApi';
 import { AuthApiError } from '../authTypes';
 import { apiRequest } from '../http';
-import type { DepositKind, DepositMode, Service, ServiceApi, ServiceChange, ServiceDraft, ServiceSaved, StaffServices } from '../serviceTypes';
+import { EMPTY_DETAILS, type DepositKind, type DepositMode, type Service, type ServiceApi, type ServiceChange, type ServiceDraft, type ServiceSaved, type StaffServices } from '../serviceTypes';
 import { call } from './authReal';
 import { readAllPages, type ApiPage } from './readAllPages';
 
@@ -18,7 +18,14 @@ interface ApiService {
   id: string;
   name: string;
   description?: string | null;
+  /** the old single photo, kept as the cover */
   image?: string | null;
+  coverImage?: PhotoSource | null;
+  /** up to five; the first one added becomes the cover */
+  images?: PhotoSource[] | null;
+  includedItems?: string[] | null;
+  /** one of glyfa's own categories */
+  category?: { id: string; name: string } | null;
   price: number;
   durationInMinutes: number;
   depositRequirement: 'required' | 'optional' | 'off';
@@ -30,6 +37,31 @@ interface ApiService {
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// TODO(backend): Swagger only shows an empty images list, so a photo is read as a plain address or
+// as an object with an id and an address
+export type PhotoSource = string | { id?: string; _id?: string; imageId?: string; url?: string; imageUrl?: string; secureUrl?: string };
+
+interface Photo {
+  id: string | null;
+  url: string;
+}
+
+function toPhoto(image: PhotoSource): Photo | null {
+  if (typeof image === 'string') return image ? { id: null, url: image } : null;
+  const url = image.url ?? image.imageUrl ?? image.secureUrl;
+  return url ? { id: image.id ?? image._id ?? image.imageId ?? null, url } : null;
+}
+
+/** the photos, cover first */
+export function photosOf(service: { image?: string | null; coverImage?: PhotoSource | null; images?: PhotoSource[] | null }): Photo[] {
+  const photos = (service.images ?? []).map(toPhoto).filter((photo): photo is Photo => photo !== null);
+  const cover = (service.coverImage && toPhoto(service.coverImage)) ?? (service.image ? { id: null, url: service.image } : null);
+  if (!cover) return photos;
+  const rest = photos.filter((photo) => photo.url !== cover.url && (cover.id === null || photo.id !== cover.id));
+  const inList = photos.find((photo) => photo.url === cover.url || (cover.id !== null && photo.id === cover.id));
+  return [inList ?? cover, ...rest];
 }
 
 const MODE_FROM_API: Record<ApiService['depositRequirement'], DepositMode> = { required: 'required', optional: 'optional', off: 'none' };
@@ -47,8 +79,12 @@ export const toService = (service: ApiService): Service => ({
   materials: service.materialsCost ?? 0,
   commissionPercent: service.staffCommissionPercentage ?? 0,
   bufferMinutes: service.bufferAfterServiceInMinutes ?? 0,
-  // the backend keeps one photo and a description; no category or included list yet
-  details: { photos: service.image ? [service.image] : [], category: null, description: service.description ?? '', included: [] },
+  details: {
+    photos: photosOf(service).map((photo) => photo.url),
+    category: service.category?.name ?? null,
+    description: service.description ?? '',
+    included: service.includedItems ?? [],
+  },
 });
 
 // deposit type and amount only go with a deposit; the API rejects them when it's off
@@ -64,21 +100,42 @@ export function toApiDraft(draft: ServiceDraft) {
     staffCommissionPercentage: draft.commissionPercent,
     bufferAfterServiceInMinutes: draft.bufferMinutes,
     ...(draft.details?.description.trim() ? { description: draft.details.description.trim() } : {}),
+    ...(draft.details?.included.length ? { includedItems: cleanIncluded(draft.details.included) } : {}),
   };
 }
 
-/** the cover photo: a new one goes up, a removed one comes off, a kept one stays */
-async function syncCover(id: string, cover: string | undefined, saved: string | null) {
-  if (cover && isDataUrl(cover)) {
-    const form = new FormData();
-    form.append('image', await dataUrlToBlob(cover), 'cover.jpg');
-    return (await apiRequest<ApiService>(`${path(id)}/image`, { method: 'PUT', body: form })).image ?? null;
+const cleanIncluded = (items: readonly string[]) => items.map((item) => item.trim()).filter(Boolean).slice(0, 20);
+
+const photoForm = async (dataUrl: string) => {
+  const form = new FormData();
+  form.append('image', await dataUrlToBlob(dataUrl), 'photo.jpg');
+  return form;
+};
+
+/**
+ * the photos as the owner left them, first one the cover: removed ones come off, new ones go up,
+ * then the first is made the cover. returns the service as it ends up
+ */
+export async function syncPhotos(id: string, wanted: readonly string[], current: ApiService): Promise<ApiService> {
+  let service = current;
+  for (const photo of photosOf(current)) {
+    if (wanted.includes(photo.url) || !photo.id) continue;
+    service = await apiRequest<ApiService>(`${path(id)}/images/${encodeURIComponent(photo.id)}`, { method: 'DELETE' });
   }
-  if (!cover && saved) {
-    await apiRequest<unknown>(`${path(id)}/image`, { method: 'DELETE' });
-    return null;
+  for (const photo of wanted.filter(isDataUrl)) {
+    const before = new Set(photosOf(service).map((each) => each.url));
+    service = await apiRequest<ApiService>(`${path(id)}/images`, { method: 'POST', body: await photoForm(photo) });
+    // the upload comes back as an address, so the new one is the one that wasn't there before
+    const added = photosOf(service).find((each) => !before.has(each.url));
+    if (photo === wanted[0] && added?.id) service = await apiRequest<ApiService>(`${path(id)}/images/${encodeURIComponent(added.id)}/cover`, { method: 'PUT' });
   }
-  return saved;
+  const first = wanted[0];
+  const cover = photosOf(service)[0];
+  if (first && !isDataUrl(first) && cover?.url !== first) {
+    const chosen = photosOf(service).find((photo) => photo.url === first);
+    if (chosen?.id) service = await apiRequest<ApiService>(`${path(id)}/images/${encodeURIComponent(chosen.id)}/cover`, { method: 'PUT' });
+  }
+  return service;
 }
 
 // only what changed is sent. a deposit goes as a whole, since its parts depend on each other
@@ -200,20 +257,25 @@ export const realServiceApi: ServiceApi = {
   createService: (draft) =>
     call(async () => {
       const created = await apiRequest<ApiService>('/business/services', { method: 'POST', body: toApiDraft(draft) });
-      const cover = draft.details?.photos[0];
-      return savedBy(cover ? { ...created, image: await syncCover(created.id, cover, null) } : created);
+      const photos = draft.details?.photos ?? [];
+      return savedBy(photos.length ? await syncPhotos(created.id, photos, created) : created);
     }),
 
-  // TODO(backend): one photo and a description only. no more photos, category or included list
-  detailsSupport: { photos: 1, category: false, included: false },
+  // TODO(backend): categories are glyfa's own, with no list to pick from and no way to add one, so
+  // the category stays off the step; one the backend already has still shows
+  detailsSupport: { photos: 5, category: false, included: true },
   listCategories: async () => [],
   saveDetails: (id, details) =>
     call(async () => {
       const current = await apiRequest<ApiService>(path(id));
       const description = details.description.trim();
-      const patched = description !== (current.description ?? '') ? await apiRequest<ApiService>(path(id), { method: 'PATCH', body: { description } }) : current;
-      const image = await syncCover(id, details.photos[0], current.image ?? null);
-      return { photos: image ? [image] : [], category: null, description: patched.description ?? '', included: [] };
+      const included = cleanIncluded(details.included);
+      const changed = {
+        ...(description !== (current.description ?? '') ? { description } : {}),
+        ...(included.join('\n') !== (current.includedItems ?? []).join('\n') ? { includedItems: included } : {}),
+      };
+      const patched = Object.keys(changed).length ? await apiRequest<ApiService>(path(id), { method: 'PATCH', body: changed }) : current;
+      return toService(await syncPhotos(id, details.photos, patched)).details ?? EMPTY_DETAILS;
     }),
 
   checkChange: (id) =>
