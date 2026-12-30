@@ -255,7 +255,9 @@ export const mockCustomerApi: CustomerApi = {
     return pageOf(sorted.map(toCustomer), page);
   },
 
-  async addCustomer({ name, phone, note, agreed }) {
+  canPhoto: true,
+
+  async addCustomer({ name, phone, note, agreed, photo }) {
     await wait(500);
     ownerOnly();
     if (customers.some((customer) => customer.phone === phone)) throw new AuthApiError('already-registered', 'This number is already a customer');
@@ -276,6 +278,7 @@ export const mockCustomerApi: CustomerApi = {
       spent: 0,
       usualGapDays: null,
       note: note || null,
+      photoUrl: photo ?? null,
     };
     const withConsent = agreed ? withHistory(added, [eventOf('agreed', 'in-person', now, 'Ngozi')]) : added;
     customers = [withConsent, ...customers];

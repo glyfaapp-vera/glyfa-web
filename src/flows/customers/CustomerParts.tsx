@@ -13,7 +13,9 @@ import check from '@/assets/icons/check-success.svg';
 const copy = customerCopy.list;
 
 /** sized by className */
-export function Avatar({ name, className }: { name: string; className?: string }) {
+/** a photo when there is one (M-06.5), else the first letter */
+export function Avatar({ name, photo, className }: { name: string; photo?: string | null; className?: string }) {
+  if (photo) return <img src={photo} alt="" aria-hidden="true" className={cn('shrink-0 rounded-full object-cover', className)} />;
   return (
     <span aria-hidden="true" className={cn('font-head flex shrink-0 items-center justify-center rounded-full bg-[#edf1f6] font-semibold text-[#070b19]', className)}>
       {name.trim().charAt(0).toUpperCase()}
