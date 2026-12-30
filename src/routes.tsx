@@ -116,6 +116,8 @@ export const router = createBrowserRouter([
       // the customer's own booking from their WhatsApp link (C-10, C-12)
       // the customer's place on a full day's waitlist (M-21)
       { path: 'waitlist/:entryId', lazy: screen(() => import('@/flows/waitlist/WaitlistPage'), 'WaitlistPage') },
+      // the waitlist offer message's link (M-21.3), with the offer's one-use token
+      { path: 'b/:slug/waitlist-offer', lazy: screen(() => import('@/flows/waitlist/WaitlistPage'), 'WaitlistPage') },
       { path: 'visit/:token/:view?', lazy: screen(() => import('@/flows/customerVisit/CustomerVisitPage'), 'CustomerVisitPage') },
       // older links to one service with one person start the new steps with that service picked
       { path: 'book/:slug/:serviceId/:staffId/:step?', element: <OldBookingLink /> },

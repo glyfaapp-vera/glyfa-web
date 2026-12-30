@@ -39,9 +39,8 @@ interface ApiService {
   updatedAt: string;
 }
 
-// TODO(backend): Swagger only shows an empty images list, so a photo is read as a plain address or
-// as an object with an id and an address
-export type PhotoSource = string | { id?: string; _id?: string; imageId?: string; url?: string; imageUrl?: string; secureUrl?: string };
+// a photo is { id, url, isCover } on staging (2026-12-30); a plain address is read too, like the old single photo
+export type PhotoSource = string | { id?: string; imageId?: string; url?: string; imageUrl?: string; secureUrl?: string };
 
 interface Photo {
   id: string | null;
@@ -51,7 +50,7 @@ interface Photo {
 function toPhoto(image: PhotoSource): Photo | null {
   if (typeof image === 'string') return image ? { id: null, url: image } : null;
   const url = image.url ?? image.imageUrl ?? image.secureUrl;
-  return url ? { id: image.id ?? image._id ?? image.imageId ?? null, url } : null;
+  return url ? { id: image.id ?? image.imageId ?? null, url } : null;
 }
 
 /** the photos, cover first */

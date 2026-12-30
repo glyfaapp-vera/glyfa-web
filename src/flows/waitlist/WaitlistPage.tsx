@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { ListRowsSkeleton, useSkeletonTiming } from '@/components/ui/Skeleton';
@@ -12,7 +12,9 @@ import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { AuthApiError } from '@/services/authTypes';
 import { customerBookingApi } from '@/services/customerBookingApi';
 import type { BookingBusiness } from '@/services/customerBookingTypes';
-import { waitlistApi, type WaitlistEntry } from '@/services/waitlistApi';
+import { waitlistApi, type OfferLink, type WaitlistEntry } from '@/services/waitlistApi';
+import { DRAFT_KEY, emptyDraft, type BookingDraft } from '../customerBooking/bookingDraft';
+import { lagosDateKey } from '@/lib/lagosTime';
 import { BookedTicket } from '../customerBooking/BookedStep';
 import { DarkButton, DesktopTopBar, Icon, InfoNote } from '../customerBooking/BookingParts';
 import { LoadFailed } from '../customers/LoadFailed';
@@ -25,9 +27,33 @@ import clock from '@/assets/icons/solar-clock-circle.svg';
 
 const STEP_ICONS = [bell, clock, calendar];
 
-// /waitlist/:entryId — the customer's place in line (M-21.2), or the time held for them (M-21.3). no sign-in
+/** a time they took that still needs a deposit: the booking steps carry on with it */
+function handOver(entry: WaitlistEntry): { draft: BookingDraft; checkoutUrl: string | null } | null {
+  const next = entry.continueWith;
+  if (!next || !entry.offer || !entry.serviceId) return null;
+  const draft: BookingDraft = {
+    ...emptyDraft(entry.businessSlug),
+    serviceId: entry.serviceId,
+    memberId: entry.memberId ?? null,
+    date: lagosDateKey(entry.offer.startsAt),
+    startsAt: entry.offer.startsAt,
+    name: entry.customerFirstName,
+    attempt: next.attempt,
+    next: next.step,
+  };
+  return { draft, checkoutUrl: next.step.kind === 'payment-required' ? next.step.checkoutUrl : null };
+}
+
+// /waitlist/:entryId — the customer's place in line (M-21.2), or the time held for them (M-21.3). no sign-in.
+// the offer message opens /b/:slug/waitlist-offer?entryId=…&token=…, with the one-use token for the offer
 export function WaitlistPage() {
-  const { entryId = '' } = useParams();
+  const params = useParams();
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const entryId = params.entryId ?? search.get('entryId') ?? '';
+  const token = search.get('token');
+  const offerSlug = params.slug;
+  const link = useMemo<OfferLink | undefined>(() => (offerSlug && token ? { slug: offerSlug, token } : undefined), [offerSlug, token]);
   const toast = useToast();
   // straight after the code (M-21.1b), the join answer says where they stand
   const joined = (useLocation().state as { entry?: WaitlistEntry } | null)?.entry;
@@ -41,18 +67,18 @@ export function WaitlistPage() {
   const load = useCallback(async () => {
     setFailed(null);
     try {
-      setEntry(await waitlistApi.getEntry(entryId));
+      setEntry(await waitlistApi.getEntry(entryId, link));
     } catch (error) {
       setFailed(error instanceof AuthApiError && error.code === 'not-found' ? 'not-found' : 'failed');
     }
-  }, [entryId]);
+  }, [entryId, link]);
 
   // TODO(backend): a place in line can't be read again yet, so the join answer is all there is
   const readAgain = waitlistApi.support.readEntry;
   useEffect(() => {
-    if (fresh && !readAgain) return;
+    if (fresh && !readAgain && !link) return;
     void load();
-  }, [load, fresh, readAgain]);
+  }, [load, fresh, readAgain, link]);
 
   // the business for the header, once
   const slug = entry?.businessSlug;
@@ -74,14 +100,26 @@ export function WaitlistPage() {
     if (status !== 'waiting' || !readAgain) return;
     const timer = window.setInterval(() => void waitlistApi.getEntry(entryId).then(setEntry, () => undefined), 20_000);
     return () => window.clearInterval(timer);
-  }, [status, entryId]);
+  }, [status, entryId, readAgain]);
 
   async function act(kind: 'take' | 'skip' | 'leave') {
     setBusy(kind);
     try {
-      const next = await (kind === 'take' ? waitlistApi.take(entryId) : kind === 'skip' ? waitlistApi.skip(entryId) : waitlistApi.leave(entryId));
-      setEntry(next);
-      if (kind === 'skip') toast({ tone: 'success', title: copy.skipped });
+      if (kind === 'skip') {
+        const next = await waitlistApi.skip(entryId, link);
+        setEntry((current) => (current ? { ...current, ...next } : current));
+        toast({ tone: 'success', title: copy.skipped });
+      } else {
+        const next = await (kind === 'take' ? waitlistApi.take(entryId, link) : waitlistApi.leave(entryId));
+        const carryOn = handOver(next);
+        if (carryOn) {
+          window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(carryOn.draft));
+          if (carryOn.checkoutUrl) window.location.assign(carryOn.checkoutUrl);
+          else navigate(`/book/${encodeURIComponent(next.businessSlug)}/deposit`);
+          return;
+        }
+        setEntry(next);
+      }
     } catch (error) {
       if (error instanceof AuthApiError && error.code === 'conflict') {
         toast({ tone: 'error', title: copy.gone });
@@ -164,12 +202,14 @@ function InLine({ entry, leaving, onLeave }: { entry: WaitlistEntry; leaving: bo
   return (
     <>
       <Heading title={copy.onList} line={copy.onListLine} />
+      {entry.position > 0 && (
       <section className="relative flex flex-col items-center gap-1.5 overflow-hidden rounded-[28px] bg-[#070b19] px-6 py-5 text-center">
         <Rings />
         <p className="relative text-[13px] font-medium text-[#ccd1db]">{copy.place}</p>
         <p className="font-head relative text-[56px] leading-[84px] font-semibold text-[#eeff00] motion-safe:animate-[popScale_500ms_cubic-bezier(0.34,1.56,0.64,1)]">#{entry.position}</p>
         <p className="relative text-[13px] text-[#ccd1db]">{copy.forDay(formatDayKey(entry.date), copy.partsText(entry.parts))}</p>
       </section>
+      )}
       <ol className="flex flex-col gap-3.5 rounded-[24px] bg-white p-[18px] shadow-[0_6px_20px_rgba(0,26,51,0.06)] lg:border lg:border-[#e2e4e9] lg:shadow-none">
         {copy.steps.map((step, index) => (
           <li key={step.title} className="flex gap-3">

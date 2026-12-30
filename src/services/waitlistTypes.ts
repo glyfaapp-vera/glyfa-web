@@ -3,7 +3,7 @@
 // needs no sign-in: the entry's id is the key, from their WhatsApp message. times are ISO 8601, dates
 // "YYYY-MM-DD", money whole naira
 
-import type { CodeChannel, ConfirmedBooking } from './customerBookingTypes';
+import type { BookingAttempt, CodeChannel, ConfirmedBooking, NextStep } from './customerBookingTypes';
 
 export type DayPart = 'morning' | 'afternoon' | 'evening';
 
@@ -46,6 +46,17 @@ export interface WaitlistEntry {
   offer: WaitlistOffer | null;
   /** set once they took a time */
   booking: ConfirmedBooking | null;
+  /** the service, for carrying on with a deposit. missing on entries saved before it was kept */
+  serviceId?: string;
+  memberId?: string | null;
+  /** took the time, but it still needs a deposit: the booking steps carry on from here */
+  continueWith?: { attempt: BookingAttempt; step: NextStep } | null;
+}
+
+/** the offer message's link: /b/{slug}/waitlist-offer?entryId=…&token=… */
+export interface OfferLink {
+  slug: string;
+  token: string;
 }
 
 /** one person waiting, for the owner (M-21.4) */
@@ -102,11 +113,13 @@ export interface WaitlistApi {
   resendJoin(check: WaitlistCheck, channel: CodeChannel): Promise<WaitlistCheck>;
   /** 'conflict' when they're already waiting for that day */
   verifyJoin(check: WaitlistCheck, code: string): Promise<WaitlistVerify>;
-  getEntry(id: string): Promise<WaitlistEntry>;
+  /** with the offer link's token, the time held for them */
+  getEntry(id: string, link?: OfferLink): Promise<WaitlistEntry>;
   leave(id: string): Promise<WaitlistEntry>;
   /** 'conflict' when the hold ran out */
-  take(id: string): Promise<WaitlistEntry>;
-  skip(id: string): Promise<WaitlistEntry>;
+  take(id: string, link?: OfferLink): Promise<WaitlistEntry>;
+  /** only what changed: they're back to waiting, with no offer */
+  skip(id: string, link?: OfferLink): Promise<Partial<WaitlistEntry> & Pick<WaitlistEntry, 'status' | 'offer'>>;
   /** owner side */
   getDay(date: string): Promise<DayWaitlist>;
   /** how many wait on each day in a range, for the calendar */

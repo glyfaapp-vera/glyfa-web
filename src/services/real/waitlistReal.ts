@@ -1,14 +1,17 @@
 // M-21 on the backend: joining sends a code (POST /customer-booking/{slug}/waitlist), the code joins the
 // line (POST /customer-booking/waitlist/{entryId}/verify), and the owner reads each day's line
 // (GET /business/waitlist) and turns automatic offers on or off.
+// an offered time opens from the message's link, /b/{slug}/waitlist-offer?entryId=…&token=…, and is
+// read, taken or skipped with that one-use token.
 // TODO(backend): no resend for the waitlist code (asking again starts a new check), no "also tell me
 // about the next day", no way for the customer to leave or read their place again later, and no record
-// of the last time freed. taking or skipping an offered time goes by the offer's one-use token, which
-// isn't connected yet
+// of the last time freed
 
 import { AuthApiError } from '../authTypes';
 import { HttpError, apiRequest } from '../http';
-import type { DayPart, DayWaitlist, WaitingPerson, WaitlistApi, WaitlistCheck, WaitlistEntry, WaitlistRequest } from '../waitlistTypes';
+import type { DayPart, DayWaitlist, OfferLink, WaitingPerson, WaitlistApi, WaitlistCheck, WaitlistEntry, WaitlistRequest } from '../waitlistTypes';
+import type { BookingAttempt } from '../customerBookingTypes';
+import { toAttempt, toNextStep } from './customerBookingReal';
 import { call } from './authReal';
 import { readAllPages } from './readAllPages';
 
@@ -41,6 +44,17 @@ export interface ApiWaitlistEntry {
   joinedAt: string;
 }
 
+export interface ApiOffer {
+  waitlistEntryId: string;
+  customerName: string;
+  businessName?: string;
+  service: { id: string; name: string; priceKobo: number; durationInMinutes: number };
+  member: { id: string; name: string } | null;
+  startsAt: string;
+  expiresAt: string;
+  status: string;
+}
+
 interface ApiWaitlistPage {
   entries: ApiWaitlistEntry[];
   autoOfferEnabled?: boolean;
@@ -67,6 +81,49 @@ async function sendCode(slug: string, request: WaitlistRequest, channel: Waitlis
   };
   const sent = await apiRequest<ApiJoin>(`/customer-booking/${enc(slug)}/waitlist`, { method: 'POST', body, ...anonymous });
   return { entryId: sent.waitlistEntryId, phone: sent.phoneNumber || request.phone, channel, resendAt: Date.now() + RESEND_MS, slug, request };
+}
+
+/** the offer link's time, as the offer screen (M-21.3) shows it */
+export function toOfferEntry(offer: ApiOffer, link: OfferLink): WaitlistEntry {
+  const minutes = offer.service.durationInMinutes;
+  return {
+    id: offer.waitlistEntryId,
+    businessSlug: link.slug,
+    customerFirstName: offer.customerName.trim().split(/\s+/)[0] ?? '',
+    service: offer.service.name,
+    minutes,
+    memberName: offer.member?.name ?? null,
+    date: offer.startsAt.slice(0, 10),
+    parts: [],
+    // the line's order isn't sent with an offer: 0 leaves the place out
+    position: 0,
+    status: offer.status === 'offered' ? 'offered' : 'waiting',
+    offer:
+      offer.status === 'offered'
+        ? { startsAt: offer.startsAt, endsAt: new Date(Date.parse(offer.startsAt) + minutes * 60_000).toISOString(), memberName: offer.member?.name ?? '', price: Math.round(offer.service.priceKobo / 100), expiresAt: offer.expiresAt }
+        : null,
+    booking: null,
+    serviceId: offer.service.id,
+    memberId: offer.member?.id ?? null,
+  };
+}
+
+/**
+ * taking the time carries on like a booking: booked straight away, or on to the deposit.
+ * TODO(backend): Swagger's take answer has no attemptToken; without one the deposit can only go on
+ * when the answer already has the payment page
+ */
+export function tookOffer(entry: WaitlistEntry, answer: unknown, link: OfferLink): WaitlistEntry {
+  const step = toNextStep(answer);
+  if (step.kind === 'booked') return { ...entry, status: 'booked', offer: null, booking: step.booking };
+  let attempt: BookingAttempt;
+  try {
+    attempt = { ...toAttempt(answer), slug: link.slug };
+  } catch (error) {
+    if (step.kind === 'payment-required') attempt = { id: '', token: '', expiresAt: entry.offer?.expiresAt ?? new Date().toISOString(), resendAt: 0, channel: 'whatsapp', slug: link.slug };
+    else throw error;
+  }
+  return { ...entry, continueWith: { attempt, step } };
 }
 
 export function toPerson(entry: ApiWaitlistEntry): WaitingPerson {
@@ -117,10 +174,26 @@ export const realWaitlistApi: WaitlistApi = {
     }
   },
 
-  getEntry: notYet('Your place on the waitlist'),
+  // without the offer link there's no way to read an entry yet
+  getEntry: (id, link) => (link ? call(async () => toOfferEntry(await apiRequest<ApiOffer>(`/customer-booking/waitlist/${enc(id)}/offer?${new URLSearchParams({ token: link.token })}`, anonymous), link)) : notYet('Your place on the waitlist')()),
   leave: notYet('Leaving the waitlist'),
-  take: notYet('Taking the time'),
-  skip: notYet('Skipping the time'),
+
+  take: (id, link) => {
+    if (!link) return notYet('Taking the time')();
+    return call(async () => {
+      const offer = await apiRequest<ApiOffer>(`/customer-booking/waitlist/${enc(id)}/offer?${new URLSearchParams({ token: link.token })}`, anonymous);
+      const answer = await apiRequest<unknown>(`/customer-booking/waitlist/${enc(id)}/take`, { method: 'POST', body: { token: link.token }, ...anonymous });
+      return tookOffer(toOfferEntry(offer, link), answer, link);
+    }, { 404: 'conflict', 409: 'conflict' });
+  },
+
+  skip: (id, link) => {
+    if (!link) return notYet('Skipping the time')();
+    return call(async () => {
+      await apiRequest<unknown>(`/customer-booking/waitlist/${enc(id)}/skip`, { method: 'POST', body: { token: link.token }, ...anonymous });
+      return { status: 'waiting' as const, offer: null };
+    }, { 404: 'conflict', 409: 'conflict' });
+  },
 
   getDay: (date) =>
     call(async (): Promise<DayWaitlist> => {
