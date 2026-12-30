@@ -110,8 +110,9 @@ export function toOfferEntry(offer: ApiOffer, link: OfferLink): WaitlistEntry {
 
 /**
  * taking the time carries on like a booking: booked straight away, or on to the deposit.
- * TODO(backend): Swagger's take answer has no attemptToken; without one the deposit can only go on
- * when the answer already has the payment page
+ * TODO(backend): the take answer has no attemptToken. the backend says customerSession.accessToken is
+ * the customer's key from here (and earlier, the offer link's token); the deposit route only names
+ * X-Booking-Token, so that's what carries it, in that order, until it's confirmed
  */
 export function tookOffer(entry: WaitlistEntry, answer: unknown, link: OfferLink): WaitlistEntry {
   const step = toNextStep(answer);
@@ -119,9 +120,18 @@ export function tookOffer(entry: WaitlistEntry, answer: unknown, link: OfferLink
   let attempt: BookingAttempt;
   try {
     attempt = { ...toAttempt(answer), slug: link.slug };
-  } catch (error) {
-    if (step.kind === 'payment-required') attempt = { id: '', token: '', expiresAt: entry.offer?.expiresAt ?? new Date().toISOString(), resendAt: 0, channel: 'whatsapp', slug: link.slug };
-    else throw error;
+  } catch {
+    const source = (answer ?? {}) as { attemptId?: unknown; customerSession?: { accessToken?: unknown } | null };
+    if (typeof source.attemptId !== 'string') throw new AuthApiError('server', 'The booking could not be started');
+    const session = source.customerSession?.accessToken;
+    attempt = {
+      id: source.attemptId,
+      token: typeof session === 'string' && session ? session : link.token,
+      expiresAt: entry.offer?.expiresAt ?? new Date(Date.now() + 15 * 60_000).toISOString(),
+      resendAt: 0,
+      channel: 'whatsapp',
+      slug: link.slug,
+    };
   }
   return { ...entry, continueWith: { attempt, step } };
 }

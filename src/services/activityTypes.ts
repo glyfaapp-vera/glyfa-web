@@ -1,5 +1,5 @@
-// TODO(backend): no activity log endpoint in Swagger yet. one line per thing anyone did in the
-// business, and everything staff were refused. filters and pages are expected from the backend
+// one line per thing anyone did in the business, and everything staff were refused (M-46).
+// /activity/business/{businessId} on the backend, see real/activityReal
 
 import type { Page } from '@/lib/paging';
 import type { BusinessRole } from './businessTypes';
@@ -19,7 +19,8 @@ export interface ActivityEntry {
   /** reads after the name: "marked Ada arrived" */
   summary: string;
   actorName: string;
-  actorRole: BusinessRole;
+  /** a customer, when they booked through the link */
+  actorRole: BusinessRole | 'customer';
   /** to message them. left out for the owner */
   actorPhone?: string;
   /** ISO 8601 */
