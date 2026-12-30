@@ -201,6 +201,9 @@ export function toNextStep(raw: unknown): NextStep {
       if (!url) throw new AuthApiError('server', 'The payment page could not be opened');
       return { kind: 'payment-required', checkoutUrl: url, amount: amount || (num(checkout.amount) ?? 0) };
     }
+    // the hold ran out on the backend (since 2026-12-30): the flow starts again from a time
+    case 'expired':
+      throw new AuthApiError('conflict', 'Your time ran out. Pick a time again.');
     // a required deposit since 2026-12-30: the same screen, without the skip
     case 'pay_deposit':
       return { kind: 'deposit-choice', amount };
@@ -239,11 +242,22 @@ export function toPaymentStatus(raw: unknown): PaymentStatus {
 const callback = (attempt: BookingAttempt) => (attempt.slug ? { callbackUrl: paidUrl(attempt.slug) } : {});
 const attemptPath = (attempt: BookingAttempt, step: string) => `/customer-booking/attempts/${enc(attempt.id)}/${step}`;
 
-const confirm = (attempt: BookingAttempt) => apiRequest<unknown>(attemptPath(attempt, 'confirm'), { method: 'POST', ...tokenHeader(attempt) });
+/**
+ * the confirm route takes the attempt's time (and person) since 2026-12-30. they come from the answer
+ * that asked for it, or are read back from the attempt when resuming
+ */
+async function confirm(attempt: BookingAttempt, from?: unknown): Promise<unknown> {
+  let source = asJson(from ?? {});
+  if (!text(pick(source, 'startsAt'))) source = asJson(await apiRequest<unknown>(`/customer-booking/attempts/${enc(attempt.id)}`, tokenHeader(attempt)));
+  const startsAt = text(pick(source, 'startsAt'));
+  if (!startsAt) throw new AuthApiError('server', 'The booking could not be confirmed');
+  const memberId = text(pick(source, 'memberId'));
+  return apiRequest<unknown>(attemptPath(attempt, 'confirm'), { method: 'POST', body: { startsAt, ...(memberId ? { memberId } : {}) }, ...tokenHeader(attempt) });
+}
 
 /** the next step, confirming first when the backend asks to (once: the confirm route answers with the step after) */
 async function settle(attempt: BookingAttempt, response: unknown): Promise<NextStep> {
-  const answer = needsConfirm(response) ? await confirm(attempt) : response;
+  const answer = needsConfirm(response) ? await confirm(attempt, response) : response;
   const step = toNextStep(answer);
   // booked: keep the customer's sign-in for this business, for their contact choices (X-05.1)
   if (step.kind === 'booked' && attempt.slug) return { ...step, booking: rememberBooking(attempt.slug, answer, step.booking, attempt.customerName ?? '') };
@@ -309,9 +323,9 @@ export const realCustomerBookingApi: CustomerBookingApi = {
     }),
 
   async verifyCode(attempt, code): Promise<VerifyResult> {
+    let response: unknown;
     try {
-      const response = await apiRequest<unknown>(attemptPath(attempt, 'otp/verify'), { method: 'POST', body: { code }, ...tokenHeader(attempt) });
-      return { status: 'ok', next: await settle(attempt, response) };
+      response = await apiRequest<unknown>(attemptPath(attempt, 'otp/verify'), { method: 'POST', body: { code }, ...tokenHeader(attempt) });
     } catch (error) {
       // a wrong code is a 400, a hold that ran out a 409
       if (error instanceof HttpError && error.status === 400) {
@@ -320,6 +334,13 @@ export const realCustomerBookingApi: CustomerBookingApi = {
       }
       if (error instanceof HttpError && error.status === 409) return { status: 'expired' };
       return call(() => Promise.reject(error));
+    }
+    // the code was right: what comes next is read apart, so a later step's 400 isn't taken for a wrong code
+    try {
+      return { status: 'ok', next: await attemptCall(() => settle(attempt, response)) };
+    } catch (error) {
+      if (error instanceof AuthApiError && error.code === 'conflict') return { status: 'expired' };
+      throw error;
     }
   },
 

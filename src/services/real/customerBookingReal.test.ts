@@ -202,11 +202,28 @@ describe('booking steps since 30 December', () => {
     expect(sent(2).body).toEqual({ payDeposit: false });
   });
 
-  it('confirms when the backend asks to, then goes by its answer', async () => {
+  it('confirms with the attempt’s time when the backend asks to, then goes by its answer', async () => {
     fetchMock
-      .mockResolvedValueOnce(ok({ ...base, depositRequirement: 'off', depositKobo: 0, nextAction: 'confirm' }))
+      .mockResolvedValueOnce(ok({ ...base, depositRequirement: 'off', depositKobo: 0, startsAt: '2027-01-20T11:00:00.000Z', memberId: 'm2', nextAction: 'confirm' }))
       .mockResolvedValueOnce(ok({ ...base, status: 'completed', nextAction: 'booked', booking: { code: 'GLY-2', startsAt: 'a', endsAt: 'b', serviceName: 'uiux', priceKobo: 750000 } }));
     await expect(realCustomerBookingApi.verifyCode(attempt, '555555')).resolves.toMatchObject({ status: 'ok', next: { kind: 'booked', booking: { code: 'GLY-2' } } });
     expect(sent(1).url).toContain('/customer-booking/attempts/a1/confirm');
+    expect(sent(1).body).toEqual({ startsAt: '2027-01-20T11:00:00.000Z', memberId: 'm2' });
+  });
+
+  it('reads the attempt back to resume it, with its time', async () => {
+    fetchMock
+      .mockResolvedValueOnce(ok({ ...base, status: 'awaiting_payment', startsAt: '2027-01-20T11:00:00.000Z', memberId: null, nextAction: 'payment_required', payment: { checkoutUrl: 'https://checkout.paystack.com/x' } }))
+      .mockResolvedValueOnce(ok({ ...base, status: 'awaiting_payment', nextAction: 'payment_required', payment: { checkoutUrl: 'https://checkout.paystack.com/x' } }));
+    await expect(realCustomerBookingApi.resume(attempt)).resolves.toMatchObject({ kind: 'payment-required' });
+    expect(sent(0).url).toMatch(/\/customer-booking\/attempts\/a1$/);
+    expect(sent(1).body).toEqual({ startsAt: '2027-01-20T11:00:00.000Z' });
+  });
+
+  it('treats an expired attempt as a hold that ran out', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ ...base, status: 'expired', nextAction: 'expired' }));
+    await expect(realCustomerBookingApi.verifyCode(attempt, '555555')).resolves.toEqual({ status: 'expired' });
+    fetchMock.mockResolvedValueOnce(ok({ ...base, status: 'expired', nextAction: 'expired' }));
+    await expect(realCustomerBookingApi.chooseDeposit(attempt, false, null, null)).rejects.toMatchObject({ code: 'conflict' });
   });
 });
