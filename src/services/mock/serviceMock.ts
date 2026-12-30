@@ -13,10 +13,10 @@ const KEY = 'glyfa.mock.services';
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const SAMPLES: Service[] = [
-  { id: 's1', name: 'Braids', price: 8000, minutes: 180, depositMode: 'required', depositKind: 'fixed', depositValue: 2000, materials: 3000, commissionPercent: 20, bufferMinutes: 10 },
-  { id: 's2', name: 'Wig install', price: 12000, minutes: 120, depositMode: 'required', depositKind: 'fixed', depositValue: 3600, materials: 5800, commissionPercent: 13, bufferMinutes: 10 },
-  { id: 's3', name: 'Relaxer and trim', price: 4500, minutes: 75, depositMode: 'optional', depositKind: 'percent', depositValue: 20, materials: 1200, commissionPercent: 20, bufferMinutes: 10 },
-  { id: 's4', name: 'Wash and style', price: 3000, minutes: 45, depositMode: 'none', depositKind: 'fixed', depositValue: 0, materials: 510, commissionPercent: 0, bufferMinutes: 0 },
+  { id: 's1', name: 'Braids', price: 8000, minutes: 180, depositMode: 'required', depositKind: 'fixed', depositValue: 2000, materials: 3000, commissionPercent: 20, bufferMinutes: 10, details: { photos: [], category: 'Hair', description: 'Neat knotless braids, mid-back length. Takes about 3 hours.', included: ['Wash and blow-dry', 'Braiding, any length', 'Edges laid to finish'] } },
+  { id: 's2', name: 'Wig install', price: 12000, minutes: 120, depositMode: 'required', depositKind: 'fixed', depositValue: 3600, materials: 5800, commissionPercent: 13, bufferMinutes: 10, details: { photos: [], category: 'Wigs', description: '', included: ['Cornrow base', 'Customising and fitting', 'Style to finish'] } },
+  { id: 's3', name: 'Relaxer and trim', price: 4500, minutes: 75, depositMode: 'optional', depositKind: 'percent', depositValue: 20, materials: 1200, commissionPercent: 20, bufferMinutes: 10, details: { photos: [], category: 'Hair', description: '', included: ['Relaxer', 'Trim and treatment'] } },
+  { id: 's4', name: 'Wash and style', price: 3000, minutes: 45, depositMode: 'none', depositKind: 'fixed', depositValue: 0, materials: 510, commissionPercent: 0, bufferMinutes: 0, details: { photos: [], category: 'Care', description: '', included: ['Wash and condition', 'Blow-dry and style'] } },
 ];
 
 interface Stored extends Service {
@@ -230,6 +230,22 @@ export const mockServiceApi: ServiceApi = {
     await wait(400);
     ownerOnly();
     patch(id, (service) => ({ ...service, pause: null, retiredAt: new Date().toISOString() }));
+  },
+
+  detailsSupport: { photos: 5, category: true, included: true },
+
+  async listCategories() {
+    await wait(200);
+    return [...new Set(read().flatMap((service) => (service.details?.category ? [service.details.category] : [])))];
+  },
+
+  async saveDetails(id, details) {
+    await wait(600);
+    ownerOnly();
+    if (!read().some((item) => item.id === id)) throw new AuthApiError('not-found', 'Service not found');
+    const clean = { ...details, description: details.description.trim(), included: details.included.map((line) => line.trim()).filter(Boolean) };
+    patch(id, (service) => ({ ...service, details: clean }));
+    return structuredClone(clean);
   },
 
   canPause: true,

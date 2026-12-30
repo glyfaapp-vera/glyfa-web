@@ -1,4 +1,5 @@
 import { CHIP_GOO, gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 interface ChipGroupProps<T extends string | number> {
@@ -10,6 +11,8 @@ interface ChipGroupProps<T extends string | number> {
   /** visually hidden label */
   hideLabel?: boolean;
   className?: string;
+  /** after the chips, e.g. M-10.2b's "+ New" */
+  trailing?: ReactNode;
 }
 
 export function ChipGroup<T extends string | number>({
@@ -20,6 +23,7 @@ export function ChipGroup<T extends string | number>({
   format = String,
   hideLabel = false,
   className,
+  trailing,
 }: ChipGroupProps<T>) {
   return (
     <fieldset className={className}>
@@ -47,6 +51,7 @@ export function ChipGroup<T extends string | number>({
             </button>
           );
         })}
+        {trailing}
       </div>
     </fieldset>
   );

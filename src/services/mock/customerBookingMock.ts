@@ -90,8 +90,9 @@ function services(): BookableService[] {
       return {
         id: service.id,
         name: service.name,
-        description: INCLUDED[service.name] ?? null,
-        imageUrl: null,
+        // M-10.2b's included lines first, else its description, else the samples' own
+        description: service.details?.included.length ? service.details.included.join('\n') : service.details?.description || INCLUDED[service.name] || null,
+        imageUrl: service.details?.photos[0] ?? null,
         price: service.price,
         minutes: service.minutes,
         deposit: { need: amount > 0 ? service.depositMode : 'none', amount: amount > 0 ? amount : 0 } as BookableService['deposit'],

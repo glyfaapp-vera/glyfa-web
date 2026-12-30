@@ -95,6 +95,7 @@ function OwnerServicesPage() {
   function pick(action: ServiceAction, service: ListedService) {
     setMenuFor(null);
     if (action === 'edit') navigate(`/app/services/item/${service.id}`);
+    else if (action === 'details') navigate(`/app/services/details/${service.id}`);
     else if (action === 'costs') navigate(`/app/services/item/${service.id}#costs`);
     else if (action === 'pause') setAsking({ kind: 'pause', service });
     else if (action === 'retire') setAsking({ kind: 'retire', service });
