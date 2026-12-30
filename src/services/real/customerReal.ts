@@ -9,6 +9,7 @@
 //   consent from a booking (staff): customerApi.ts keeps it on the mock, with the bookings
 
 import { matchesSearch, PAGE_SIZE, pageOf } from '@/lib/paging';
+import { dataUrlToBlob } from '@/lib/photo';
 import { AuthApiError } from '../authTypes';
 import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerVisit, CustomerFilter, ImportAnalysis, ImportSkipReason } from '../customerTypes';
 import { apiRequest } from '../http';
@@ -27,6 +28,7 @@ interface ApiCustomer {
   agreedToMarketing: boolean;
   marketingConsentGivenAt: string | null;
   marketingConsentMethod: ApiMethod | null;
+  profilePicture?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -69,6 +71,7 @@ export const toCustomer = (customer: ApiCustomer): Customer => ({
   id: customer.id,
   name: customer.name,
   phone: customer.phoneNumber,
+  photoUrl: customer.profilePicture ?? null,
   source: SOURCE[customer.source],
   addedAt: customer.createdAt,
   lastVisitAt: null,
@@ -161,6 +164,20 @@ async function readCustomer(id: string): Promise<CustomerDetail> {
     history,
     ...toCustomerVisits(bookings.all),
   };
+}
+
+/**
+ * M-06.5's photo, after the customer is saved. a photo that doesn't go up leaves them without one
+ * rather than failing the add: they're saved, and adding them again would say they already exist
+ */
+async function uploadPhoto(id: string, photo: string): Promise<string | null> {
+  try {
+    const form = new FormData();
+    form.append('image', await dataUrlToBlob(photo), 'photo.jpg');
+    return (await apiRequest<{ profilePicture: string | null }>(`${path(id)}/profile-picture`, { method: 'PUT', body: form, timeoutMs: UPLOAD_TIMEOUT_MS })).profilePicture;
+  } catch {
+    return null;
+  }
 }
 
 async function setConsent(id: string, route: 'agree' | 'disagree', method: object): Promise<CustomerDetail> {
@@ -260,17 +277,18 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
 
   getCustomer: (id) => call(() => readCustomer(id)),
 
-  // TODO(backend): no customer photo yet (M-06.5)
-  canPhoto: false,
+  canPhoto: true,
 
-  addCustomer: ({ name, phone, agreed }) =>
+  addCustomer: ({ name, phone, agreed, photo }) =>
     call(
       async () => {
         const created = await apiRequest<ApiCustomer>(BASE, { method: 'POST', body: { name, phoneNumber: phone } });
-        if (!agreed) return toCustomer(created);
+        const photoUrl = photo ? await uploadPhoto(created.id, photo) : null;
+        const customer = { ...toCustomer(created), photoUrl };
+        if (!agreed) return customer;
         // they told the owner yes face to face, so it's recorded as in person
         const detail = await setConsent(created.id, 'agree', { consentMethod: METHOD_TO_API['in-person'] });
-        return { ...toCustomer(created), consent: detail.consent };
+        return { ...customer, consent: detail.consent };
       },
       { 409: 'already-registered' },
     ),
