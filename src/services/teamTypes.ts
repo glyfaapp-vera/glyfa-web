@@ -26,7 +26,7 @@ export interface TeamInvite {
   title?: string;
   /** ISO 8601, last send */
   sentAt: string;
-  /** ISO 8601. invites last 7 days; past this the link stops working */
+  /** ISO 8601, or null: links don't run out on the backend (2026-12-30), only when used or cancelled */
   expiresAt: string | null;
   /** the sign-in link, when known */
   link: string | null;
@@ -143,8 +143,8 @@ export interface TeamApi {
 
   getMyProfile(): Promise<MyProfile>;
 
-  /** staff accepting the invite from the SMS link; doesn't sign them in */
-  acceptInvite(input: { invitationId: string; phone: string; code: string }): Promise<VerifyOtpResult<void>>;
+  /** staff accepting the invite after signing in with the invited number, with the token from its link. 'conflict' when the number doesn't match or the invite was cancelled */
+  acceptInvite(token: string): Promise<void>;
 
   // M-32 staff sign-in from the invite link. TODO(backend): none of these are in Swagger yet
   /** throws not-found when the link is wrong or the invite was cancelled */

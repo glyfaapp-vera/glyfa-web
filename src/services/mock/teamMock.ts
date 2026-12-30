@@ -297,9 +297,8 @@ export const mockTeamApi: TeamApi = {
     };
   },
 
-  // code 1234 accepts, like the other mock codes
-  async acceptInvite({ code }) {
+  async acceptInvite(token) {
     await wait(500);
-    return code === '1234' ? { status: 'verified', value: undefined } : { status: 'wrong', attemptsRemaining: 4 };
+    if (!token) throw new AuthApiError('not-found', 'That invite isn’t valid');
   },
 };

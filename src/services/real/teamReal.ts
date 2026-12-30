@@ -9,7 +9,7 @@ import { businessApi } from '../businessApi';
 import { HttpError, apiRequest } from '../http';
 import { AuthApiError } from '../authTypes';
 import type { PermissionChange, Team, TeamApi, TeamInvite, TeamMember } from '../teamTypes';
-import { call, checkCode } from './authReal';
+import { call } from './authReal';
 import { readOwner } from './availabilityReal';
 
 interface ApiStaffMember {
@@ -28,8 +28,10 @@ interface ApiStaffMember {
 
 interface ApiInviteResult {
   staffMember: ApiStaffMember;
-  invitationId: string;
-  resendAvailableAt?: string;
+  /** https://glyfa.app/j/{token}: reusable until it's accepted or cancelled */
+  inviteLink?: string;
+  /** before 2026-12-30 */
+  invitationId?: string;
 }
 
 interface ApiPermissionChange {
@@ -67,18 +69,29 @@ const toMember = (member: ApiStaffMember): TeamMember => ({
 /** the app's join page for an invitation, the link the backend's SMS points at */
 const joinLink = (invitationId: string) => `${globalThis.location?.origin ?? ''}${import.meta.env.BASE_URL.replace(/\/$/, '')}/join/${encodeURIComponent(invitationId)}`;
 
-// TODO(backend): the staff list has no invitationId, so the link is only known right after
-// sending; services, days and commission can't be set before someone joins (see M-31 notes)
-const toInvite = (member: ApiStaffMember, invitationId?: string): TeamInvite => ({
+// the backend's link when it sent one, else the app's own join page for an older invitation id.
+// TODO(backend): services, days and commission can't be set before someone joins (see M-31 notes)
+const toInvite = (member: ApiStaffMember, link?: string | null): TeamInvite => ({
   id: member.id,
   name: member.name,
   phone: member.phoneNumber,
   title: member.roleInBusiness ?? undefined,
   sentAt: member.invitedAt ?? member.createdAt,
   expiresAt: member.inviteExpiresAt,
-  link: invitationId ? joinLink(invitationId) : null,
+  link: link ?? null,
   setup: null,
 });
+
+const linkOf = (result: ApiInviteResult) => result.inviteLink ?? (result.invitationId ? joinLink(result.invitationId) : null);
+
+/** a pending invite's link, read again (POST .../resend sends nothing, it only returns it) */
+async function inviteLinkOf(staffMemberId: string): Promise<string | null> {
+  try {
+    return (await apiRequest<{ inviteLink: string }>(`/business/staff/invites/${encodeURIComponent(staffMemberId)}/resend`, { method: 'POST' })).inviteLink;
+  } catch {
+    return null;
+  }
+}
 
 const staffOnly = (members: ApiStaffMember[]) => members.filter((member) => member.role !== 'OWNER');
 
@@ -105,7 +118,7 @@ export const realTeamApi: TeamApi = {
       const owner: TeamMember = { id, name: viewer.displayName, phone: '', role: 'owner', joinedAt: '' };
       return {
         members: [owner, ...staff.filter((member) => member.status === 'ACTIVE').map(toMember)],
-        invites: staff.filter((member) => member.status !== 'ACTIVE').map((member) => toInvite(member)),
+        invites: await Promise.all(staff.filter((member) => member.status !== 'ACTIVE').map(async (member) => toInvite(member, await inviteLinkOf(member.id)))),
         plan: null,
       };
     }),
@@ -114,26 +127,19 @@ export const realTeamApi: TeamApi = {
     call(
       async () => {
         const result = await apiRequest<ApiInviteResult>('/business/staff/invites', { method: 'POST', body: { name, phoneNumber: phone, ...(title ? { roleInBusiness: title } : {}) } });
-        return toInvite(result.staffMember, result.invitationId);
+        return toInvite(result.staffMember, linkOf(result));
       },
       // 409: already active staff or the owner. 429: resend cooldown or hourly limit
       { 409: 'already-registered', 503: 'send-failed' },
     ),
 
-  // the backend resends when the same number is invited again
+  // the same link again: the backend keeps one per invite and sends nothing itself, the owner shares it
   resendInvite: (inviteId) =>
-    call(
-      async () => {
-        const invite = staffOnly(await listStaff()).find((member) => member.id === inviteId);
-        if (!invite) throw new HttpError(404, 'Invitation not found');
-        const result = await apiRequest<ApiInviteResult>('/business/staff/invites', {
-          method: 'POST',
-          body: { name: invite.name, phoneNumber: invite.phoneNumber, ...(invite.roleInBusiness ? { roleInBusiness: invite.roleInBusiness } : {}) },
-        });
-        return toInvite(result.staffMember, result.invitationId);
-      },
-      { 503: 'send-failed' },
-    ),
+    call(async () => {
+      const invite = staffOnly(await listStaff()).find((member) => member.id === inviteId && member.status !== 'ACTIVE');
+      if (!invite) throw new HttpError(404, 'Invitation not found');
+      return toInvite(invite, await inviteLinkOf(invite.id));
+    }),
 
   cancelInvite: notYet('Cancelling an invite'),
 
@@ -198,19 +204,9 @@ export const realTeamApi: TeamApi = {
   getStaffSignIn: notYet('Staff sign-in history'),
   signStaffOut: notYet('Signing staff out'),
 
-  // from the link in the invite SMS. it doesn't sign the person in; they sign in with their phone next
-  acceptInvite: ({ invitationId, phone, code }) =>
-    checkCode(async () => {
-      try {
-        await apiRequest<unknown>('/business/staff/invites/verify', {
-          method: 'POST',
-          body: { invitationId, phoneNumber: phone, otp: code },
-          anonymous: true,
-        });
-      } catch (error) {
-        // 410: the seven-day invite ran out, same as an expired code to the screen
-        if (error instanceof HttpError && error.status === 410) throw new HttpError(400, error.message);
-        throw error;
-      }
-    }),
+  // after they sign in with the invited number: the token is the last part of the invite link
+  acceptInvite: (token) =>
+    call(async () => {
+      await apiRequest<unknown>('/business/staff/invites/accept', { method: 'POST', body: { token } });
+    }, { 400: 'not-found', 409: 'conflict' }),
 };
