@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { BookableService, BookingAttempt, BookingBusiness, BookingRequest, ConfirmedBooking, NextStep } from '@/services/customerBookingTypes';
+import type { BookableService, BookingAttempt, BookingBusiness, BookingRequest, ConfirmedBooking, NextStep, PayChannel } from '@/services/customerBookingTypes';
 
 /** 'again' is C-14.0 Booked here before?, off the services step */
 export type BookingStep = 'services' | 'who' | 'time' | 'details' | 'review' | 'code' | 'deposit' | 'paid' | 'booked' | 'again';
@@ -37,7 +37,7 @@ export interface BookingDraft {
   rechoosing: boolean;
 }
 
-export type PayMethod = 'card' | 'transfer' | 'ussd';
+export type PayMethod = PayChannel;
 
 export const DRAFT_KEY = 'glyfa.customerBooking';
 
