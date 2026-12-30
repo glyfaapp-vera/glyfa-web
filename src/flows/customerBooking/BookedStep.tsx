@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
@@ -7,6 +8,7 @@ import { downloadIcs } from '@/lib/ics';
 import { formatDayKey, formatLagosDayTime, formatLagosTime, lagosDateKey } from '@/lib/lagosTime';
 import type { BookingBusiness, ConfirmedBooking } from '@/services/customerBookingTypes';
 import { cn } from '@/lib/cn';
+import { canOpenVisits } from '@/services/customerVisitApi';
 import { formatNaira } from '../services/serviceRules';
 import { useBooking, useChosenService } from './bookingDraft';
 import { useProviders } from './useBookingData';
@@ -42,6 +44,16 @@ export function BookedTicket({ business, booking, memberName, title, line, lineD
     }
   });
   const place = booking.address ?? business.area ?? '';
+  // X-05.1 on the booking's own page, when there's a key to it
+  const reachLink =
+    canOpenVisits && booking.visitToken ? (
+      <Link
+        to={`/visit/${encodeURIComponent(booking.visitToken)}/contact`}
+        className="font-body rounded text-[14px] font-semibold text-[#070b19] hover:underline focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none"
+      >
+        {booked.reachYou}
+      </Link>
+    ) : null;
   const paidLine = booking.depositPaid > 0 ? booked.paid(formatNaira(booking.depositPaid)) : copy.summary.payLater;
   const when = formatLagosDayTime(booking.startsAt);
 
@@ -130,8 +142,10 @@ export function BookedTicket({ business, booking, memberName, title, line, lineD
       </div>
       <div className="w-full lg:hidden">
         <p className="font-body text-center text-[14px] font-semibold text-[#070b19]">{booked.changeTitle}</p>
+        {reachLink && <div className="mt-5 text-center">{reachLink}</div>}
         <InfoNote className="mt-5">{booked.changeBody}</InfoNote>
       </div>
+      {reachLink && <div className="hidden text-center lg:block">{reachLink}</div>}
       <InfoNote className="hidden w-full lg:flex">{booked.changeBodyDesktop}</InfoNote>
     </main>
   );

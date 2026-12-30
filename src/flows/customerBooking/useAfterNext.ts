@@ -17,14 +17,12 @@ export function useAfterNext() {
           update({ next: step });
           go(isDesktop ? 'details' : 'review', { replace: true });
           return;
+        // C.8a first, whatever the backend needs: the payment page opens from its Pay button
         case 'deposit-choice':
         case 'email-required':
-          update({ next: step });
-          go('deposit', { replace: true });
-          return;
         case 'payment-required':
           update({ next: step });
-          window.location.assign(step.checkoutUrl);
+          go('deposit', { replace: true });
           return;
       }
     },

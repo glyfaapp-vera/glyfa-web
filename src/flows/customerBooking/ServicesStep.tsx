@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { customerBookingCopy as copy } from '@/data/customerBookingCopy';
 import { cn } from '@/lib/cn';
 import type { BookableService } from '@/services/customerBookingTypes';
+import { canOpenVisits } from '@/services/customerVisitApi';
 import { formatNaira } from '../services/serviceRules';
 import { useBooking } from './bookingDraft';
 import { depositPill, includedLines, payLine } from './bookingRules';
@@ -9,6 +10,7 @@ import { BookingBar, BookingSheet, CheckIcon, ContinueIcon, DarkButton, DesktopS
 import calendar from '@/assets/icons/solar-calendar.svg';
 import checkCircle from '@/assets/icons/solar-check-circle.svg';
 import user from '@/assets/icons/solar-user.svg';
+import arrowRight from '@/assets/icons/solar-arrow-right.svg';
 
 const sheetCopy = copy.services;
 
@@ -37,6 +39,16 @@ export function ServicesStep() {
         <PhoneProgress step={1} />
         <DesktopSteps step={1} />
         <StepHeading title={sheetCopy.title} desktopLine={sheetCopy.desktopLine} />
+        {canOpenVisits && (
+          <button
+            type="button"
+            onClick={() => go('again')}
+            className="font-body group -my-1 flex items-center gap-1.5 self-start rounded text-[13px] font-semibold text-[#007782] focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none"
+          >
+            <span className="group-hover:underline">{sheetCopy.bookedBefore}</span>
+            <Icon src={arrowRight} className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </button>
+        )}
         {services.length === 0 ? (
           <InfoNote>{sheetCopy.none}</InfoNote>
         ) : (

@@ -101,6 +101,8 @@ export interface ConfirmedBooking {
   depositPaid: number;
   /** street address when the business shares one */
   address: string | null;
+  /** the key to the customer's own booking page (/visit/:token). null until the backend sends one */
+  visitToken: string | null;
 }
 
 /** what the customer does next, after the code or any later step */
@@ -110,7 +112,7 @@ export type NextStep =
   | { kind: 'select-time'; alternatives: string[]; memberName: string | null }
   /** the deposit is theirs to pay or skip */
   | { kind: 'deposit-choice'; amount: number }
-  /** paying needs an email for the receipt */
+  /** paying needs an email for the receipt (none came with the details) */
   | { kind: 'email-required'; amount: number }
   /** off to the payment page */
   | { kind: 'payment-required'; checkoutUrl: string; amount: number };

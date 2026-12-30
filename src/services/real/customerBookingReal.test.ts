@@ -135,8 +135,13 @@ describe('customer booking real', () => {
         price: 5000,
         depositPaid: 0,
         address: null,
+        visitToken: null,
       },
     });
+  });
+
+  it('keeps a manage key if the confirm response carries one', () => {
+    expect(toNextStep({ nextAction: 'booked', booking: { bookingCode: 'GLY-1', manageToken: 'tok-1' } })).toMatchObject({ kind: 'booked', booking: { visitToken: 'tok-1' } });
   });
 });
 

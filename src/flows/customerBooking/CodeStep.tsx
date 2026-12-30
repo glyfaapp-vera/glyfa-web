@@ -165,7 +165,7 @@ export function CodeStep({ service, personName }: { service: BookableService; pe
 }
 
 /** six boxes over one real input, so typing, pasting and autofill all work */
-function CodeBoxes({ value, invalid, onChange, inputRef }: { value: string; invalid: boolean; onChange: (value: string) => void; inputRef: React.RefObject<HTMLInputElement | null> }) {
+export function CodeBoxes({ value, invalid, onChange, inputRef }: { value: string; invalid: boolean; onChange: (value: string) => void; inputRef: React.RefObject<HTMLInputElement | null> }) {
   const [focused, setFocused] = useState(false);
   return (
     <div className="relative">

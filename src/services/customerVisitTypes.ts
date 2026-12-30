@@ -1,7 +1,7 @@
 // the customer's own booking, opened from the link in their WhatsApp message (C-10, C-12). no sign-in:
 // the link's token is the key. money is whole naira, times are ISO 8601 (UTC)
 
-import type { BookingBusiness, ConfirmedBooking } from './customerBookingTypes';
+import type { BookingBusiness, CodeChannel, ConfirmedBooking } from './customerBookingTypes';
 import type { IssueReason, JobExtra, PaidBy } from './jobTypes';
 import type { ContactPrefs } from './messageTypes';
 
@@ -54,6 +54,22 @@ export interface RebookOffer {
   times: string[];
 }
 
+/** C-14.0: a code sent to a number that booked at the business before */
+export interface ReturningCheck {
+  id: string;
+  /** sent back with the code */
+  token: string;
+  channel: CodeChannel;
+  /** epoch ms when the code can be sent again */
+  resendAt: number;
+}
+
+export type ReturningResult =
+  /** the key to their last visit, for C-14.1 Book again */
+  | { status: 'ok'; visitToken: string }
+  | { status: 'wrong'; triesLeft: number | null }
+  | { status: 'expired' };
+
 export type CancelWhy = 'cant-make-it' | 'found-another' | 'other';
 
 export interface CustomerVisitApi {
@@ -72,6 +88,11 @@ export interface CustomerVisitApi {
   /** C-14.1 Book it: no code, the link already says who they are. 'conflict' when the time was just taken */
   rebook(token: string, startsAt: string): Promise<ConfirmedBooking>;
   /** X-05.1. glyfa's defaults until they choose: WhatsApp, reminders on, no offers */
+  /** C-14.0 Booked here before?: 'not-found' when the number never booked there */
+  findReturning(slug: string, phone: string): Promise<ReturningCheck>;
+  resendReturning(check: ReturningCheck, channel: CodeChannel): Promise<ReturningCheck>;
+  /** C-14.0b. the right code opens C-14.1 with their last visit */
+  verifyReturning(check: ReturningCheck, code: string): Promise<ReturningResult>;
   getContactPrefs(token: string): Promise<ContactPrefs>;
   saveContactPrefs(token: string, prefs: ContactPrefs): Promise<ContactPrefs>;
 }

@@ -1,6 +1,8 @@
 // the customer's side of a booking on the calendar's mock bookings. the link's token is the booking's
 // id: /visit/c2 is Ada's braids in a few days (free to change), /visit/b1 is today's. finish b1's job
-// as the owner with "Ask to confirm" on, then open /visit/b1 to confirm it
+// as the owner with "Ask to confirm" on, then open /visit/b1 to confirm it. a booking made on the
+// mock booking steps opens too, by its attempt id. "Booked here before?" (C-14.0) takes any number:
+// one that booked before finds that visit, any other finds Ada's; the code is 123456
 
 import { AuthApiError } from '../authTypes';
 import type { CalendarBooking } from '../availabilityTypes';
@@ -8,13 +10,27 @@ import type { CustomerVisit, CustomerVisitApi, CustomerVisitStatus } from '../cu
 import type { Job } from '../jobTypes';
 import { MOCK_CALENDAR_BOOKINGS, MOCK_PEOPLE } from './availabilityMock';
 import { mockSlug } from './bookingLinkMock';
-import { mockCustomerBookingApi } from './customerBookingMock';
+import { mockBookedVisit, mockCustomerBookingApi } from './customerBookingMock';
 import { mockPriceOf } from './jobMock';
 import { jobOf, saveJob } from './jobStore';
 import { MOCK_CUSTOMER_IDS, mockPrefsOf, mockSavePrefs } from './messageMock';
 import { mockServiceCatalog } from './serviceMock';
 import { addDaysToKey, lagosDateKey, lagosMinutes } from '@/lib/lagosTime';
 import type { ConfirmedBooking } from '../customerBookingTypes';
+
+const RETURNING_CODE = '123456';
+const RETURNING_TRIES = 5;
+const RETURNING_HOLD_MS = 10 * 60_000;
+const RETURNING_RESEND_MS = 30_000;
+/** code checks in progress, by id: the visit they open, the wrong tries, when it runs out */
+const returning = new Map<string, { visit: string; tries: number; until: number }>();
+
+/** their latest visit that's been, for "Booked here before?" */
+function lastVisitOf(phone: string): CalendarBooking | null {
+  const now = Date.now();
+  const past = (items: CalendarBooking[]) => items.filter((item) => item.status !== 'cancelled' && Date.parse(item.startsAt) < now).sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
+  return past(MOCK_CALENDAR_BOOKINGS.filter((item) => item.customerPhone === phone))[0] ?? past(MOCK_CALENDAR_BOOKINGS.filter((item) => item.customerFirstName === 'Ada'))[0] ?? null;
+}
 
 /** the saved customer behind the booking, or one keyed by the booking for a first-time customer */
 const customerOf = (booking: CalendarBooking) => MOCK_CUSTOMER_IDS[booking.customerFirstName] ?? `booking-${booking.id}`;
@@ -27,7 +43,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 const FREE_MS = 24 * 3_600_000;
 
 function find(token: string): CalendarBooking {
-  const found = MOCK_CALENDAR_BOOKINGS.find((item) => item.id === token);
+  const found = MOCK_CALENDAR_BOOKINGS.find((item) => item.id === token) ?? mockBookedVisit(token);
   if (!found) throw new AuthApiError('not-found', 'This link isn’t valid any more');
   return found;
 }
@@ -145,7 +161,37 @@ export const mockCustomerVisitApi: CustomerVisitApi = {
     const id = `r${Date.now()}`;
     const endsAt = new Date(Date.parse(startsAt) + service.minutes * 60_000).toISOString();
     MOCK_CALENDAR_BOOKINGS.push({ id, startsAt, endsAt, service: service.name, customerFirstName: from.customerFirstName, status: 'confirmed', staffId: from.staffId, staffName: from.staffName, customerPhone: from.customerPhone, bookedVia: 'link' });
-    return { code: codeOf(id), startsAt, endsAt, serviceName: service.name, memberId: from.staffId, memberName: from.staffName, price: service.price, depositPaid: 0, address: null } satisfies ConfirmedBooking;
+    return { code: codeOf(id), startsAt, endsAt, serviceName: service.name, memberId: from.staffId, memberName: from.staffName, price: service.price, depositPaid: 0, address: null, visitToken: id } satisfies ConfirmedBooking;
+  },
+
+  async findReturning(_slug, phone) {
+    await wait(600);
+    const visit = lastVisitOf(phone);
+    if (!visit) throw new AuthApiError('not-found', 'No booking with that number');
+    const id = crypto.randomUUID();
+    returning.set(id, { visit: visit.id, tries: 0, until: Date.now() + RETURNING_HOLD_MS });
+    return { id, token: id, channel: 'whatsapp', resendAt: Date.now() + RETURNING_RESEND_MS };
+  },
+
+  async resendReturning(check, channel) {
+    await wait(400);
+    const item = returning.get(check.id);
+    if (!item || Date.now() > item.until) throw new AuthApiError('conflict', 'The code ran out');
+    if (Date.now() < check.resendAt) throw new AuthApiError('too-many', 'Too many resends', check.resendAt);
+    return { ...check, channel, resendAt: Date.now() + RETURNING_RESEND_MS };
+  },
+
+  async verifyReturning(check, code) {
+    await wait(600);
+    const item = returning.get(check.id);
+    if (!item || Date.now() > item.until) return { status: 'expired' };
+    if (code !== RETURNING_CODE) {
+      item.tries += 1;
+      if (item.tries >= RETURNING_TRIES) throw new AuthApiError('too-many', 'Too many attempts');
+      return { status: 'wrong', triesLeft: RETURNING_TRIES - item.tries };
+    }
+    returning.delete(check.id);
+    return { status: 'ok', visitToken: item.visit };
   },
 
   async getContactPrefs(token) {

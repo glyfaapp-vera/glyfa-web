@@ -201,7 +201,7 @@ export const mockWaitlistApi: WaitlistApi = {
       bookedVia: 'link',
     };
     MOCK_CALENDAR_BOOKINGS.push(booking);
-    const confirmed: ConfirmedBooking = { code: codeOf(booking.id), startsAt: offer.startsAt, endsAt: offer.endsAt, serviceName: entry.service, memberId: booking.staffId, memberName: offer.memberName, price: offer.price, depositPaid: 0, address: null };
+    const confirmed: ConfirmedBooking = { code: codeOf(booking.id), startsAt: offer.startsAt, endsAt: offer.endsAt, serviceName: entry.service, memberId: booking.staffId, memberName: offer.memberName, price: offer.price, depositPaid: 0, address: null, visitToken: null };
     const next = { ...store, entries: store.entries.map((item) => (item.id === id ? { ...item, status: 'booked' as const, offer: null, booking: confirmed } : item)) };
     write(next);
     return toEntry(next, find(next, id));

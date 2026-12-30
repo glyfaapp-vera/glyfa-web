@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BookableService } from '@/services/customerBookingTypes';
-import { checkDetails, depositPill, earliestFree, firstName, formatPhoneTyping, groupTimes, includedLines, payLine } from './bookingRules';
+import { aboutLength, checkDetails, depositPill, earliestFree, firstName, formatPhoneTyping, groupTimes, includedLines, payLine } from './bookingRules';
 
 const service = (need: BookableService['deposit']['need'], amount = 0): BookableService => ({
   id: 's',
@@ -13,6 +13,21 @@ const service = (need: BookableService['deposit']['need'], amount = 0): Bookable
 });
 
 describe('booking rules', () => {
+  it('says roughly how long a service takes', () => {
+    expect(aboutLength(45)).toBe('45 minutes');
+    expect(aboutLength(60)).toBe('1 hour');
+    expect(aboutLength(75)).toBe('1¼ hours');
+    expect(aboutLength(150)).toBe('2½ hours');
+    expect(aboutLength(180)).toBe('3 hours');
+    expect(aboutLength(170)).toBe('2¾ hours');
+  });
+
+  it('checks an email only when one is given', () => {
+    expect(checkDetails('Amaka', '806 221 7730').errors.email).toBeUndefined();
+    expect(checkDetails('Amaka', '806 221 7730', 'amaka@').errors.email).toBeDefined();
+    expect(checkDetails('Amaka', '806 221 7730', ' amaka@mail.com ').errors.email).toBeUndefined();
+  });
+
   it('labels the deposit pill', () => {
     expect(depositPill(service('required', 2000))).toEqual({ label: 'Deposit ₦2,000', due: true });
     expect(depositPill(service('optional', 900))).toEqual({ label: 'Deposit optional', due: false });

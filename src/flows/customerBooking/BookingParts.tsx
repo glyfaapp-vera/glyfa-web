@@ -177,7 +177,7 @@ export interface SummaryRow {
 }
 
 /** desktop: "Your booking" on the right, with the total and the next button */
-export function SummaryCard({ rows, total, totalLine, action }: { rows: SummaryRow[]; total: string; totalLine: string; action: ReactNode }) {
+export function SummaryCard({ rows, total, totalLine, totalLabel = copy.summary.total, action }: { rows: SummaryRow[]; total: string; totalLine: string; totalLabel?: string; action: ReactNode }) {
   return (
     <aside className="hidden w-[400px] shrink-0 self-start overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(0,26,51,0.06)] lg:sticky lg:top-6 lg:block">
       <h2 className="font-body px-[22px] pt-5 pb-2 text-[16px] font-semibold text-[#070b19]">{copy.summary.title}</h2>
@@ -194,7 +194,7 @@ export function SummaryCard({ rows, total, totalLine, action }: { rows: SummaryR
       ))}
       <div className="font-body flex items-center gap-3 bg-[#faffcc] px-[22px] py-4">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-[#666666]">{copy.summary.total}</p>
+          <p className="text-[13px] font-medium text-[#666666]">{totalLabel}</p>
           <p className="mt-0.5 text-[12px] text-[#666666] italic">{totalLine}</p>
         </div>
         <p className="text-[20px] font-semibold text-[#070b19]">{total}</p>
@@ -205,13 +205,15 @@ export function SummaryCard({ rows, total, totalLine, action }: { rows: SummaryR
 }
 
 /** phones: the summary and the next button, pinned to the bottom */
-export function BookingBar({ title, line, action }: { title: string; line?: string; action: ReactNode }) {
+/** children go under the title in place of a line, for a second line that's a link */
+export function BookingBar({ title, line, action, children }: { title: string; line?: string; action: ReactNode; children?: ReactNode }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#e2e4e9] bg-white px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:hidden">
       <div className="mx-auto flex max-w-[560px] items-center gap-3">
         <div className="font-body min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-[#070b19]">{title}</p>
           {line && <p className="mt-0.5 truncate text-[12px] text-[#666666] italic">{line}</p>}
+          {children}
         </div>
         {action}
       </div>
@@ -256,9 +258,23 @@ export function DarkButton({ children, className, ...rest }: React.ComponentProp
 type InputProps = InputHTMLAttributes<HTMLInputElement>;
 
 /** a labelled input in the design's style: 54 tall, 16 round, an optional prefix like "NG  +234" */
-export function Field({ label, error, prefix, children }: { label: string; error?: string; prefix?: string; children: (props: InputProps) => ReactNode }) {
+export function Field({
+  label,
+  error,
+  prefix,
+  hint,
+  children,
+}: {
+  label: ReactNode;
+  error?: string;
+  prefix?: string;
+  /** a line under the box, replaced by the error */
+  hint?: string;
+  children: (props: InputProps) => ReactNode;
+}) {
   const id = useId();
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   return (
     <div className="font-body flex flex-col gap-2">
       <label htmlFor={id} className="text-[13px] font-medium text-[#666666]">
@@ -280,14 +296,20 @@ export function Field({ label, error, prefix, children }: { label: string; error
         {children({
           id,
           'aria-invalid': error ? true : undefined,
-          'aria-describedby': error ? errorId : undefined,
+          'aria-describedby': error ? errorId : hint ? hintId : undefined,
           className: 'min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[#070b19] outline-none placeholder:text-[#a6abb2]',
         })}
       </div>
-      {error && (
+      {error ? (
         <p id={errorId} className="text-[13px] text-[#bf2626]">
           {error}
         </p>
+      ) : (
+        hint && (
+          <p id={hintId} className="text-[12px] text-[#666666] italic">
+            {hint}
+          </p>
+        )
       )}
     </div>
   );

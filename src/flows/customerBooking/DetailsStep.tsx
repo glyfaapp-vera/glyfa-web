@@ -27,10 +27,10 @@ export function DetailsStep({ service, personName }: { service: BookableService;
   const withWho = personName ? copy.summary.withPerson(service.name, personName) : copy.summary.withAnyone(service.name);
 
   function check() {
-    const result = checkDetails(draft.name, draft.phone);
+    const result = checkDetails(draft.name, draft.phone, draft.email);
     setErrors(result.errors);
     setTried(true);
-    return result.e164 !== null && !result.errors.name;
+    return result.e164 !== null && !result.errors.name && !result.errors.email;
   }
 
   async function next() {
@@ -40,7 +40,7 @@ export function DetailsStep({ service, personName }: { service: BookableService;
   }
 
   // after a first try, errors clear as they're fixed
-  const recheck = (name: string, phone: string) => tried && setErrors(checkDetails(name, phone).errors);
+  const recheck = (name: string, phone: string, email: string) => tried && setErrors(checkDetails(name, phone, email).errors);
 
   return (
     <>
@@ -64,7 +64,7 @@ export function DetailsStep({ service, personName }: { service: BookableService;
                 value={draft.name}
                 onChange={(event) => {
                   update({ name: event.target.value });
-                  recheck(event.target.value, draft.phone);
+                  recheck(event.target.value, draft.phone, draft.email);
                 }}
               />
             )}
@@ -80,12 +80,37 @@ export function DetailsStep({ service, personName }: { service: BookableService;
                 onChange={(event) => {
                   const phone = formatPhoneTyping(event.target.value);
                   update({ phone });
-                  recheck(draft.name, phone);
+                  recheck(draft.name, phone, draft.email);
                 }}
               />
             )}
           </Field>
         </div>
+        <Field
+          label={
+            <>
+              <span className="lg:hidden">{details.email}</span>
+              <span className="hidden lg:inline">{details.emailDesktop}</span>
+            </>
+          }
+          hint={isDesktop ? undefined : details.emailHint}
+          error={errors.email}
+        >
+          {(props) => (
+            <input
+              {...props}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder={details.emailPlaceholder}
+              value={draft.email}
+              onChange={(event) => {
+                update({ email: event.target.value });
+                recheck(draft.name, draft.phone, event.target.value);
+              }}
+            />
+          )}
+        </Field>
         <Field label={details.note}>
           {(props) => <input {...props} placeholder={details.notePlaceholder} maxLength={2000} value={draft.note} onChange={(event) => update({ note: event.target.value })} />}
         </Field>
