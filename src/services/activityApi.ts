@@ -1,8 +1,10 @@
-// mock only until the backend has an activity log endpoint
+// the activity log (M-46) is live with 'activity'
 
 import type { ActivityApi } from './activityTypes';
+import { isLive } from './backendLive';
 import { mockActivityApi } from './mock/activityMock';
+import { realActivityApi } from './real/activityReal';
 
 export * from './activityTypes';
 
-export const activityApi: ActivityApi = mockActivityApi;
+export const activityApi: ActivityApi = isLive('activity') ? realActivityApi : mockActivityApi;

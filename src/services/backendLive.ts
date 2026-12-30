@@ -14,6 +14,8 @@ export const BACKEND_LIVE = {
   /** passkeys and app unlock */
   security: false,
   team: false,
+  /** the activity log (M-46) */
+  activity: true,
   /** backup owner and takeover requests (X-04) */
   backupOwner: true,
   payout: false,

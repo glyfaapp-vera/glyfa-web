@@ -111,9 +111,9 @@ describe('an offered time, from the message link', () => {
 
   it('reads the time held for them with the token', async () => {
     fetchMock.mockResolvedValueOnce(ok(offer));
-    const entry = await realWaitlistApi.getEntry('w1', link);
+    const held = await realWaitlistApi.getEntry('w1', link);
     expect(sent(0).url).toContain('/customer-booking/waitlist/w1/offer?token=one-time');
-    expect(entry).toMatchObject({
+    expect(held).toMatchObject({
       id: 'w1',
       businessSlug: 'ngozis-studio',
       customerFirstName: 'Amaka',
@@ -129,18 +129,20 @@ describe('an offered time, from the message link', () => {
 
   it('books when taking needs nothing more', async () => {
     fetchMock.mockResolvedValueOnce(ok(offer)).mockResolvedValueOnce(ok({ attemptId: 'a1', status: 'completed', nextAction: 'booked', booking: { code: 'GLY-9', startsAt: offer.startsAt, endsAt: '2027-01-20T16:30:00.000Z', serviceName: 'Weave', priceKobo: 1_000_000 } }));
-    const entry = await realWaitlistApi.take('w1', link);
+    const taken = await realWaitlistApi.take('w1', link);
     expect(sent(1)).toMatchObject({ method: 'POST', body: { token: 'one-time' } });
-    expect(entry).toMatchObject({ status: 'booked', booking: { code: 'GLY-9' } });
+    expect(taken).toMatchObject({ status: 'booked', booking: { code: 'GLY-9' } });
   });
 
   it('carries on to the deposit, or straight to the payment page', async () => {
     fetchMock.mockResolvedValueOnce(ok(offer)).mockResolvedValueOnce(ok({ attemptId: 'a1', attemptToken: 'tok', status: 'verified', nextAction: 'pay_deposit', depositKobo: 200_000 }));
     expect((await realWaitlistApi.take('w1', link)).continueWith).toMatchObject({ attempt: { id: 'a1', token: 'tok', slug: 'ngozis-studio' }, step: { kind: 'deposit-choice', amount: 2000 } });
 
-    // no token in the answer, as in Swagger: only the payment page can go on
-    fetchMock.mockResolvedValueOnce(ok(offer)).mockResolvedValueOnce(ok({ attemptId: 'a1', status: 'awaiting_payment', nextAction: 'payment_required', depositKobo: 200_000, payment: { checkoutUrl: 'https://checkout.paystack.com/x' } }));
-    expect((await realWaitlistApi.take('w1', link)).continueWith?.step).toMatchObject({ kind: 'payment-required', checkoutUrl: 'https://checkout.paystack.com/x' });
+    // no attemptToken, as on staging: the customer session's key, else the link's token, carries on
+    fetchMock.mockResolvedValueOnce(ok(offer)).mockResolvedValueOnce(ok({ attemptId: 'a1', status: 'verified', nextAction: 'deposit_choice', depositKobo: 200_000, customerSession: { accessToken: 'session-key' } }));
+    expect((await realWaitlistApi.take('w1', link)).continueWith).toMatchObject({ attempt: { id: 'a1', token: 'session-key' }, step: { kind: 'deposit-choice' } });
+    fetchMock.mockResolvedValueOnce(ok(offer)).mockResolvedValueOnce(ok({ attemptId: 'a1', status: 'verified', nextAction: 'deposit_choice', depositKobo: 200_000 }));
+    expect((await realWaitlistApi.take('w1', link)).continueWith?.attempt.token).toBe('one-time');
   });
 
   it('says the time went when the offer ran out, and skips with the token', async () => {
