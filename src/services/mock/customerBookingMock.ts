@@ -1,13 +1,15 @@
 // the customer booking flow (C-01 to C-07) on mock data, at /book/ngozi-s-hair-studio/services.
 // the code is 123456; 000000 acts as a hold that ran out; anything else is a wrong try.
 // 3:00 pm is always taken by someone else while the customer checks, to show C.10.
-// a required deposit goes to a pretend payment page that comes straight back as paid
+// a required deposit goes to a pretend payment page that comes straight back as paid, except for a
+// phone number ending 0000: its first payment fails, to show C.8b
 
 import { DEFAULT_HOURS, weekdayOf as weekdayOfDate } from '@/flows/profile/profileRules';
 import { depositAmount } from '@/flows/services/serviceRules';
 import { openTimes } from '@/lib/availability';
 import { addDaysToKey, lagosDateKey, lagosIso, lagosMinutes } from '@/lib/lagosTime';
 import { AuthApiError } from '../authTypes';
+import type { CalendarBooking } from '../availabilityTypes';
 import type {
   BookableService,
   BookingAttempt,
@@ -56,6 +58,8 @@ interface StoredAttempt {
   email: string | null;
   depositPaid: number;
   booking: ConfirmedBooking | null;
+  /** a phone ending 0000 has had its failed payment */
+  failedOnce?: boolean;
 }
 
 function readStore(): Record<string, StoredAttempt> {
@@ -157,6 +161,8 @@ function bookingFrom(item: StoredAttempt): ConfirmedBooking {
     price: service.price,
     depositPaid: item.depositPaid,
     address: '14 Admiralty Way, Lekki, Lagos',
+    // the booking's own page (/visit/:token) reads it back with mockBookedVisit
+    visitToken: item.attempt.id,
   };
 }
 
@@ -187,6 +193,26 @@ function save(item: StoredAttempt) {
   const store = readStore();
   store[item.attempt.id] = item;
   writeStore(store);
+}
+
+/** a booking made through these steps, as the calendar would hold it, for its /visit/:token pages */
+export function mockBookedVisit(token: string): CalendarBooking | null {
+  const item = readStore()[token];
+  if (!item?.booking) return null;
+  const person = MOCK_PEOPLE.find((p) => p.id === item.memberId);
+  return {
+    id: token,
+    startsAt: item.booking.startsAt,
+    endsAt: item.booking.endsAt,
+    service: item.booking.serviceName,
+    customerFirstName: item.request.name.split(' ')[0] ?? item.request.name,
+    status: 'confirmed',
+    staffId: item.memberId,
+    staffName: person?.name ?? item.booking.memberName,
+    customerPhone: item.request.phone,
+    bookedVia: 'link',
+    depositPaid: item.depositPaid,
+  };
 }
 
 export const mockCustomerBookingApi: CustomerBookingApi = {
@@ -357,6 +383,10 @@ export const mockCustomerBookingApi: CustomerBookingApi = {
     const store = readStore();
     const item = store[id];
     if (!item) return 'failed';
+    if (item.request.phone.endsWith('0000') && !item.failedOnce) {
+      writeStore({ ...store, [id]: { ...item, failedOnce: true } });
+      return 'failed';
+    }
     item.depositPaid = serviceOf(item.request.serviceId).deposit.amount;
     item.booking = bookingFrom(item);
     writeStore({ ...store, [id]: item });

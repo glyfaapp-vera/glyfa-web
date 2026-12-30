@@ -10,14 +10,15 @@ import { useIsDesktop } from '@/lib/useMediaQuery';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AuthApiError } from '@/services/authTypes';
 import { customerBookingApi } from '@/services/customerBookingApi';
-import type { BookableService, BookingBusiness } from '@/services/customerBookingTypes';
+import type { BookableService, BookingBusiness, NextStep } from '@/services/customerBookingTypes';
 import { LoadFailed } from '../customers/LoadFailed';
 import { BookedStep } from './BookedStep';
 import { BOOKING_STEPS, BookingContext, DRAFT_KEY, emptyDraft, useBooking, type BookingDraft, type BookingStep } from './bookingDraft';
 import { checkDetails } from './bookingRules';
 import { DesktopTopBar, PhoneHeader } from './BookingParts';
 import { CodeStep } from './CodeStep';
-import { DepositStep, PaidStep } from './DepositStep';
+import { DepositStep, PaidStep, type DepositNext } from './DepositStep';
+import { ReturningStep } from './ReturningStep';
 import { DetailsStep } from './DetailsStep';
 import { ReviewStep, TakenSheet } from './ReviewStep';
 import { ServicesStep } from './ServicesStep';
@@ -39,7 +40,8 @@ export function CustomerBookingFlow() {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
   const [stored, setStored] = usePersistentState<BookingDraft>(DRAFT_KEY, emptyDraft(slug));
-  const draft = stored.slug === slug ? stored : emptyDraft(slug);
+  // a draft saved before a field was added gets its default
+  const draft = useMemo(() => (stored.slug === slug ? { ...emptyDraft(slug), ...stored } : emptyDraft(slug)), [stored, slug]);
   const update = useCallback((change: Partial<BookingDraft>) => setStored((current) => ({ ...(current.slug === slug ? current : emptyDraft(slug)), ...change })), [slug, setStored]);
   const go = useCallback((target: BookingStep, options: { replace?: boolean } = {}) => navigate(`/book/${slug}/${target}`, options), [navigate, slug]);
 
@@ -103,6 +105,7 @@ const BACK: Partial<Record<BookingStep, BookingStep | 'profile'>> = {
   details: 'time',
   review: 'details',
   code: 'review',
+  again: 'services',
 };
 
 function Steps({ step, reference }: { step: BookingStep; reference: string | null }) {
@@ -121,15 +124,15 @@ function Steps({ step, reference }: { step: BookingStep; reference: string | nul
 
   // each step needs what came before it; anything missing goes back to the first gap
   let redirect: BookingStep | null = null;
-  if (draft.booking && step !== 'booked') redirect = step === 'services' ? null : 'booked';
+  if (draft.booking && step !== 'booked') redirect = step === 'services' || step === 'again' ? null : 'booked';
   else if (step === 'booked' && !draft.booking) redirect = 'services';
-  else if (step !== 'services' && step !== 'paid' && !service) redirect = 'services';
+  else if (step !== 'services' && step !== 'paid' && step !== 'again' && !service) redirect = 'services';
   else if (step === 'who' && isDesktop) redirect = 'time';
   else if ((step === 'details' || step === 'review') && !draft.startsAt) redirect = 'time';
   else if (step === 'review' && !detailsOk) redirect = 'details';
   else if (step === 'review' && isDesktop && draft.next?.kind !== 'select-time') redirect = 'details';
   else if (step === 'code' && !draft.attempt) redirect = draft.startsAt ? 'details' : 'time';
-  else if (step === 'deposit' && draft.next?.kind !== 'deposit-choice' && draft.next?.kind !== 'email-required') redirect = draft.attempt ? 'code' : 'time';
+  else if (step === 'deposit' && !isDepositNext(draft.next)) redirect = draft.attempt ? 'code' : 'time';
   if (redirect && redirect !== step) return <Navigate to={`/book/${business.slug}/${redirect}`} replace />;
 
   // starting again after a finished booking
@@ -159,10 +162,13 @@ function Steps({ step, reference }: { step: BookingStep; reference: string | nul
       content = <CodeStep service={service!} personName={personName} />;
       break;
     case 'deposit':
-      content = draft.next && (draft.next.kind === 'deposit-choice' || draft.next.kind === 'email-required') ? <DepositStep service={service!} step={draft.next} /> : null;
+      content = isDepositNext(draft.next) ? <DepositStep service={service!} personName={personName} step={draft.next} /> : null;
       break;
     case 'paid':
-      content = <PaidStep reference={reference} />;
+      content = <PaidStep reference={reference} service={service} personName={personName} />;
+      break;
+    case 'again':
+      content = <ReturningStep />;
       break;
     case 'booked':
       return (
@@ -182,6 +188,8 @@ function Steps({ step, reference }: { step: BookingStep; reference: string | nul
     </Page>
   );
 }
+
+const isDepositNext = (next: NextStep | null): next is DepositNext => next?.kind === 'deposit-choice' || next?.kind === 'email-required' || next?.kind === 'payment-required';
 
 /** back on the first step after booking: the old booking is done, so start a fresh draft */
 function StartOver() {

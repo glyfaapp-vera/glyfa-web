@@ -167,6 +167,8 @@ export function toBooking(raw: unknown, fallback: Partial<ConfirmedBooking> = {}
     price: naira(source.priceKobo) ?? num(pick(source, 'price', 'totalAmount')) ?? num(service.price) ?? fallback.price ?? 0,
     depositPaid: naira(pick(source, 'depositPaidKobo', 'amountPaidKobo')) ?? num(pick(source, 'depositPaid', 'amountPaid')) ?? fallback.depositPaid ?? 0,
     address: text(pick(source, 'address', 'businessAddress')) ?? fallback.address ?? null,
+    // not in the docs yet: the manage link's key, if a confirm response starts carrying one
+    visitToken: text(pick(source, 'manageToken', 'visitToken', 'customerToken')) ?? fallback.visitToken ?? null,
   };
 }
 

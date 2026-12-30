@@ -11,7 +11,7 @@ import { customerBookingApi } from '@/services/customerBookingApi';
 import { LoadFailed } from '../customers/LoadFailed';
 import { formatNaira } from '../services/serviceRules';
 import { useBooking } from './bookingDraft';
-import { endOf, groupTimes, payLine } from './bookingRules';
+import { aboutLength, endOf, groupTimes, payLine } from './bookingRules';
 import { BookingBar, ContinueIcon, DarkButton, DesktopSteps, Icon, PhoneProgress, StepHeading, SummaryCard } from './BookingParts';
 import { PersonAvatar } from './PersonAvatar';
 import { useAfterNext } from './useAfterNext';
@@ -111,6 +111,7 @@ export function TimeStep({ service }: { service: BookableService }) {
                   onPick={(iso) => update({ startsAt: iso })}
                   onNextFree={(iso) => update({ date: lagosDateKey(iso), startsAt: iso })}
                   onJoin={canJoinWaitlist ? () => setJoining(true) : undefined}
+                  note={time.startTimes(service.name, aboutLength(service.minutes))}
                 />
               )}
             </>
@@ -243,6 +244,7 @@ export function DayTimesPanel({
   onPick,
   onNextFree,
   onJoin,
+  note,
 }: {
   slug: string;
   memberId: string | null;
@@ -253,6 +255,8 @@ export function DayTimesPanel({
   onNextFree: (iso: string) => void;
   /** M-21.1, on the booking steps only */
   onJoin?: () => void;
+  /** under the times (C.4: they're start times) */
+  note?: string;
 }) {
   const times = useTimesAt(slug, service.id, memberId, day.status === 'full' ? null : day.date);
 
@@ -266,6 +270,7 @@ export function DayTimesPanel({
     <div className="flex flex-col gap-5 lg:gap-[22px]">
       {morning.length > 0 && <TimeGroup label={time.morning} times={morning} startsAt={startsAt} onPick={onPick} />}
       {afternoon.length > 0 && <TimeGroup label={time.afternoon} times={afternoon} startsAt={startsAt} onPick={onPick} />}
+      {note && <p className="font-body text-[12px] text-[#666666] italic">{note}</p>}
     </div>
   );
 }

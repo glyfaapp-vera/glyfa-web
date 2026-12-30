@@ -22,6 +22,8 @@ export const customerVisitCopy = {
     cancel: 'Cancel booking',
     freeUntil: (when: string) => `Free until ${when}`,
     pastFree: 'Free cancellation has ended',
+    reach: 'How we reach you',
+    reachLine: 'WhatsApp or SMS, reminders and offers',
     note: (business: string) => `Changes and cancellations are free up to 24 hours before. After that, please message ${business}.`,
     message: (business: string) => `Message ${business}`,
   },

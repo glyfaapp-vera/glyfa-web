@@ -49,14 +49,29 @@ export function earliestFree(providers: readonly Provider[]): string | null {
 export interface DetailsErrors {
   name?: string;
   phone?: string;
+  email?: string;
 }
 
-export function checkDetails(name: string, phone: string): { errors: DetailsErrors; e164: string | null } {
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const isEmail = (value: string) => EMAIL.test(value.trim());
+
+/** the email is optional: only one that's filled in is checked */
+export function checkDetails(name: string, phone: string, email = ''): { errors: DetailsErrors; e164: string | null } {
   const errors: DetailsErrors = {};
   if (!name.trim()) errors.name = copy.details.errors.name;
+  if (email.trim() && !isEmail(email)) errors.email = copy.details.errors.email;
   const checked = checkNigerianPhone(phone);
   if (!checked.ok) errors.phone = checked.reason === 'too-short' ? copy.details.errors.phoneShort : copy.details.errors.phoneInvalid;
   return { errors, e164: checked.ok ? checked.e164 : null };
+}
+
+/** C.4's "about 2½ hours": minutes under an hour, then hours to the quarter */
+export function aboutLength(minutes: number): string {
+  if (minutes < 60) return `${minutes} minutes`;
+  const quarters = Math.round(minutes / 15);
+  const whole = Math.floor(quarters / 4);
+  const part = ['', '¼', '½', '¾'][quarters % 4];
+  return `${whole}${part} ${whole === 1 && !part ? 'hour' : 'hours'}`;
 }
 
 /** "806 221 7730" as it's typed, without the leading 0 the +234 replaces */

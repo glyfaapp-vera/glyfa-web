@@ -118,6 +118,18 @@ export function ManageView({ visit, onChange, onChangeTime }: { visit: CustomerV
             <Icon src={chevronRight} />
           </button>
         </li>
+        <li className="border-t border-[#e2e4e9]">
+          <Link to={`/visit/${encodeURIComponent(visit.token)}/contact`} className={row}>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#f4f5f7]">
+              <Icon src={chat} className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold text-[#070b19]">{copy.manage.reach}</span>
+              <span className="mt-0.5 block text-[13px] text-[#666666]">{copy.manage.reachLine}</span>
+            </span>
+            <Icon src={chevronRight} />
+          </Link>
+        </li>
       </ul>
       <InfoNote>{copy.manage.note(business)}</InfoNote>
       {cancelling && (

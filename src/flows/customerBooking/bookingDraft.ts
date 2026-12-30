@@ -1,9 +1,10 @@
 import { createContext, useContext } from 'react';
 import type { BookableService, BookingAttempt, BookingBusiness, BookingRequest, ConfirmedBooking, NextStep } from '@/services/customerBookingTypes';
 
-export type BookingStep = 'services' | 'who' | 'time' | 'details' | 'review' | 'code' | 'deposit' | 'paid' | 'booked';
+/** 'again' is C-14.0 Booked here before?, off the services step */
+export type BookingStep = 'services' | 'who' | 'time' | 'details' | 'review' | 'code' | 'deposit' | 'paid' | 'booked' | 'again';
 
-export const BOOKING_STEPS: readonly BookingStep[] = ['services', 'who', 'time', 'details', 'review', 'code', 'deposit', 'paid', 'booked'];
+export const BOOKING_STEPS: readonly BookingStep[] = ['services', 'who', 'time', 'details', 'review', 'code', 'deposit', 'paid', 'booked', 'again'];
 
 /** kept per tab, so a refresh or the payment page's return picks up where it was */
 export interface BookingDraft {
@@ -17,8 +18,12 @@ export interface BookingDraft {
   name: string;
   /** as typed, "806 221 7730" */
   phone: string;
+  /** optional on the details step, for the deposit receipt */
+  email: string;
   note: string;
   reminders: boolean;
+  /** C.8a's pick. the backend doesn't take it yet: Paystack's page offers every way */
+  payWith: PayMethod;
   /** the time being held while the phone is checked */
   attempt: BookingAttempt | null;
   /** made once per request, so a repeat is matched to the first */
@@ -32,6 +37,8 @@ export interface BookingDraft {
   rechoosing: boolean;
 }
 
+export type PayMethod = 'card' | 'transfer' | 'ussd';
+
 export const DRAFT_KEY = 'glyfa.customerBooking';
 
 export const emptyDraft = (slug: string): BookingDraft => ({
@@ -42,8 +49,10 @@ export const emptyDraft = (slug: string): BookingDraft => ({
   startsAt: null,
   name: '',
   phone: '',
+  email: '',
   note: '',
   reminders: true,
+  payWith: 'card',
   attempt: null,
   attemptKey: null,
   sent: null,
