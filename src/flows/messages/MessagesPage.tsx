@@ -23,8 +23,8 @@ import clock from '@/assets/icons/solar-clock-circle.svg';
 import closeCircle from '@/assets/icons/solar-close-circle.svg';
 import restart from '@/assets/icons/solar-restart.svg';
 
-const KINDS: readonly MessageKind[] = ['confirmed', 'day-before', 'two-hours', 'changed', 'thank-you'];
-const ICONS: Record<MessageKind, string> = { confirmed: checkCircle, 'day-before': calendar, 'two-hours': clock, changed: restart, 'thank-you': chat };
+const KINDS: readonly MessageKind[] = ['confirmed', 'day-before', 'two-hours', 'changed', 'thank-you', 'miss-you'];
+const ICONS: Record<MessageKind, string> = { confirmed: checkCircle, 'day-before': calendar, 'two-hours': clock, changed: restart, 'thank-you': chat, 'miss-you': chat };
 /** desktop opens with the one the design shows */
 const FIRST: MessageKind = 'day-before';
 
@@ -112,7 +112,7 @@ export function MessagesPage() {
   const shown = low ? settings.messages.filter((item) => !ALWAYS_SENT.includes(item.kind)) : settings.messages;
 
   return (
-    <div className="animate-step font-body flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-7">
+    <div className="animate-step font-body flex flex-col gap-5 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-7 lg:pb-0">
       <div className="flex flex-col gap-5">
         <div className="lg:hidden">{back}</div>
         <div>

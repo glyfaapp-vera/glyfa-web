@@ -8,28 +8,34 @@ export function defaultWording(kind: MessageKind, business: string): { whatsapp:
   switch (kind) {
     case 'confirmed':
       return {
-        whatsapp: `Hi {Name}, you’re booked for {Service} with {Staff} at ${business}, {Time}. Need to change it? {Change link}`,
-        sms: `${business}: {Name}, you’re booked for {Service}, {Time}. Change: {Change link}`,
+        whatsapp: `Hi {Name}, you’re booked for {Service} with {Staff} at ${business}, {Time}. Need to change it? {Change or cancel link}`,
+        sms: `${business}: {Name}, you’re booked for {Service}, {Time}. Change: {Change or cancel link}`,
       };
     case 'day-before':
       return {
-        whatsapp: `Hi {Name}, see you tomorrow at {Time} for {Service} with {Staff} at ${business}. Need to change it? {Change link}`,
-        sms: `${business}: see you tomorrow at {Time}, {Name}. Change: {Change link}`,
+        whatsapp: `Hi {Name}, see you tomorrow at {Time} for {Service} with {Staff} at ${business}. Need to change it? {Change or cancel link}`,
+        sms: `${business}: see you tomorrow at {Time}, {Name}. Change: {Change or cancel link}`,
       };
     case 'two-hours':
       return {
-        whatsapp: `See you at {Time}, {Name}. Directions and your booking: {Change link}`,
-        sms: `${business}: see you at {Time}. Directions: {Change link}`,
+        whatsapp: `See you at {Time}, {Name}. Directions and your booking: {Change or cancel link}`,
+        sms: `${business}: see you at {Time}. Directions: {Change or cancel link}`,
       };
     case 'changed':
       return {
-        whatsapp: `Hi {Name}, your {Service} with {Staff} at ${business} has changed. See the details: {Change link}`,
-        sms: `${business}: your booking changed. Details: {Change link}`,
+        whatsapp: `Hi {Name}, your {Service} with {Staff} at ${business} has changed. See the details: {Change or cancel link}`,
+        sms: `${business}: your booking changed. Details: {Change or cancel link}`,
       };
     case 'thank-you':
       return {
-        whatsapp: `Thanks for coming in, {Name}. Book your next {Service} with {Staff} at ${business}: {Change link}`,
-        sms: `${business}: thanks, {Name}. Book again: {Change link}`,
+        whatsapp: `Thanks for coming in, {Name}. Book your next {Service} with {Staff} at ${business}: {Change or cancel link}`,
+        sms: `${business}: thanks, {Name}. Book again: {Change or cancel link}`,
+      };
+    // TODO(design): M-40.1 adds "We miss you" without its wording; this follows the thank-you message
+    case 'miss-you':
+      return {
+        whatsapp: `Hi {Name}, it’s been a while. Book your next {Service} with {Staff} at ${business}: {Change or cancel link}`,
+        sms: `${business}: we miss you, {Name}. Book again: {Change or cancel link}`,
       };
   }
 }
@@ -58,6 +64,7 @@ export const messageCopy = {
     'two-hours': { title: 'Reminder: 2 hours before', line: 'Short, with directions', editTitle: '2-hour reminder' },
     changed: { title: 'Visit moved or cancelled', line: 'Whenever it changes', editTitle: 'Visit moved or cancelled' },
     'thank-you': { title: 'Thank you and rebook', line: 'After a visit is done', editTitle: 'Thank you and rebook' },
+    'miss-you': { title: 'We miss you', line: 'When someone hasn’t visited in 8 weeks', editTitle: 'We miss you' },
   } satisfies Record<MessageKind, { title: string; line: string; editTitle: string }>,
   always: 'Always',
   edit: (title: string) => `Edit ${title.toLowerCase()}`,
@@ -69,7 +76,7 @@ export const messageCopy = {
     channel: 'Channel',
     preview: (name: string) => `Preview · what ${name} sees`,
     /** when the preview's message arrives */
-    previewTime: { confirmed: '2:14 pm', 'day-before': '6:00 pm', 'two-hours': '8:00 am', changed: '9:30 am', 'thank-you': '1:30 pm' } satisfies Record<MessageKind, string>,
+    previewTime: { confirmed: '2:14 pm', 'day-before': '6:00 pm', 'two-hours': '8:00 am', changed: '9:30 am', 'thank-you': '1:30 pm', 'miss-you': '11:00 am' } satisfies Record<MessageKind, string>,
     message: 'Message',
     count: (length: number, max: number) => `${length} / ${max}`,
     tooLong: (max: number) => `Keep it to ${max} characters.`,
@@ -80,7 +87,9 @@ export const messageCopy = {
     resetDone: 'Back to glyfa’s wording.',
     save: 'Save',
     saved: 'Message saved.',
-    tokens: ['Name', 'Time', 'Service', 'Staff', 'Change link'] as const,
+    /** M-40.2, on the WhatsApp tab */
+    metaNote: 'On WhatsApp, Meta has to approve the wording first. You can fill in the details, but changes to the wording only go out by SMS until it’s approved.',
+    tokens: ['Name', 'Time', 'Service', 'Staff', 'Change or cancel link'] as const,
   },
   sent: {
     back: (name: string) => `${name}’s visit`,
@@ -91,7 +100,7 @@ export const messageCopy = {
     status: { sent: 'Sent', delivered: 'Delivered', read: 'Read', failed: 'Not delivered' } satisfies Record<DeliveryStatus, string>,
     fellBack: (kind: string, name: string) => `${kind} didn’t reach ${name} on WhatsApp`,
     fellBackLine: (time: string) => `We sent it by SMS instead. It was delivered at ${time}.`,
-    shortKind: { confirmed: 'Confirmation', 'day-before': 'Day-before reminder', 'two-hours': '2-hour reminder', changed: 'Change message', 'thank-you': 'Thank-you message' } satisfies Record<MessageKind, string>,
+    shortKind: { confirmed: 'Confirmation', 'day-before': 'Day-before reminder', 'two-hours': '2-hour reminder', changed: 'Change message', 'thank-you': 'Thank-you message', 'miss-you': 'We miss you message' } satisfies Record<MessageKind, string>,
     none: 'Nothing has been sent about this visit yet.',
     noneToCustomer: (name: string) => `Nothing has been sent to ${name} yet.`,
     loadFailed: 'We could not load the messages.',
@@ -116,7 +125,7 @@ export const messageCopy = {
     /** M-40.3's line under the log */
     summary: (name: string, channel: 'whatsapp' | 'sms', reminders: boolean, offers: boolean) =>
       `${name} chose ${channel === 'whatsapp' ? 'WhatsApp with SMS as backup' : 'SMS only'}. They get ${reminders ? 'reminders' : 'no reminders'} ${offers ? 'and offers' : 'but no offers'}.`,
-    lastKind: { confirmed: 'Confirmation', 'day-before': 'Reminder', 'two-hours': 'Reminder', changed: 'Change', 'thank-you': 'Thank you' } satisfies Record<MessageKind, string>,
+    lastKind: { confirmed: 'Confirmation', 'day-before': 'Reminder', 'two-hours': 'Reminder', changed: 'Change', 'thank-you': 'Thank you', 'miss-you': 'We miss you' } satisfies Record<MessageKind, string>,
   },
   reach: {
     title: 'How should we reach you?',

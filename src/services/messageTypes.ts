@@ -2,7 +2,7 @@
 // on WhatsApp, or by SMS when WhatsApp fails. changes and cancellations always send; the customer's
 // own choices can't be changed by the owner. times are ISO 8601
 
-export type MessageKind = 'confirmed' | 'day-before' | 'two-hours' | 'changed' | 'thank-you';
+export type MessageKind = 'confirmed' | 'day-before' | 'two-hours' | 'changed' | 'thank-you' | 'miss-you';
 
 /** the ones that can't be turned off */
 export const ALWAYS_SENT: readonly MessageKind[] = ['confirmed', 'changed'];
@@ -13,7 +13,7 @@ export interface MessageSetting {
   kind: MessageKind;
   /** always true for the ones that always send */
   on: boolean;
-  /** the wording, with {Name}, {Time}, {Service}, {Staff} and {Change link} filled in when it's sent */
+  /** the wording, with {Name}, {Time}, {Service}, {Staff} and {Change or cancel link} filled in when it's sent */
   whatsapp: string;
   sms: string;
   /** the owner changed glyfa's wording */

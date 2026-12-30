@@ -146,6 +146,7 @@ export function MessageEditor({ setting, layout, onSaved }: { setting: MessageSe
             </button>
           ))}
         </div>
+        {channel === 'whatsapp' && <p className="text-[12px] leading-4 text-[#666666]">{copy.editor.metaNote}</p>}
       </div>
 
       {layout === 'page' ? (
