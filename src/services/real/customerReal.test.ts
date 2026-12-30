@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeStoredSession } from '@/session/sessionStore';
-import { realCustomerApi as api, toCustomerVisits } from './customerReal';
+import { realCustomerApi as api, toCustomer, toCustomerVisits } from './customerReal';
 
 const BASE = '/business/customers';
 const fetchMock = vi.fn();
@@ -32,6 +32,8 @@ beforeEach(() => {
   routes = {};
   writeStoredSession({ token: 'access-1', refreshToken: 'refresh-1', user: { displayName: 'Ngozi' } } as Parameters<typeof writeStoredSession>[0]);
   fetchMock.mockReset().mockImplementation(async (url: string, init: RequestInit) => {
+    // a picked photo, turned into a file for the upload
+    if (url.startsWith('data:')) return new Response(new Blob(['x'], { type: 'image/jpeg' }));
     const key = `${init.method ?? 'GET'} ${url.slice(url.indexOf(BASE))}`;
     const handler = routes[key];
     if (!handler) throw new Error(`unexpected ${key}`);
@@ -214,5 +216,33 @@ describe("a customer's visits", () => {
       ['b1', 'done'],
     ]);
     expect(result).toMatchObject({ visitCount: 2, lastVisitAt: '2026-12-01T10:00:00.000Z', usualGapDays: 42 });
+  });
+});
+
+describe("a customer's photo (M-06.5)", () => {
+  const photo = 'data:image/jpeg;base64,eA==';
+
+  it('shows the photo the backend has', () => {
+    const read = (over: object) => toCustomer(customer(over) as Parameters<typeof toCustomer>[0]).photoUrl;
+    expect(read({ profilePicture: 'https://res.cloudinary.com/x/c1.webp' })).toBe('https://res.cloudinary.com/x/c1.webp');
+    expect(read({})).toBeNull();
+  });
+
+  it('puts the photo up once the customer is saved', async () => {
+    let sent: FormData | undefined;
+    routes[`POST ${BASE}`] = () => customer({ source: 'manual' });
+    routes[`PUT ${BASE}/c1/profile-picture`] = (init) => {
+      sent = init.body as FormData;
+      return { customerId: 'c1', profilePicture: 'https://res.cloudinary.com/x/c1.webp' };
+    };
+    const added = await api.addCustomer({ name: 'Ada Okafor', phone: '+2348035550142', note: '', agreed: false, photo });
+    expect(added.photoUrl).toBe('https://res.cloudinary.com/x/c1.webp');
+    expect(sent!.get('image')).toBeInstanceOf(Blob);
+  });
+
+  it('still saves the customer when the photo does not go up', async () => {
+    routes[`POST ${BASE}`] = () => customer({ source: 'manual' });
+    routes[`PUT ${BASE}/c1/profile-picture`] = () => new Failure(503);
+    await expect(api.addCustomer({ name: 'Ada Okafor', phone: '+2348035550142', note: '', agreed: false, photo })).resolves.toMatchObject({ id: 'c1', photoUrl: null });
   });
 });
