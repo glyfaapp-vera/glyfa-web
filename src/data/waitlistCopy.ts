@@ -4,7 +4,8 @@
 import type { DayPart } from '@/services/waitlistTypes';
 
 export const rebookCopy = {
-  title: (name: string) => `Welcome back, ${name}`,
+  // the backend doesn't always know their name: then it's left off
+  title: (name: string) => (name ? `Welcome back, ${name}` : 'Welcome back'),
   line: 'Book the same again? It takes one tap.',
   /** "Braids with Chioma" */
   what: (service: string, staff: string) => `${service} with ${staff}`,
@@ -25,7 +26,7 @@ export const rebookCopy = {
   failed: 'That didn’t work',
   loadFailed: 'We could not load your last booking.',
   retry: 'Try again',
-  bookedTitle: (name: string) => `Booked again, ${name}`,
+  bookedTitle: (name: string) => (name ? `Booked again, ${name}` : 'Booked again'),
   bookedLine: 'Same as last time. Details are on your WhatsApp.',
   times: 'Free times',
 };
@@ -101,7 +102,7 @@ export const waitlistCopy = {
   take: 'Take it',
   skipped: 'Skipped. You’re still on the list.',
   gone: 'The time went to the next person. You’re still on the list.',
-  bookedTitle: (name: string) => `You’re booked, ${name}`,
+  bookedTitle: (name: string) => (name ? `You’re booked, ${name}` : 'You’re booked'),
   bookedLine: 'It came from the waitlist. Details are on your WhatsApp.',
   loadFailed: 'We could not load your place on the waitlist.',
   notFound: 'This waitlist link isn’t valid any more',

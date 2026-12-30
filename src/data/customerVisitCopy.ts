@@ -11,7 +11,7 @@ export const customerVisitCopy = {
   notFoundLine: 'Ask the business to send you a new one.',
   failed: 'That didn’t work',
   manage: {
-    hi: (name: string) => `Hi ${name}`,
+    hi: (name: string) => (name ? `Hi ${name}` : 'Hi'),
     line: 'Need to change something?',
     yourBooking: 'Your booking',
     /** "Braids with Chioma · ₦8,000 · GLY-5107" */
@@ -56,7 +56,7 @@ export const customerVisitCopy = {
     taken: 'That time was just taken. Pick another.',
   },
   confirm: {
-    title: (name: string) => `How did it go, ${name}?`,
+    title: (name: string) => (name ? `How did it go, ${name}?` : 'How did it go?'),
     line: (business: string) => `${business} marked your visit as done.`,
     service: 'Service',
     /** "Braids with Chioma" */
@@ -70,7 +70,7 @@ export const customerVisitCopy = {
     yes: 'Yes, all good',
   },
   confirmed: {
-    title: (name: string) => `Thanks, ${name}`,
+    title: (name: string) => (name ? `Thanks, ${name}` : 'Thanks'),
     line: (business: string) => `Your visit is confirmed. ${business} can see it now.`,
     again: 'Book your next visit',
   },
@@ -90,7 +90,7 @@ export const customerVisitCopy = {
     line: 'They’ll get back to you on WhatsApp. The job stays open until it’s sorted out.',
   },
   past: {
-    title: (name: string) => `Hi ${name}`,
+    title: (name: string) => (name ? `Hi ${name}` : 'Hi'),
     line: 'This visit has passed. Nothing to change here.',
     again: 'Book again',
   },

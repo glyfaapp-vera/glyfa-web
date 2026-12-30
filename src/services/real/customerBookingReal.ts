@@ -24,6 +24,7 @@ import type {
   VerifyResult,
 } from '../customerBookingTypes';
 import { call } from './authReal';
+import { rememberBooking } from './customerSession';
 import { photosOf, type PhotoSource } from './serviceReal';
 import { lagosClockFromUtc } from '@/lib/lagosTime';
 
@@ -242,7 +243,11 @@ const confirm = (attempt: BookingAttempt) => apiRequest<unknown>(attemptPath(att
 
 /** the next step, confirming first when the backend asks to (once: the confirm route answers with the step after) */
 async function settle(attempt: BookingAttempt, response: unknown): Promise<NextStep> {
-  return toNextStep(needsConfirm(response) ? await confirm(attempt) : response);
+  const answer = needsConfirm(response) ? await confirm(attempt) : response;
+  const step = toNextStep(answer);
+  // booked: keep the customer's sign-in for this business, for their contact choices (X-05.1)
+  if (step.kind === 'booked' && attempt.slug) return { ...step, booking: rememberBooking(attempt.slug, answer, step.booking, attempt.customerName ?? '') };
+  return step;
 }
 
 /** 409 on an attempt: it ran out or moved on */
@@ -292,7 +297,7 @@ export const realCustomerBookingApi: CustomerBookingApi = {
         whatsappReminders: request.reminders,
       };
       const response = await apiRequest<unknown>(`${base(slug)}/attempts`, { method: 'POST', body, anonymous: true, headers: { 'Idempotency-Key': key } });
-      return { ...toAttempt(response), slug };
+      return { ...toAttempt(response), slug, customerName: request.name };
     }, { 409: 'conflict' }),
 
   resendCode: (attempt, channel) =>

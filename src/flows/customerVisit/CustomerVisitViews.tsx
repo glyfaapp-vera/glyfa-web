@@ -94,6 +94,9 @@ export function ManageView({ visit, onChange, onChangeTime }: { visit: CustomerV
       <Heading title={copy.manage.hi(visit.customerFirstName)} line={copy.manage.line} />
       <BookingCard visit={visit} />
       <ul className="overflow-hidden rounded-[24px] bg-white shadow-[0_6px_20px_rgba(0,26,51,0.06)] lg:border lg:border-[#e2e4e9] lg:shadow-none">
+        {/* TODO(backend): changing and cancelling aren't in the API yet, so they're left out there */}
+        {customerVisitApi.support.manage && (
+        <>
         <li>
           <button type="button" disabled={!free} onClick={onChangeTime} className={row}>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#f4f5f7]">
@@ -118,7 +121,9 @@ export function ManageView({ visit, onChange, onChangeTime }: { visit: CustomerV
             <Icon src={chevronRight} />
           </button>
         </li>
-        <li className="border-t border-[#e2e4e9]">
+        </>
+        )}
+        <li className={cn(customerVisitApi.support.manage && 'border-t border-[#e2e4e9]')}>
           <Link to={`/visit/${encodeURIComponent(visit.token)}/contact`} className={row}>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#f4f5f7]">
               <Icon src={chat} className="h-5 w-5" />

@@ -1,7 +1,7 @@
 // the customer's own booking, opened from the link in their WhatsApp message (C-10, C-12). no sign-in:
 // the link's token is the key. money is whole naira, times are ISO 8601 (UTC)
 
-import type { BookingBusiness, CodeChannel, ConfirmedBooking } from './customerBookingTypes';
+import type { BookingAttempt, BookingBusiness, CodeChannel, ConfirmedBooking, NextStep } from './customerBookingTypes';
 import type { IssueReason, JobExtra, PaidBy } from './jobTypes';
 import type { ContactPrefs } from './messageTypes';
 
@@ -72,7 +72,12 @@ export type ReturningResult =
 
 export type CancelWhy = 'cant-make-it' | 'found-another' | 'other';
 
+/** C-14.1 Book it: booked, or on to the deposit with the time held */
+export type RebookResult = { status: 'booked'; booking: ConfirmedBooking } | { status: 'deposit'; attempt: BookingAttempt; step: NextStep };
+
 export interface CustomerVisitApi {
+  /** what the backend can do yet: changing, cancelling and the finished job wait for it */
+  support: { manage: boolean };
   /** 'not-found' for a link that isn't valid any more */
   getVisit(token: string): Promise<CustomerVisit>;
   /** C-10.1, inside the free window: a free start with the same person */
@@ -86,7 +91,7 @@ export interface CustomerVisitApi {
   /** C-14.1. 'not-found' when the service or person isn't bookable any more */
   getRebook(token: string): Promise<RebookOffer>;
   /** C-14.1 Book it: no code, the link already says who they are. 'conflict' when the time was just taken */
-  rebook(token: string, startsAt: string): Promise<ConfirmedBooking>;
+  rebook(token: string, startsAt: string): Promise<RebookResult>;
   /** X-05.1. glyfa's defaults until they choose: WhatsApp, reminders on, no offers */
   /** C-14.0 Booked here before?: 'not-found' when the number never booked there */
   findReturning(slug: string, phone: string): Promise<ReturningCheck>;
