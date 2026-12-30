@@ -176,7 +176,7 @@ function OwnerBackup({ picking }: { picking: boolean }) {
                   label={copy.set.options(backup.name)}
                   items={[
                     { key: 'change', icon: pen, label: copy.set.change },
-                    { key: 'remove', icon: trash, label: copy.set.remove, danger: true, divider: true },
+                    ...(backupOwnerApi.support.remove ? [{ key: 'remove', icon: trash, label: copy.set.remove, danger: true, divider: true }] : []),
                   ]}
                   onClose={closeMenu}
                   onPick={(key) => {
@@ -245,13 +245,14 @@ function usePick(onPicked: (owner: BackupOwner) => void) {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const list = candidates.state.status === 'ready' ? candidates.state.data : null;
-  const current = selected ?? list?.[0]?.memberId ?? 'other';
+  const byPhone = backupOwnerApi.support.byPhone;
+  const current = selected ?? list?.[0]?.memberId ?? (byPhone ? 'other' : null);
   const phoneCheck = checkNigerianPhone(phone);
   const name = current === 'other' ? null : (list?.find((item) => item.memberId === current)?.name ?? null);
 
   async function submit() {
     setTouched(true);
-    if (current === 'other' && !phoneCheck.ok) return;
+    if (current === null || (current === 'other' && !phoneCheck.ok)) return;
     const choice: BackupChoice = current === 'other' && phoneCheck.ok ? { phone: phoneCheck.e164 } : { memberId: current };
     setBusy(true);
     try {
@@ -268,10 +269,10 @@ function usePick(onPicked: (owner: BackupOwner) => void) {
         <LoadFailed message={copy.loadFailed} retryLabel={copy.retry} onRetry={candidates.retry} />
       ) : !list ? (
         candidates.showSkeleton && <ListRowsSkeleton rows={3} withIcon withPill={false} />
-      ) : (
+      ) : (list.length > 0 || byPhone) && (
         <fieldset className="overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_#eef0f3]">
           <legend className="sr-only">{copy.pick.title}</legend>
-          {[...list.map((item) => ({ key: item.memberId, title: item.name, body: [item.title, timeWith(item.joinedAt) && copy.pick.with(timeWith(item.joinedAt) ?? '')].filter(Boolean).join(' · '), initial: item.name.charAt(0).toUpperCase() })), { key: 'other', title: copy.pick.someoneElse, body: copy.pick.addPhone, initial: null }].map((option) => {
+          {[...list.map((item) => ({ key: item.memberId, title: item.name, body: [item.title, timeWith(item.joinedAt) && copy.pick.with(timeWith(item.joinedAt) ?? '')].filter(Boolean).join(' · '), initial: item.name.charAt(0).toUpperCase() })), ...(byPhone ? [{ key: 'other', title: copy.pick.someoneElse, body: copy.pick.addPhone, initial: null }] : [])].map((option) => {
             const on = option.key === current;
             return (
               <label key={option.key} className={cn('flex cursor-pointer items-center gap-3.5 px-4 py-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#070b19] has-[:focus-visible]:ring-inset', on ? 'bg-[#f6ff99]' : 'hover:bg-[#f9fafb]')}>
@@ -313,7 +314,7 @@ function usePick(onPicked: (owner: BackupOwner) => void) {
     </>
   );
 
-  return { body, busy, ready: Boolean(list), submit, label: copy.pick.ask(name) };
+  return { body, busy, ready: Boolean(list) && current !== null, submit, label: copy.pick.ask(name) };
 }
 
 // X-04.2 on phones

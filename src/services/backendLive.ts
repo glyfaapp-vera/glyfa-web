@@ -14,6 +14,8 @@ export const BACKEND_LIVE = {
   /** passkeys and app unlock */
   security: false,
   team: false,
+  /** backup owner and takeover requests (X-04) */
+  backupOwner: true,
   payout: false,
   services: true,
   /** customer list, import, consent and marketing list. consent from a booking stays mock */

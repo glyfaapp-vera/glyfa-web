@@ -100,9 +100,11 @@ export function TakeoverAlert({ className }: { className?: string }) {
           {copy.stop}
           <img src={close} alt="" aria-hidden="true" className="h-5 w-5 invert" />
         </Button>
-        <Button variant="outline" fullWidth disabled={busy !== null} onClick={() => setAsking(true)} className={cn(lightAction, 'lg:w-auto lg:px-6')}>
-          {copy.allow(name)}
-        </Button>
+        {backupOwnerApi.support.allow && (
+          <Button variant="outline" fullWidth disabled={busy !== null} onClick={() => setAsking(true)} className={cn(lightAction, 'lg:w-auto lg:px-6')}>
+            {copy.allow(name)}
+          </Button>
+        )}
       </div>
       <p className="flex gap-2 text-[12px] text-[#666666] max-lg:hidden">
         <img src={user} alt="" aria-hidden="true" className="h-4 w-4 shrink-0" />

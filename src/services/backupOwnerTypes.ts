@@ -1,4 +1,4 @@
-// X-04: a backup owner, and their request to take over. TODO(backend): nothing in Swagger yet.
+// X-04: a backup owner, and their request to take over (/business/backup-owner, /business/takeovers).
 // the owner picks one; if the owner can't be reached the backup owner asks with proof, the owner has
 // 7 days to stop it, then glyfa checks the proof
 
@@ -48,7 +48,20 @@ export interface MyBackupRole {
 
 export type BackupChoice = { memberId: string } | { phone: string };
 
+/** what the backend can do yet. the screens hide the rest */
+export interface BackupOwnerSupport {
+  /** take the backup owner away */
+  remove: boolean;
+  /** let a request go to glyfa before the 7 days are up */
+  allow: boolean;
+  /** pick someone off the team by phone number */
+  byPhone: boolean;
+  /** proof files on one request */
+  proofFiles: number;
+}
+
 export interface BackupOwnerApi {
+  support: BackupOwnerSupport;
   /** owner only */
   getBackupOwner(): Promise<BackupOwner | null>;
   listCandidates(): Promise<BackupCandidate[]>;

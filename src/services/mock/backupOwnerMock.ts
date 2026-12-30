@@ -39,6 +39,8 @@ function ownerOnly() {
 }
 
 export const mockBackupOwnerApi: BackupOwnerApi = {
+  support: { remove: true, allow: true, byPhone: true, proofFiles: 5 },
+
   async getBackupOwner() {
     await wait(300);
     ownerOnly();
