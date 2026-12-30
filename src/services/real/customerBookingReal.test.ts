@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { paidUrl, toAttempt, toPaymentStatus, toBusiness, toNextStep, toOpenTime, toService } from './customerBookingReal';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { paidUrl, realCustomerBookingApi, toAttempt, toPaymentStatus, toBusiness, toNextStep, toOpenTime, toService } from './customerBookingReal';
 
 // shapes from staging on 2026-12-28
 const business = {
@@ -157,5 +157,49 @@ describe('payment status', () => {
     expect(toPaymentStatus('paid_needs_review')).toBe('review');
     expect(toPaymentStatus('abandoned')).toBe('failed');
     expect(toPaymentStatus('pending')).toBe('pending');
+  });
+});
+
+// staging on 2026-12-30: a required deposit answers the code with pay_deposit, and paying takes the channel
+describe('booking steps since 30 December', () => {
+  const jsonResponse = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const ok = (data: unknown) => jsonResponse(200, { success: true, message: 'ok', data });
+  const attempt = { id: 'a1', token: 'tok', expiresAt: '2026-12-30T12:19:44.579Z', resendAt: 0, channel: 'whatsapp' as const, slug: 'acetekh' };
+  const base = { attemptId: 'a1', status: 'verified', serviceName: 'uiux', priceKobo: 750000, depositRequirement: 'required', depositKobo: 225000, paymentMethod: null };
+  let fetchMock: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  const sent = (index: number) => {
+    const [url, init] = fetchMock.mock.calls.at(index) as [string, RequestInit];
+    return { url, body: init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null };
+  };
+
+  it('opens the deposit for pay_deposit and never calls an unknown step booked', () => {
+    expect(toNextStep({ ...base, nextAction: 'pay_deposit' })).toEqual({ kind: 'deposit-choice', amount: 2250 });
+    expect(() => toNextStep({ ...base, nextAction: 'something_new' })).toThrow('Something went wrong with this booking');
+  });
+
+  it('sends the code alone, then the deposit with the channel and where Paystack sends them back', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ ...base, nextAction: 'pay_deposit' }));
+    await expect(realCustomerBookingApi.verifyCode(attempt, '555555')).resolves.toEqual({ status: 'ok', next: { kind: 'deposit-choice', amount: 2250 } });
+    expect(sent(0).body).toEqual({ code: '555555' });
+
+    fetchMock.mockResolvedValueOnce(ok({ ...base, status: 'awaiting_payment', paymentMethod: 'bank_transfer', nextAction: 'payment_required', payment: { checkoutUrl: 'https://checkout.paystack.com/x' } }));
+    await expect(realCustomerBookingApi.chooseDeposit(attempt, true, null, 'transfer')).resolves.toMatchObject({ kind: 'payment-required', checkoutUrl: 'https://checkout.paystack.com/x' });
+    expect(sent(1).body).toEqual({ payDeposit: true, paymentMethod: 'bank_transfer', callbackUrl: paidUrl('acetekh') });
+
+    fetchMock.mockResolvedValueOnce(ok({ ...base, depositRequirement: 'optional', nextAction: 'booked', booking: { code: 'GLY-1', startsAt: 'a', endsAt: 'b', serviceName: 'uiux', priceKobo: 750000 } }));
+    await realCustomerBookingApi.chooseDeposit(attempt, false, null, null);
+    expect(sent(2).body).toEqual({ payDeposit: false });
+  });
+
+  it('confirms when the backend asks to, then goes by its answer', async () => {
+    fetchMock
+      .mockResolvedValueOnce(ok({ ...base, depositRequirement: 'off', depositKobo: 0, nextAction: 'confirm' }))
+      .mockResolvedValueOnce(ok({ ...base, status: 'completed', nextAction: 'booked', booking: { code: 'GLY-2', startsAt: 'a', endsAt: 'b', serviceName: 'uiux', priceKobo: 750000 } }));
+    await expect(realCustomerBookingApi.verifyCode(attempt, '555555')).resolves.toMatchObject({ status: 'ok', next: { kind: 'booked', booking: { code: 'GLY-2' } } });
+    expect(sent(1).url).toContain('/customer-booking/attempts/a1/confirm');
   });
 });

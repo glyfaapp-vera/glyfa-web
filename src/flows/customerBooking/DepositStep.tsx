@@ -40,7 +40,7 @@ function depositOf(service: BookableService, amount: number) {
 }
 
 // C.8a (C.3a on desktop): after the code, when the service takes a deposit. the pick of card, transfer
-// or USSD is kept but not sent: the backend takes no channel yet, so Paystack's page offers all three
+// or USSD goes with the payment, and Paystack's page opens on it
 export function DepositStep({ service, personName, step }: { service: BookableService; personName: string | null; step: DepositNext }) {
   const { draft, update } = useBooking();
   const toast = useToast();
@@ -67,7 +67,7 @@ export function DepositStep({ service, personName, step }: { service: BookableSe
     }
     setBusy('pay');
     try {
-      const next = await customerBookingApi.chooseDeposit(draft.attempt, true, receipt || null);
+      const next = await customerBookingApi.chooseDeposit(draft.attempt, true, receipt || null, draft.payWith);
       if (askEmail) update({ email: receipt });
       if (next.kind === 'payment-required') {
         update({ next });
@@ -85,7 +85,7 @@ export function DepositStep({ service, personName, step }: { service: BookableSe
     if (!draft.attempt || busy) return;
     setBusy('skip');
     try {
-      afterNext(await customerBookingApi.chooseDeposit(draft.attempt, false, null));
+      afterNext(await customerBookingApi.chooseDeposit(draft.attempt, false, null, null));
     } catch (failure) {
       toast({ tone: 'error', title: copy.review.startFailed, description: requestErrorMessage(failure) });
       setBusy(null);

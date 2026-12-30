@@ -18,6 +18,7 @@ import type {
   DepositNeed,
   NextStep,
   OpenTime,
+  PayChannel,
   PaymentStatus,
   Provider,
   VerifyResult,
@@ -194,15 +195,27 @@ export function toNextStep(raw: unknown): NextStep {
       if (!url) throw new AuthApiError('server', 'The payment page could not be opened');
       return { kind: 'payment-required', checkoutUrl: url, amount: amount || (num(checkout.amount) ?? 0) };
     }
-    default:
+    // a required deposit since 2026-12-30: the same screen, without the skip
+    case 'pay_deposit':
+      return { kind: 'deposit-choice', amount };
+    case 'booked':
+    case 'completed':
       return { kind: 'booked', booking: toBooking(source.booking ?? source) };
+    default:
+      // never tell someone they're booked on a step we don't know
+      throw new AuthApiError('server', 'Something went wrong with this booking');
   }
 }
+
+/** 'confirm': the backend wants the booking confirmed before it says what comes next */
+const needsConfirm = (raw: unknown) => text(pick(asJson(raw), 'nextAction')) === 'confirm';
+
+const API_CHANNEL: Record<PayChannel, string> = { card: 'card', transfer: 'bank_transfer', ussd: 'ussd' };
 
 const tokenHeader = (attempt: BookingAttempt) => ({ ...anonymous, headers: { 'X-Booking-Token': attempt.token } });
 /**
  * where Paystack sends the customer after a deposit: our paid page, which reads the ?reference= Paystack
- * adds. the backend takes it at the code or the deposit step (callbackUrl), so it's sent with both
+ * adds. the backend takes it with the deposit choice (callbackUrl)
  */
 export function paidUrl(slug: string, origin: string = window.location.origin): string {
   return `${origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/book/${encodeURIComponent(slug)}/paid`;
@@ -219,6 +232,13 @@ export function toPaymentStatus(raw: unknown): PaymentStatus {
 
 const callback = (attempt: BookingAttempt) => (attempt.slug ? { callbackUrl: paidUrl(attempt.slug) } : {});
 const attemptPath = (attempt: BookingAttempt, step: string) => `/customer-booking/attempts/${enc(attempt.id)}/${step}`;
+
+const confirm = (attempt: BookingAttempt) => apiRequest<unknown>(attemptPath(attempt, 'confirm'), { method: 'POST', ...tokenHeader(attempt) });
+
+/** the next step, confirming first when the backend asks to (once: the confirm route answers with the step after) */
+async function settle(attempt: BookingAttempt, response: unknown): Promise<NextStep> {
+  return toNextStep(needsConfirm(response) ? await confirm(attempt) : response);
+}
 
 /** 409 on an attempt: it ran out or moved on */
 const attemptCall = <T>(request: () => Promise<T>) => call(request, { 409: 'conflict' });
@@ -280,8 +300,8 @@ export const realCustomerBookingApi: CustomerBookingApi = {
 
   async verifyCode(attempt, code): Promise<VerifyResult> {
     try {
-      const response = await apiRequest<unknown>(attemptPath(attempt, 'otp/verify'), { method: 'POST', body: { code, ...callback(attempt) }, ...tokenHeader(attempt) });
-      return { status: 'ok', next: toNextStep(response) };
+      const response = await apiRequest<unknown>(attemptPath(attempt, 'otp/verify'), { method: 'POST', body: { code }, ...tokenHeader(attempt) });
+      return { status: 'ok', next: await settle(attempt, response) };
     } catch (error) {
       // a wrong code is a 400, a hold that ran out a 409
       if (error instanceof HttpError && error.status === 400) {
@@ -295,15 +315,16 @@ export const realCustomerBookingApi: CustomerBookingApi = {
 
   chooseTime: (attempt, startsAt, memberId) =>
     attemptCall(async () =>
-      toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'time'), { method: 'POST', body: { startsAt, ...(memberId ? { memberId } : {}) }, ...tokenHeader(attempt) })),
+      settle(attempt, await apiRequest<unknown>(attemptPath(attempt, 'time'), { method: 'POST', body: { startsAt, ...(memberId ? { memberId } : {}) }, ...tokenHeader(attempt) })),
     ),
 
-  chooseDeposit: (attempt, pay, email) =>
-    attemptCall(async () =>
-      toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'deposit'), { method: 'POST', body: { payDeposit: pay, ...(email ? { email } : {}), ...callback(attempt) }, ...tokenHeader(attempt) })),
-    ),
+  chooseDeposit: (attempt, pay, email, channel) =>
+    attemptCall(async () => {
+      const body = pay ? { payDeposit: true, paymentMethod: API_CHANNEL[channel ?? 'card'], ...(email ? { email } : {}), ...callback(attempt) } : { payDeposit: false };
+      return settle(attempt, await apiRequest<unknown>(attemptPath(attempt, 'deposit'), { method: 'POST', body, ...tokenHeader(attempt) }));
+    }),
 
-  resume: (attempt) => attemptCall(async () => toNextStep(await apiRequest<unknown>(attemptPath(attempt, 'confirm'), { method: 'POST', ...tokenHeader(attempt) }))),
+  resume: (attempt) => attemptCall(async () => toNextStep(await confirm(attempt))),
 
   checkPayment: (reference) =>
     call(async (): Promise<PaymentStatus> => {

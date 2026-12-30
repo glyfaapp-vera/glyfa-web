@@ -110,12 +110,15 @@ export type NextStep =
   | { kind: 'booked'; booking: ConfirmedBooking }
   /** the time went while they were checking. closest free starts with the same person */
   | { kind: 'select-time'; alternatives: string[]; memberName: string | null }
-  /** the deposit is theirs to pay or skip */
+  /** the deposit to pay, or skip when it's optional */
   | { kind: 'deposit-choice'; amount: number }
   /** paying needs an email for the receipt (none came with the details) */
   | { kind: 'email-required'; amount: number }
   /** off to the payment page */
   | { kind: 'payment-required'; checkoutUrl: string; amount: number };
+
+/** how the customer pays the deposit on Paystack's page */
+export type PayChannel = 'card' | 'transfer' | 'ussd';
 
 export type VerifyResult =
   | { status: 'ok'; next: NextStep }
@@ -143,7 +146,8 @@ export interface CustomerBookingApi {
   verifyCode(attempt: BookingAttempt, code: string): Promise<VerifyResult>;
   /** another time after the first was taken, maybe with someone else */
   chooseTime(attempt: BookingAttempt, startsAt: string, memberId: string | null): Promise<NextStep>;
-  chooseDeposit(attempt: BookingAttempt, pay: boolean, email: string | null): Promise<NextStep>;
+  /** channel goes with paying, null when skipping */
+  chooseDeposit(attempt: BookingAttempt, pay: boolean, email: string | null, channel: PayChannel | null): Promise<NextStep>;
   /** where things stand after a reload or a dropped connection */
   resume(attempt: BookingAttempt): Promise<NextStep>;
   /** after coming back from the payment page */
