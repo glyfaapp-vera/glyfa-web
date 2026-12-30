@@ -49,15 +49,14 @@ function request(index: number) {
 
 describe('the team list', () => {
   it('puts the owner first, active staff as members and pending or expired ones as invites', async () => {
-    fetchMock.mockResolvedValue(
-      ok({
-        staffMembers: [
-          staffMember({}),
-          staffMember({ id: 'sm-2', name: 'Blessing', phoneNumber: '+2348039998877', status: 'PENDING', joinedAt: null, roleInBusiness: null }),
-          staffMember({ id: 'sm-3', name: 'Tolu', status: 'EXPIRED', joinedAt: null }),
-        ],
-      }),
-    );
+    const list = ok({
+      staffMembers: [
+        staffMember({}),
+        staffMember({ id: 'sm-2', name: 'Blessing', phoneNumber: '+2348039998877', status: 'PENDING', joinedAt: null, roleInBusiness: null }),
+        staffMember({ id: 'sm-3', name: 'Tolu', status: 'EXPIRED', joinedAt: null }),
+      ],
+    });
+    fetchMock.mockImplementation(async (url: string) => (url.endsWith('/resend') ? ok({ inviteLink: `https://glyfa.app/j/${url.split('/').at(-2)}` }) : list.clone()));
 
     const team = await realTeamApi.getTeam();
 
@@ -66,7 +65,10 @@ describe('the team list', () => {
       { id: 'own-1', name: 'Amina', phone: '', role: 'owner', joinedAt: '' },
       { id: 'sm-1', name: 'Chioma', phone: '+2348031112233', role: 'staff', title: 'Senior stylist', joinedAt: '2026-12-02T09:00:00.000Z' },
     ]);
-    expect(team.invites.map((invite) => invite.name)).toEqual(['Blessing', 'Tolu']);
+    expect(team.invites.map((invite) => [invite.name, invite.link])).toEqual([
+      ['Blessing', 'https://glyfa.app/j/sm-2'],
+      ['Tolu', 'https://glyfa.app/j/sm-3'],
+    ]);
     // no plan in the API yet, so no limit is applied
     expect(team.plan).toBeNull();
   });
@@ -75,7 +77,7 @@ describe('the team list', () => {
 describe('inviting staff', () => {
   it('sends name, phoneNumber and what they do, and returns the invite with its link', async () => {
     fetchMock.mockResolvedValue(
-      ok({ staffMember: staffMember({ status: 'PENDING', joinedAt: null }), invitationId: 'inv-1', resendAvailableAt: '2026-12-03T09:01:00.000Z' }),
+      ok({ staffMember: staffMember({ status: 'PENDING', joinedAt: null }), inviteLink: 'https://glyfa.app/j/a3e4b3c8' }),
     );
 
     await expect(realTeamApi.inviteStaff({ name: 'Chioma', phone: '+2348031112233', title: 'Senior stylist' })).resolves.toMatchObject({
@@ -84,7 +86,7 @@ describe('inviting staff', () => {
       phone: '+2348031112233',
       title: 'Senior stylist',
       sentAt: '2026-12-01T09:00:00.000Z',
-      link: expect.stringMatching(/\/join\/inv-1$/),
+      link: 'https://glyfa.app/j/a3e4b3c8',
       setup: null,
     });
     expect(request(0)).toMatchObject({ url: '/business/staff/invites', method: 'POST', body: { name: 'Chioma', phoneNumber: '+2348031112233', roleInBusiness: 'Senior stylist' } });
@@ -97,13 +99,13 @@ describe('inviting staff', () => {
     expect((error as AuthApiError).code).toBe('already-registered');
   });
 
-  it('resends by inviting the same number again', async () => {
+  it('gives the same link again to share, without inviting anew', async () => {
     fetchMock
       .mockResolvedValueOnce(ok({ staffMembers: [staffMember({ id: 'sm-2', name: 'Blessing', status: 'PENDING', roleInBusiness: null })] }))
-      .mockResolvedValueOnce(ok({ staffMember: staffMember({ id: 'sm-2', name: 'Blessing', status: 'PENDING' }), invitationId: 'inv-2' }));
+      .mockResolvedValueOnce(ok({ inviteLink: 'https://glyfa.app/j/b7c9' }));
 
-    await realTeamApi.resendInvite('sm-2');
-    expect(request(1)).toMatchObject({ url: '/business/staff/invites', body: { name: 'Blessing', phoneNumber: '+2348031112233' } });
+    await expect(realTeamApi.resendInvite('sm-2')).resolves.toMatchObject({ id: 'sm-2', link: 'https://glyfa.app/j/b7c9' });
+    expect(request(1)).toMatchObject({ url: '/business/staff/invites/sm-2/resend', method: 'POST' });
   });
 });
 
@@ -159,25 +161,16 @@ describe('customer phone numbers for staff', () => {
   });
 });
 
-describe('accepting an invite from the SMS link', () => {
-  it('verifies the code without signing in', async () => {
-    fetchMock.mockResolvedValue(ok({ staffMember: staffMember({}) }));
-    await expect(realTeamApi.acceptInvite({ invitationId: 'inv-1', phone: '+2348031112233', code: '0427' })).resolves.toEqual({
-      status: 'verified',
-      value: undefined,
-    });
-    expect(request(0)).toMatchObject({ url: '/business/staff/invites/verify', body: { invitationId: 'inv-1', phoneNumber: '+2348031112233', otp: '0427' } });
+describe('accepting an invite', () => {
+  it('accepts with the link’s token once they’ve signed in with the invited number', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ staffMember: staffMember({}) }));
+    await realTeamApi.acceptInvite('a3e4b3c8');
+    expect(request(0)).toMatchObject({ url: '/business/staff/invites/accept', method: 'POST', body: { token: 'a3e4b3c8' } });
   });
 
-  it('treats a wrong code, a lock and a run-out invite like the other code screens', async () => {
-    fetchMock.mockResolvedValueOnce(fail(400, 'Invitation code is incorrect', { attemptsLeft: 4 }));
-    await expect(realTeamApi.acceptInvite({ invitationId: 'inv-1', phone: '+234', code: '0000' })).resolves.toEqual({ status: 'wrong', attemptsRemaining: 4 });
-
-    fetchMock.mockResolvedValueOnce(fail(429, 'Locked', { attemptsLeft: 0, lockedUntil: '2026-12-03T09:15:00.000Z' }));
-    await expect(realTeamApi.acceptInvite({ invitationId: 'inv-1', phone: '+234', code: '0000' })).resolves.toMatchObject({ status: 'locked' });
-
-    fetchMock.mockResolvedValueOnce(fail(410, 'The seven-day invitation has expired'));
-    await expect(realTeamApi.acceptInvite({ invitationId: 'inv-1', phone: '+234', code: '0427' })).resolves.toEqual({ status: 'expired' });
+  it('says when the number doesn’t match or the invite was cancelled', async () => {
+    fetchMock.mockResolvedValueOnce(fail(409, 'The invitation is inactive or the signed-in phone number does not match'));
+    await expect(realTeamApi.acceptInvite('a3e4b3c8')).rejects.toMatchObject({ code: 'conflict' });
   });
 });
 
