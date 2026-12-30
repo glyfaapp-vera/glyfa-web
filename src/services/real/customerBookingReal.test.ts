@@ -43,6 +43,13 @@ describe('customer booking real', () => {
     expect(service.deposit).toEqual({ need: 'none', amount: 0 });
   });
 
+  it('shows the cover photo and the included lines on a service card', () => {
+    const base = { id: 's', name: 'x', description: 'Protective braiding', image: null, price: 3000, durationInMinutes: 45, depositRequirement: 'none' as const, depositType: null, depositAmount: null };
+    const service = toService({ ...base, images: [{ id: 'i1', url: 'https://cdn.example/1.jpg' }, { id: 'i2', url: 'https://cdn.example/2.jpg' }], coverImage: { id: 'i2', url: 'https://cdn.example/2.jpg' }, includedItems: ['Wash', 'Braiding hair'] });
+    expect(service).toMatchObject({ imageUrl: 'https://cdn.example/2.jpg', description: 'Wash\nBraiding hair' });
+    expect(toService({ ...base, images: [], includedItems: [] })).toMatchObject({ imageUrl: null, description: 'Protective braiding' });
+  });
+
   it('reads slots as strings or objects', () => {
     expect(toOpenTime('2026-12-29T09:00:00.000Z')).toEqual({ startsAt: '2026-12-29T09:00:00.000Z', available: true });
     expect(toOpenTime({ startsAt: '2026-12-29T09:30:00.000Z', available: false })).toEqual({ startsAt: '2026-12-29T09:30:00.000Z', available: false });
