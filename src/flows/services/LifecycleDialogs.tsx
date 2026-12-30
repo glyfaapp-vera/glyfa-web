@@ -23,8 +23,9 @@ import pen from '@/assets/icons/solar-pen.svg';
 import trash from '@/assets/icons/solar-trash-danger.svg';
 import trashDark from '@/assets/icons/solar-trash.svg';
 import wallet from '@/assets/icons/solar-wallet.svg';
+import upload from '@/assets/icons/solar-upload.svg';
 
-export type ServiceAction = 'edit' | 'costs' | 'pause' | 'resume' | 'retire' | 'delete';
+export type ServiceAction = 'edit' | 'details' | 'costs' | 'pause' | 'resume' | 'retire' | 'delete';
 
 /** the design's buttons: 18px corners, dark or outlined, with the shared hover */
 export const darkAction = cn(darkButtonClass, 'h-[52px] rounded-[18px] text-[15px] lg:h-[50px] lg:rounded-[16px]');
@@ -36,7 +37,7 @@ export function ServiceMenu({ service, onPick, onClose }: { service: ListedServi
   const ref = useRef<HTMLDivElement>(null);
   const items: { action: ServiceAction; icon: string; label: string; danger?: boolean }[] = [
     { action: 'edit', icon: pen, label: copy.edit },
-    // TODO(design): "Photos and details" (M-10.2b) goes here once that step is built
+    { action: 'details', icon: upload, label: copy.details },
     { action: 'costs', icon: wallet, label: copy.costs },
     ...(serviceApi.canPause ? [service.pause ? { action: 'resume' as const, icon: pause, label: copy.resume } : { action: 'pause' as const, icon: pause, label: copy.pause }] : []),
     { action: 'retire', icon: archive, label: copy.retire },

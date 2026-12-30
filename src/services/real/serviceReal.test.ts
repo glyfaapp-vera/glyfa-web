@@ -37,6 +37,8 @@ const braids = {
   updatedAt: '2026-12-07T10:05:00.000Z',
 };
 
+const NO_DETAILS = { photos: [], category: null, description: '', included: [] };
+
 const braidsDraft: ServiceDraft = {
   name: 'Braids',
   price: 8000,
@@ -73,8 +75,8 @@ describe('services', () => {
     );
 
     await expect(realServiceApi.listServices()).resolves.toEqual([
-      { id: 'svc-1', ...braidsDraft, upcoming: null, past: null, monthVisits: null, pause: null },
-      { id: 'svc-2', name: 'Trim', price: 8000, minutes: 180, depositMode: 'none', depositKind: 'percent', depositValue: 0, materials: 0, commissionPercent: 0, bufferMinutes: 0, upcoming: null, past: null, monthVisits: null, pause: null },
+      { id: 'svc-1', ...braidsDraft, details: NO_DETAILS, upcoming: null, past: null, monthVisits: null, pause: null },
+      { id: 'svc-2', name: 'Trim', price: 8000, minutes: 180, depositMode: 'none', depositKind: 'percent', depositValue: 0, materials: 0, commissionPercent: 0, bufferMinutes: 0, details: NO_DETAILS, upcoming: null, past: null, monthVisits: null, pause: null },
     ]);
     expect(request(0)).toMatchObject({ url: '/business/services?page=1&limit=100', method: 'GET' });
   });
@@ -111,7 +113,35 @@ describe('services', () => {
         bufferAfterServiceInMinutes: 10,
       },
     });
-    expect(saved).toEqual({ service: { id: 'svc-1', ...braidsDraft }, savedAt: '2026-12-07T10:05:00.000Z', actorName: 'Amina', actorRole: 'owner' });
+    expect(saved).toEqual({ service: { id: 'svc-1', ...braidsDraft, details: NO_DETAILS }, savedAt: '2026-12-07T10:05:00.000Z', actorName: 'Amina', actorRole: 'owner' });
+  });
+
+  it('sends the description and uploads a new cover photo after creating', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(201, { success: true, data: braids }))
+      .mockResolvedValueOnce(new Response('x'))
+      .mockResolvedValueOnce(jsonResponse(200, { success: true, data: { ...braids, image: 'https://cdn.example/cover.jpg', description: 'Neat braids' } }));
+    const cover = 'data:image/jpeg;base64,eA==';
+
+    const saved = await realServiceApi.createService({ ...braidsDraft, details: { photos: [cover], category: 'Hair', description: ' Neat braids ', included: ['Wash'] } });
+
+    expect(request(0).body).toMatchObject({ description: 'Neat braids' });
+    const [url, init] = fetchMock.mock.calls[2] as [string, RequestInit];
+    expect(url).toContain('/business/services/svc-1/image');
+    expect(init.method).toBe('PUT');
+    expect(init.body).toBeInstanceOf(FormData);
+    expect(saved.service.details).toEqual({ photos: ['https://cdn.example/cover.jpg'], category: null, description: '', included: [] });
+  });
+
+  it('removes the saved cover when the photo is taken off', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, { success: true, data: { ...braids, image: 'https://cdn.example/cover.jpg' } }))
+      .mockResolvedValueOnce(jsonResponse(200, { success: true, data: { ...braids, image: null } }));
+
+    const details = await realServiceApi.saveDetails('svc-1', { photos: [], category: null, description: '', included: [] });
+
+    expect(fetchMock.mock.calls[1]).toMatchObject([expect.stringContaining('/business/services/svc-1/image'), { method: 'DELETE' }]);
+    expect(details.photos).toEqual([]);
   });
 
   it('leaves out deposit type and amount when there is no deposit', async () => {

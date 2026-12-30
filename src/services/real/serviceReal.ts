@@ -6,6 +6,7 @@
 // TODO(backend): bookings aren't in the API yet, so a price or duration change can't clash
 // with any. checkChange reports none until they are
 
+import { dataUrlToBlob, isDataUrl } from '@/lib/photo';
 import { businessApi } from '../businessApi';
 import { AuthApiError } from '../authTypes';
 import { apiRequest } from '../http';
@@ -16,6 +17,8 @@ import { readAllPages, type ApiPage } from './readAllPages';
 interface ApiService {
   id: string;
   name: string;
+  description?: string | null;
+  image?: string | null;
   price: number;
   durationInMinutes: number;
   depositRequirement: 'required' | 'optional' | 'off';
@@ -44,6 +47,8 @@ export const toService = (service: ApiService): Service => ({
   materials: service.materialsCost ?? 0,
   commissionPercent: service.staffCommissionPercentage ?? 0,
   bufferMinutes: service.bufferAfterServiceInMinutes ?? 0,
+  // the backend keeps one photo and a description; no category or included list yet
+  details: { photos: service.image ? [service.image] : [], category: null, description: service.description ?? '', included: [] },
 });
 
 // deposit type and amount only go with a deposit; the API rejects them when it's off
@@ -58,7 +63,22 @@ export function toApiDraft(draft: ServiceDraft) {
     materialsCost: draft.materials,
     staffCommissionPercentage: draft.commissionPercent,
     bufferAfterServiceInMinutes: draft.bufferMinutes,
+    ...(draft.details?.description.trim() ? { description: draft.details.description.trim() } : {}),
   };
+}
+
+/** the cover photo: a new one goes up, a removed one comes off, a kept one stays */
+async function syncCover(id: string, cover: string | undefined, saved: string | null) {
+  if (cover && isDataUrl(cover)) {
+    const form = new FormData();
+    form.append('image', await dataUrlToBlob(cover), 'cover.jpg');
+    return (await apiRequest<ApiService>(`${path(id)}/image`, { method: 'PUT', body: form })).image ?? null;
+  }
+  if (!cover && saved) {
+    await apiRequest<unknown>(`${path(id)}/image`, { method: 'DELETE' });
+    return null;
+  }
+  return saved;
 }
 
 // only what changed is sent. a deposit goes as a whole, since its parts depend on each other
@@ -178,7 +198,23 @@ export const realServiceApi: ServiceApi = {
   getService: (id) => call(async () => toService(await apiRequest<ApiService>(path(id)))),
 
   createService: (draft) =>
-    call(async () => savedBy(await apiRequest<ApiService>('/business/services', { method: 'POST', body: toApiDraft(draft) }))),
+    call(async () => {
+      const created = await apiRequest<ApiService>('/business/services', { method: 'POST', body: toApiDraft(draft) });
+      const cover = draft.details?.photos[0];
+      return savedBy(cover ? { ...created, image: await syncCover(created.id, cover, null) } : created);
+    }),
+
+  // TODO(backend): one photo and a description only. no more photos, category or included list
+  detailsSupport: { photos: 1, category: false, included: false },
+  listCategories: async () => [],
+  saveDetails: (id, details) =>
+    call(async () => {
+      const current = await apiRequest<ApiService>(path(id));
+      const description = details.description.trim();
+      const patched = description !== (current.description ?? '') ? await apiRequest<ApiService>(path(id), { method: 'PATCH', body: { description } }) : current;
+      const image = await syncCover(id, details.photos[0], current.image ?? null);
+      return { photos: image ? [image] : [], category: null, description: patched.description ?? '', included: [] };
+    }),
 
   checkChange: (id) =>
     call(async () => {

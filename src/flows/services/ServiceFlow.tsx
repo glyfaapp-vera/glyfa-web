@@ -24,6 +24,7 @@ import {
   type ServiceChangeCheck,
   type ServiceDraft,
   type ServiceSaved,
+  EMPTY_DETAILS,
 } from '@/services/serviceApi';
 import { formatBookingDay, formatBookingTime } from '../home/homeRules';
 import { TickIllustration } from '../security/SecurityIcons';
@@ -43,12 +44,14 @@ import {
 } from './serviceRules';
 import type { ServiceHandoff } from './serviceHandoff';
 import { StepperRow } from './StepperRow';
+import { DetailsStep } from './DetailsStep';
 
-type ServiceStep = 'list' | 'basics' | 'deposit' | 'costs' | 'review' | 'added' | 'updated' | 'overlap';
+type ServiceStep = 'list' | 'basics' | 'details' | 'deposit' | 'costs' | 'review' | 'added' | 'updated' | 'overlap';
 
 const SLUGS: Record<ServiceStep, string> = {
   list: '',
   basics: 'add',
+  details: 'details',
   deposit: 'deposit',
   costs: 'costs',
   review: 'review',
@@ -68,6 +71,7 @@ const EMPTY_DRAFT: ServiceDraft = {
   materials: 0,
   commissionPercent: 0,
   bufferMinutes: 10,
+  details: EMPTY_DETAILS,
 };
 
 const DRAFT_KEY = 'glyfa.service.draft';
@@ -112,7 +116,7 @@ export function ServiceFlow() {
   if (forbidden) return <Navigate to="/app/locked" replace />;
 
   // steps that need something done this visit
-  if (['deposit', 'costs', 'review'].includes(step) && basicsMissing(draft)) return <Navigate to="/app/services/add" replace />;
+  if (['details', 'deposit', 'costs', 'review'].includes(step) && basicsMissing(draft)) return <Navigate to="/app/services/add" replace />;
   if (step === 'added' && !saved) return <Navigate to="/app/services" replace />;
   if (step === 'overlap' && (!editing || !check?.overlaps.length)) return <Navigate to="/app/services" replace />;
   if (step === 'updated' && !updated) return <Navigate to="/app/services" replace />;
@@ -139,7 +143,10 @@ export function ServiceFlow() {
       content = <Navigate to="/app/services" replace />;
       break;
     case 'basics':
-      content = <BasicsStep draft={draft} onChange={update} onNext={() => goTo('deposit')} onCancel={cancelAdd} />;
+      content = <BasicsStep draft={draft} onChange={update} onNext={() => goTo('details')} onCancel={cancelAdd} />;
+      break;
+    case 'details':
+      content = <DetailsStep details={draft.details ?? EMPTY_DETAILS} onChange={(details) => update({ details })} primaryLabel={serviceCopy.details.next} onPrimary={() => goTo('deposit')} onCancel={cancelAdd} />;
       break;
     case 'deposit':
       content = <DepositStep draft={draft} onChange={update} onNext={() => goTo('costs')} onCancel={cancelAdd} />;
@@ -230,7 +237,8 @@ export function ServiceFlow() {
 
   const BACK: Partial<Record<ServiceStep, () => void>> = {
     basics: cancelAdd,
-    deposit: () => goTo('basics'),
+    details: () => goTo('basics'),
+    deposit: () => goTo('details'),
     costs: () => goTo('deposit'),
     review: () => goTo('costs'),
     overlap: backToService,
@@ -461,12 +469,16 @@ function ReviewStep({
   const copy = serviceCopy.review;
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const details = draft.details ?? EMPTY_DETAILS;
   return (
     <div className={stepRootClass}>
       <AuthHeading title={copy.title} description={copy.description} />
       <ul className="flex flex-col gap-2.5">
         <li>
           <ListRow title={draft.name.trim()} description={copy.customerLine(draft.minutes, formatNaira(draft.price), depositLabel(draft))} />
+        </li>
+        <li>
+          <ListRow title={copy.details} description={copy.detailsLine(details.photos.length, serviceApi.detailsSupport.category ? details.category : null, serviceApi.detailsSupport.included ? details.included.length : 0)} />
         </li>
         <li>
           <ListRow title={copy.buffer} description={copy.bufferLine(draft.bufferMinutes)} />

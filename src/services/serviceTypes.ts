@@ -16,7 +16,21 @@ export interface ServiceDraft {
   /** one % for everyone. replaced by each person's rate (M-36), kept until the backend has those */
   commissionPercent: number;
   bufferMinutes: number;
+  /** M-10.2b, what customers see. missing on services from before it */
+  details?: ServiceDetails;
 }
+
+/** M-10.2b: the photos, category, description and what's included */
+export interface ServiceDetails {
+  /** the cover first, at most 5. a saved photo's URL, or a data URL picked but not saved yet */
+  photos: string[];
+  category: string | null;
+  description: string;
+  /** one line each */
+  included: string[];
+}
+
+export const EMPTY_DETAILS: ServiceDetails = { photos: [], category: null, description: '', included: [] };
 
 /** what the owner can change later. anything left out stays as it is */
 export type ServiceChange = Partial<Pick<ServiceDraft, 'price' | 'minutes' | 'depositMode' | 'depositKind' | 'depositValue' | 'materials'>>;
@@ -114,6 +128,12 @@ export interface ServiceApi {
   checkChange(id: string, change: Pick<ServiceDraft, 'price' | 'minutes'>): Promise<ServiceChangeCheck>;
   /** existing bookings keep their old terms */
   updateService(id: string, change: ServiceChange): Promise<ServiceSaved & { upcomingKept: number }>;
+
+  /** M-10.2b. what the backend can keep: the rest of the step is left out where it can't */
+  detailsSupport: { photos: number; category: boolean; included: boolean };
+  /** the categories already in use, for the chips */
+  listCategories(): Promise<string[]>;
+  saveDetails(id: string, details: ServiceDetails): Promise<ServiceDetails>;
 
   // X-06. what the backend can't do yet is left out of the menu
   canPause: boolean;
