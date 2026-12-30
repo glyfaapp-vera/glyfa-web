@@ -33,7 +33,11 @@ function write(key: string, value: unknown) {
 
 const businessName = () => mockPublishedProfile().name ?? 'My business';
 
-const renamed = (text: string | undefined) => text?.replaceAll('{Change link}', '{Change or cancel link}');
+/** wording saved before a rename: {Change link} (29 Dec), and the change link in thank you and we miss you, which got their own (30 Dec) */
+const renamed = (kind: MessageKind, text: string | undefined) => {
+  const named = text?.replaceAll('{Change link}', '{Change or cancel link}');
+  return kind === 'thank-you' || kind === 'miss-you' ? named?.replaceAll('{Change or cancel link}', '{Book again link}') : named;
+};
 
 type Stored = Partial<Record<MessageKind, Partial<Omit<MessageSetting, 'kind'>>>>;
 
@@ -43,9 +47,8 @@ function settingOf(kind: MessageKind, stored: Stored = read<Stored>(SETTINGS_KEY
   return {
     kind,
     on: ALWAYS_SENT.includes(kind) ? true : (saved.on ?? (kind !== 'thank-you' && kind !== 'miss-you')),
-    // wording saved before the 29 Dec rename still says {Change link}
-    whatsapp: renamed(saved.whatsapp) ?? wording.whatsapp,
-    sms: renamed(saved.sms) ?? wording.sms,
+    whatsapp: renamed(kind, saved.whatsapp) ?? wording.whatsapp,
+    sms: renamed(kind, saved.sms) ?? wording.sms,
     custom: saved.custom ?? false,
   };
 }

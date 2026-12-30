@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { MAX_LENGTH, messageApi, type Channel, type MessageSetting } from '@/services/messageApi';
 import { DarkButton, Icon } from '../customerBooking/BookingParts';
-import { fillTemplate, insertToken, sampleValues } from './messageRules';
+import { fillTemplate, insertToken, REBOOK_KINDS, sampleValues, tokensFor, type Token } from './messageRules';
 import checkCircle from '@/assets/icons/solar-check-circle.svg';
 import checkRead from '@/assets/icons/solar-check-read.svg';
 
@@ -27,7 +27,7 @@ export function MessageEditor({ setting, layout, onSaved }: { setting: MessageSe
   const changed = draft.whatsapp !== setting.whatsapp || draft.sms !== setting.sms;
   const title = copy.kinds[setting.kind].editTitle;
 
-  function add(token: (typeof copy.editor.tokens)[number]) {
+  function add(token: Token) {
     const box = boxRef.current;
     const next = insertToken(text, token, box?.selectionStart ?? text.length, box?.selectionEnd ?? text.length);
     setDraft((current) => ({ ...current, [channel]: next.text }));
@@ -134,7 +134,7 @@ export function MessageEditor({ setting, layout, onSaved }: { setting: MessageSe
         />
         {(text.length > max || !text.trim()) && <p className="text-[13px] text-[#bf2626]">{text.trim() ? copy.editor.tooLong(max) : copy.editor.empty}</p>}
         <div className="flex flex-wrap gap-2">
-          {copy.editor.tokens.map((token) => (
+          {tokensFor(setting.kind).map((token) => (
             <button
               key={token}
               type="button"
@@ -146,7 +146,7 @@ export function MessageEditor({ setting, layout, onSaved }: { setting: MessageSe
             </button>
           ))}
         </div>
-        {channel === 'whatsapp' && <p className="text-[12px] leading-4 text-[#666666]">{copy.editor.metaNote}</p>}
+        {channel === 'whatsapp' && <p className="text-[12px] leading-4 text-[#666666]">{REBOOK_KINDS.includes(setting.kind) ? copy.editor.rebookNote : copy.editor.metaNote}</p>}
       </div>
 
       {layout === 'page' ? (

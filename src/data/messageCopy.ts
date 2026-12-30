@@ -28,14 +28,13 @@ export function defaultWording(kind: MessageKind, business: string): { whatsapp:
       };
     case 'thank-you':
       return {
-        whatsapp: `Thanks for coming in, {Name}. Book your next {Service} with {Staff} at ${business}: {Change or cancel link}`,
-        sms: `${business}: thanks, {Name}. Book again: {Change or cancel link}`,
+        whatsapp: `Thanks for coming in, {Name}. Book your next {Service} with {Staff} at ${business}: {Book again link}`,
+        sms: `${business}: thanks, {Name}. Book again: {Book again link}`,
       };
-    // TODO(design): M-40.1 adds "We miss you" without its wording; this follows the thank-you message
     case 'miss-you':
       return {
-        whatsapp: `Hi {Name}, it’s been a while. Book your next {Service} with {Staff} at ${business}: {Change or cancel link}`,
-        sms: `${business}: we miss you, {Name}. Book again: {Change or cancel link}`,
+        whatsapp: `Hi {Name}, it’s been a while. Book your next {Service} with {Staff} at ${business}: {Book again link}`,
+        sms: `${business}: we miss you, {Name}. Book again: {Book again link}`,
       };
   }
 }
@@ -89,7 +88,8 @@ export const messageCopy = {
     saved: 'Message saved.',
     /** M-40.2, on the WhatsApp tab */
     metaNote: 'On WhatsApp, Meta has to approve the wording first. You can fill in the details, but changes to the wording only go out by SMS until it’s approved.',
-    tokens: ['Name', 'Time', 'Service', 'Staff', 'Change or cancel link'] as const,
+    /** M-40.2b and M-40.2c (30 Dec), for the messages with the Book again link */
+    rebookNote: 'Book again link opens Book again (C-14.1) with their last visit filled in. On WhatsApp, Meta has to approve the wording first, so wording changes go out by SMS until it’s approved.',
   },
   sent: {
     back: (name: string) => `${name}’s visit`,
