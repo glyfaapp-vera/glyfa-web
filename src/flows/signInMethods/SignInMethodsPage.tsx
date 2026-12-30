@@ -56,7 +56,7 @@ export function SignInMethodsPage() {
     navigate(to, { state: check });
   }
 
-  const back = !desktop && <BackButton label={copy.back} onClick={() => navigate('/security')} />;
+  const back = !desktop && <BackButton label={copy.back} onClick={() => navigate('/app/more')} />;
   const heading = (
     <div>
       <h1 className="font-head text-[28px] font-semibold leading-9 text-[#070b19] lg:text-[32px] lg:leading-[48px]">{copy.title}</h1>

@@ -26,6 +26,7 @@ export const lifecycleCopy = {
   },
   menu: {
     edit: 'Edit service',
+    costs: 'Costs and what you keep',
     pause: 'Pause bookings',
     resume: 'Resume bookings',
     retire: 'Retire service',

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useAppData } from '@/components/app/AppShell';
 import { BoxIcon } from '@/components/app/NavIcons';
 import { Button } from '@/components/ui/Button';
@@ -41,7 +41,9 @@ export function StockPage() {
   const [items, setItems] = useState<StockItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
-  const [adding, setAdding] = useState(false);
+  // M-12.2's "Add it to Stock" arrives with the add sheet open
+  const arrivedToAdd = Boolean((useLocation().state as { add?: boolean } | null)?.add);
+  const [adding, setAdding] = useState(arrivedToAdd);
   const timing = useSkeletonTiming(!items && !failed);
 
   const load = useCallback(async () => {

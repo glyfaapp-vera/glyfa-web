@@ -22,8 +22,9 @@ import pause from '@/assets/icons/solar-pause-circle.svg';
 import pen from '@/assets/icons/solar-pen.svg';
 import trash from '@/assets/icons/solar-trash-danger.svg';
 import trashDark from '@/assets/icons/solar-trash.svg';
+import wallet from '@/assets/icons/solar-wallet.svg';
 
-export type ServiceAction = 'edit' | 'pause' | 'resume' | 'retire' | 'delete';
+export type ServiceAction = 'edit' | 'costs' | 'pause' | 'resume' | 'retire' | 'delete';
 
 /** the design's buttons: 18px corners, dark or outlined, with the shared hover */
 export const darkAction = cn(darkButtonClass, 'h-[52px] rounded-[18px] text-[15px] lg:h-[50px] lg:rounded-[16px]');
@@ -35,6 +36,8 @@ export function ServiceMenu({ service, onPick, onClose }: { service: ListedServi
   const ref = useRef<HTMLDivElement>(null);
   const items: { action: ServiceAction; icon: string; label: string; danger?: boolean }[] = [
     { action: 'edit', icon: pen, label: copy.edit },
+    // TODO(design): "Photos and details" (M-10.2b) goes here once that step is built
+    { action: 'costs', icon: wallet, label: copy.costs },
     ...(serviceApi.canPause ? [service.pause ? { action: 'resume' as const, icon: pause, label: copy.resume } : { action: 'pause' as const, icon: pause, label: copy.pause }] : []),
     { action: 'retire', icon: archive, label: copy.retire },
     ...(serviceApi.canDelete ? [{ action: 'delete' as const, icon: trash, label: copy.delete, danger: true }] : []),
@@ -63,7 +66,7 @@ export function ServiceMenu({ service, onPick, onClose }: { service: ListedServi
   }, [onClose]);
 
   return (
-    <div ref={ref} role="menu" aria-label={lifecycleCopy.list.options(service.name)} className="absolute top-full right-0 z-30 mt-1 w-[232px] rounded-[18px] border border-[#e2e4e9] bg-white p-1.5 shadow-[0_12px_32px_rgba(5,13,31,0.14)] motion-safe:animate-dialog-pop">
+    <div ref={ref} role="menu" aria-label={lifecycleCopy.list.options(service.name)} className="absolute top-full right-0 z-30 mt-1 w-[248px] rounded-[18px] border border-[#e2e4e9] bg-white p-1.5 shadow-[0_12px_32px_rgba(5,13,31,0.14)] motion-safe:animate-dialog-pop">
       {items.map((item) => (
         <div key={item.action}>
           {item.danger && <hr className="mx-px my-0 border-[#e2e4e9]" />}

@@ -8,6 +8,7 @@ import { useServerList } from '@/hooks/usePagedList';
 import { cn } from '@/lib/cn';
 import type { Page } from '@/lib/paging';
 import { useIsDesktop } from '@/lib/useMediaQuery';
+import { BackButton } from '../commission/PersonRatePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { usePageTitle } from '@/pages/app/usePageTitle';
 import { activityApi, NO_FILTER, type ActivityEntry, type ActivityQuery, type ActivityWeek } from '@/services/activityApi';
@@ -73,6 +74,7 @@ export function ActivityPage() {
 
   return (
     <div className="font-body flex flex-col gap-5 lg:gap-6 lg:pt-2">
+      {!desktop && <BackButton label={copy.back} onClick={() => navigate('/app/more')} />}
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-head text-[32px] font-semibold leading-[44px] text-[#070b19] lg:leading-[48px]">{staff ? copy.mine : copy.title}</h1>
         <div className="flex items-center gap-3">

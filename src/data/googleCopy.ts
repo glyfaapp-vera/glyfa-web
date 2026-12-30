@@ -34,7 +34,7 @@ export const googleCopy = {
     send: 'Send code',
   },
   methods: {
-    back: 'Settings',
+    back: 'More',
     title: 'Sign-in methods',
     description: 'Your phone number stays your main way in.',
     phone: 'Phone number',

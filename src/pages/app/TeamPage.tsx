@@ -29,6 +29,8 @@ import info from '@/assets/icons/solar-info.svg';
 import pen from '@/assets/icons/solar-pen.svg';
 import restart from '@/assets/icons/solar-restart.svg';
 import trash from '@/assets/icons/solar-trash-danger.svg';
+import shield from '@/assets/icons/solar-shield-check.svg';
+import wallet from '@/assets/icons/solar-wallet.svg';
 
 /** what the rows show beside each person. null = couldn't be read, the cell shows a dash */
 interface Extras {
@@ -184,19 +186,20 @@ export function TeamPage() {
           <h2 className="text-[13px] font-medium text-[#666666]">{copy.inTeam(load.team.members.length)}</h2>
           <Members members={load.team.members} extras={extras} desktop={desktop} newIds={newIds} onOpen={(member) => navigate(`/app/staff/${member.id}`)} />
         </section>
-        <p className="flex gap-2.5 text-[13px] leading-[18px] text-[#666666] italic">
-          <img src={info} alt="" aria-hidden="true" className="mt-px h-4 w-4 shrink-0 opacity-70" />
-          {desktop ? copy.noteDesktop : allExpired ? copy.noteExpired : copy.note}
-        </p>
-        {/* TODO(design): Team hours (M-34) and Commission (M-36) still have no way in from Team */}
-        <div className="flex flex-wrap gap-2.5">
-          <Button variant="outline" className="h-10 rounded-[12px] border border-[#e2e4e9] px-4 text-[14px] lg:h-10" onClick={() => navigate('/app/team-hours')}>
-            {copy.hours}
-          </Button>
-          <Button variant="outline" className="h-10 rounded-[12px] border border-[#e2e4e9] px-4 text-[14px] lg:h-10" onClick={() => navigate('/app/commission')}>
-            {copy.commission}
-          </Button>
-        </div>
+        {/* M-31.1 Team settings (29 Dec) */}
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-[12px] font-semibold text-[#666666]">{copy.settings}</h2>
+          <div className="grid gap-2.5 lg:grid-cols-2 lg:gap-4">
+            <SettingRow icon={wallet} title={copy.commission} line={copy.commissionLine(extras.defaultPercent)} onClick={() => navigate('/app/commission')} />
+            <SettingRow icon={shield} title={copy.whoSees} line={copy.whoSeesLine} onClick={() => navigate('/app/team/permissions')} />
+          </div>
+        </section>
+        {(desktop || allExpired) && (
+          <p className="flex gap-2.5 text-[13px] leading-[18px] text-[#666666] italic">
+            <img src={info} alt="" aria-hidden="true" className="mt-px h-4 w-4 shrink-0 opacity-70" />
+            {desktop ? copy.noteDesktop : copy.noteExpired}
+          </p>
+        )}
       </SkeletonReveal>
     );
   }
@@ -493,5 +496,25 @@ function InviteSheet({ invite, onClose, onPick }: { invite: TeamInvite; onClose:
         </ul>
       </div>
     </dialog>
+  );
+}
+
+/** a Team settings row: icon, title and line, opens its page */
+function SettingRow({ icon, title, line, onClick }: { icon: string; title: string; line: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-[14px] border border-[#e2e4e9] bg-white px-3.5 py-3 text-left transition-colors duration-200 hover:border-[#b2b2b8] focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none"
+    >
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f3f4f6]">
+        <img src={icon} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold text-[#070b19]">{title}</span>
+        <span className="mt-0.5 block text-[12px] text-[#666666]">{line}</span>
+      </span>
+      <img src={chevronRight} alt="" aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+    </button>
   );
 }

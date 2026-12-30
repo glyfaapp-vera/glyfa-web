@@ -14,7 +14,7 @@ import { useCalendar } from '../useCalendar';
 import { DayTabs } from './DayTabs';
 import { EmptyDayCard, FreeTimesPanel, NotWorkingCard, TodayPanel } from './DayPanels';
 import { VisitDrawer } from './VisitDrawer';
-import { useWaitlistCount, WaitlistBar, WaitlistDrawer } from '../../waitlist/OwnerWaitlist';
+import { useWaitlistCount, WaitlistChip, WaitlistDrawer } from '../../waitlist/OwnerWaitlist';
 import { WeekTable, WeekTimeline } from './WeekViews';
 
 const page = calendarCopy.calendar;
@@ -99,9 +99,11 @@ export function DesktopCalendar() {
             </div>
 
             {view === 'day' && (
-              <DayTabs days={days} selected={selected} onPick={calendar.setSelected} muted={(key) => closed(key) || !calendar.working(key)} busy={(key) => onDay(key).length > 0} />
+              <div className="flex flex-wrap items-center gap-3">
+                <DayTabs days={days} selected={selected} onPick={calendar.setSelected} muted={(key) => closed(key) || !calendar.working(key)} busy={(key) => onDay(key).length > 0} />
+                <WaitlistChip date={selected} count={waiting} onOpen={() => setWaitlistDay(selected)} />
+              </div>
             )}
-            {view === 'day' && <WaitlistBar date={selected} count={waiting} onOpen={() => setWaitlistDay(selected)} />}
 
             {bookings === null ? (
               <DayLoading />
