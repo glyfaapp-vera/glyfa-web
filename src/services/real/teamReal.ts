@@ -1,7 +1,7 @@
 // shapes from staging Swagger at /api/v1/docs (business staff and permission history)
 //
 // TODO(backend): not in the API yet, so these fail with 'server' until they are:
-//   cancelInvite, getStaffPreview, getMyProfile, and the plan with its
+//   getStaffPreview, getMyProfile, and the plan with its
 //   staff limit (GB0-184: 5 on Team, 20 on Studio). getTeam returns plan: null meanwhile
 
 import { PAGE_SIZE } from '@/lib/paging';
@@ -141,7 +141,11 @@ export const realTeamApi: TeamApi = {
       return toInvite(invite, await inviteLinkOf(invite.id));
     }),
 
-  cancelInvite: notYet('Cancelling an invite'),
+  // the link stops working; the same number can be invited again later
+  cancelInvite: (inviteId) =>
+    call(async () => {
+      await apiRequest<unknown>(`/business/staff/invites/${encodeURIComponent(inviteId)}`, { method: 'DELETE' });
+    }),
 
   // the design has one switch for all staff; the backend keeps it per person, so the
   // switch reads as on only when every staff member has it on, and sets it for everyone

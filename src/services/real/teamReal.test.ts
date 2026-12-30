@@ -174,9 +174,22 @@ describe('accepting an invite', () => {
   });
 });
 
+describe('cancelling an invite', () => {
+  it('cancels the pending invite so its link stops working', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ staffMember: staffMember({ id: 'sm-2', status: 'DELETED' }) }));
+    await realTeamApi.cancelInvite('sm-2');
+    expect(request(0)).toMatchObject({ url: '/business/staff/invites/sm-2', method: 'DELETE' });
+  });
+
+  it('says when the invite isn’t there any more', async () => {
+    fetchMock.mockResolvedValueOnce(fail(404, 'Pending staff invitation was not found'));
+    await expect(realTeamApi.cancelInvite('sm-2')).rejects.toMatchObject({ code: 'not-found' });
+  });
+});
+
 describe('not in the backend yet', () => {
   it('fails clearly instead of pretending', async () => {
-    for (const attempt of [realTeamApi.cancelInvite('sm-2'), realTeamApi.getStaffPreview('sm-1'), realTeamApi.getMyProfile()]) {
+    for (const attempt of [realTeamApi.getStaffPreview('sm-1'), realTeamApi.getMyProfile()]) {
       await expect(attempt).rejects.toBeInstanceOf(AuthApiError);
     }
     expect(fetchMock).not.toHaveBeenCalled();
