@@ -57,8 +57,7 @@ export function TimeStep({ service }: { service: BookableService }) {
     if (memberId !== draft.memberId) update({ memberId, date: null, startsAt: null });
   }
 
-  const nextOpen = selectedDay ? (openDays.find((day) => day.date > selectedDay.date && day.status === 'available')?.date ?? null) : null;
-  const picks = useWaitlistChoice(selectedDay?.date ?? '', nextOpen);
+  const picks = useWaitlistChoice(selectedDay?.date ?? '');
   // the waitlist card takes the times' place on desktop (30 Dec); phones get the sheet
   const joiningHere = joining && selectedDay !== null;
 
@@ -111,7 +110,7 @@ export function TimeStep({ service }: { service: BookableService }) {
                   update({ date, startsAt: null });
                 }} />
               {joiningHere && isDesktop ? (
-                <WaitlistCard key={selectedDay.date} service={service} date={selectedDay.date} nextOpen={nextOpen} people={people} picks={picks} />
+                <WaitlistCard key={selectedDay.date} service={service} date={selectedDay.date} people={people} picks={picks} />
               ) : selectedDay && (
                 <DayTimesPanel
                   slug={business.slug}
@@ -139,7 +138,7 @@ export function TimeStep({ service }: { service: BookableService }) {
         )}
       </div>
 
-      {joiningHere && !isDesktop && <WaitlistSheet service={service} date={selectedDay.date} nextOpen={nextOpen} people={people} picks={picks} onClose={() => setJoining(false)} />}
+      {joiningHere && !isDesktop && <WaitlistSheet service={service} date={selectedDay.date} people={people} picks={picks} onClose={() => setJoining(false)} />}
       {joiningHere ? (
         <SummaryCard
           rows={waitlistRows(service, picks.choice, people.find((item) => item.id === picks.memberId)?.name ?? null)}

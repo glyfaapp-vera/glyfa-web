@@ -9,8 +9,6 @@ import { depositLine, jobsLabel, lowestPrice, nextFreeLine, todayLine } from './
 import calendar from '@/assets/icons/calendar.svg';
 import clock from '@/assets/icons/clock.svg';
 import lock from '@/assets/icons/lock.svg';
-import verifiedTeal from '@/assets/icons/verified.svg';
-import verifiedYellow from '@/assets/icons/verified-yellow.svg';
 
 /** the design's glow: teal top left, cyan at the bottom, yellow top right. goes over a background colour */
 export const GLOW =
@@ -29,9 +27,6 @@ export function ProfilePhoto({ profile, className }: { profile: Pick<PublicProfi
   );
 }
 
-export function VerifiedBadge({ tone = 'teal', className }: { tone?: 'teal' | 'yellow'; className?: string }) {
-  return <img src={tone === 'teal' ? verifiedTeal : verifiedYellow} alt={copy.verified} title={copy.verified} className={cn('h-5 w-5 shrink-0', className)} />;
-}
 
 /** "Hairdresser · Lekki, Lagos" */
 export const placeLine = ({ trade, area }: Pick<PublicProfile, 'trade' | 'area'>) => [trade, area].filter(Boolean).join(' · ');

@@ -10,7 +10,7 @@ function jsonResponse(status: number, body: unknown) {
 const ok = (data: unknown, status = 200) => jsonResponse(status, { success: true, message: 'ok', data });
 const fail = (statusCode: number) => jsonResponse(statusCode, { success: false, statusCode, error: 'Error', message: 'x' });
 
-const request = { serviceId: 'svc-1', memberId: null, date: '2027-01-20', parts: [] as ('morning' | 'afternoon' | 'evening')[], nextDayToo: false, name: ' Amaka Eze ', phone: '+2348062217730' };
+const request = { serviceId: 'svc-1', memberId: null, date: '2027-01-20', parts: [] as ('morning' | 'afternoon' | 'evening')[], name: ' Amaka Eze ', phone: '+2348062217730' };
 const entry = (over: object = {}) => ({
   id: 'w1',
   position: 2,

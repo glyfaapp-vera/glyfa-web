@@ -20,7 +20,7 @@ import offline from '@/assets/illustrations/offline.svg';
 import chat from '@/assets/icons/solar-chat-round-dots.svg';
 import clockCircle from '@/assets/icons/solar-clock-circle.svg';
 import restart from '@/assets/icons/solar-restart.svg';
-import { aboutLine, GLOW, placeLine, ProfileInfo, ProfilePhoto, ProfileStats, VerifiedBadge } from '../share/ProfileParts';
+import { aboutLine, GLOW, placeLine, ProfileInfo, ProfilePhoto, ProfileStats } from '../share/ProfileParts';
 import { useShareActions } from '../share/useShareActions';
 
 // where a business's link opens: the profile card (M-17.11), then the booking steps (C-01 to C-07). no sign-in
@@ -176,7 +176,6 @@ function ProfileCard({ profile }: { profile: PublicProfile }) {
             <ProfilePhoto profile={profile} className="h-24 w-24 border-4 text-[32px] shadow-[0_4px_12px_rgba(0,26,51,0.12)] lg:h-32 lg:w-32 lg:border-[5px] lg:text-[42px]" />
             <div className="mt-3 flex items-center justify-center gap-1.5 lg:mt-3.5 lg:gap-2">
               <h1 className="font-head min-w-0 text-[22px] font-semibold leading-[1.5] break-words text-[#070b19] lg:text-[30px]">{profile.name}</h1>
-              {profile.verified && <VerifiedBadge className="lg:h-[26px] lg:w-[26px]" />}
             </div>
             <p className="font-body mt-3 text-[14px] leading-[17px] text-[#4c5b73] lg:mt-3.5 lg:text-[16px] lg:leading-[19px]">{placeLine(profile)}</p>
             <div className="mt-3 w-full lg:mt-3.5">

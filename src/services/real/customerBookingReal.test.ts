@@ -26,7 +26,6 @@ describe('customer booking real', () => {
       logoUrl: 'https://res.cloudinary.com/x/logo.png',
       trade: 'Pest Control',
       area: 'Lagos',
-      verified: false,
       today: { opens: '09:00', closes: '18:00' },
     });
     expect(toBusiness(business, new Date('2026-12-27T08:00:00.000Z')).today).toBeNull();

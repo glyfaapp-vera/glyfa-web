@@ -22,7 +22,6 @@ export interface PublicProfile {
   /** "Lekki, Lagos" */
   area: string | null;
   logoUrl: string | null;
-  verified: boolean;
   jobsDone: number;
   /** one sentence about the business */
   about: string | null;

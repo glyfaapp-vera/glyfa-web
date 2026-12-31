@@ -3,9 +3,8 @@
 // (GET /business/waitlist) and turns automatic offers on or off.
 // an offered time opens from the message's link, /b/{slug}/waitlist-offer?entryId=…&token=…, and is
 // read, taken or skipped with that one-use token.
-// TODO(backend): no resend for the waitlist code (asking again starts a new check), no "also tell me
-// about the next day", no way for the customer to leave or read their place again later, and no record
-// of the last time freed
+// TODO(backend): no resend for the waitlist code (asking again starts a new check), no way for the
+// customer to leave or read their place again later, and no record of the last time freed
 
 import { AuthApiError } from '../authTypes';
 import { HttpError, apiRequest } from '../http';
@@ -151,7 +150,7 @@ export function toPerson(entry: ApiWaitlistEntry): WaitingPerson {
 const readEntries = async (query: Record<string, string> = {}) => readAllPages<ApiWaitlistPage, ApiWaitlistEntry>('/business/waitlist', (page) => page.entries, query);
 
 export const realWaitlistApi: WaitlistApi = {
-  support: { nextDay: false, leave: false, readEntry: false },
+  support: { leave: false, readEntry: false },
 
   startJoin: (slug, request, channel) => call(() => sendCode(slug, request, channel), { 409: 'conflict' }),
 

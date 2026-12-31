@@ -228,7 +228,6 @@ export const mockCustomerBookingApi: CustomerBookingApi = {
       logoUrl: logo?.kind === 'photo' ? logo.url : null,
       trade: trade ?? null,
       area: location?.area ?? 'Lekki, Lagos',
-      verified: true,
       today: day.open ? { opens: day.opens, closes: day.closes } : null,
     };
     return business;

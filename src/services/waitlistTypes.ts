@@ -14,8 +14,6 @@ export interface WaitlistRequest {
   date: string;
   /** empty = any time */
   parts: DayPart[];
-  /** also tell them about the next open day if this one stays full */
-  nextDayToo: boolean;
   name: string;
   /** E.164 */
   phone: string;
@@ -98,8 +96,6 @@ export type WaitlistVerify = { status: 'ok'; entry: WaitlistEntry } | { status: 
 
 /** what the backend can do yet. the screens leave the rest out */
 export interface WaitlistSupport {
-  /** "Also tell me about Thu 24" */
-  nextDay: boolean;
   /** the customer leaving the list */
   leave: boolean;
   /** reading their place in line again later, from their link */
