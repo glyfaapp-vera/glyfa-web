@@ -273,9 +273,11 @@ function Details({
   const [busy, setBusy] = useState<string | null>(null);
   const state = visitState(visit);
   const name = firstName(visit.customer.name);
-  const status = statusText(visit, state);
   const drawer = layout === 'drawer';
-  const actionable = state === 'upcoming' || state === 'due' || state === 'arrived';
+  const { manage, messages } = visitApi.support;
+  // nobody can mark it where the backend can't, so one that's over doesn't stay "Due now"
+  const status = !manage && state === 'due' && Date.now() > Date.parse(visit.endsAt) ? { text: copy.status.confirmed, tone: PILL.upcoming } : statusText(visit, state);
+  const actionable = manage && (state === 'upcoming' || state === 'due' || state === 'arrived');
 
   async function run(key: string, call: () => Promise<OwnerVisit>, said?: string) {
     setBusy(key);
@@ -305,7 +307,7 @@ function Details({
   );
 
   let body: ReactNode;
-  if (JOB_STATES.includes(state)) {
+  if (manage && JOB_STATES.includes(state)) {
     body = (
       <>
         <JobBody visit={visit} state={state} layout={layout} onChange={onChange} onDidntCome={() => setSheet('did-come')} onNext={onNext} onOffered={onOffered} />
@@ -369,7 +371,7 @@ function Details({
         <InfoNote>{copy.waiting.freeNote(name)}</InfoNote>
       </>
     );
-  } else if (state === 'done') {
+  } else if (manage && state === 'done') {
     body = (
       <>
         <WhenCard label={dayOf(visit.startsAt)} value={copy.span(clockOf(visit.startsAt), clockOf(visit.endsAt))} />
@@ -386,12 +388,14 @@ function Details({
           {visit.customer.phone && <Row term={copy.rows.phone} value={formatPhoneForDisplay(visit.customer.phone)} />}
           {visit.bookedVia && <Row term={copy.rows.booked} value={copy.bookedVia[visit.bookedVia]} />}
         </dl>
-        {state !== 'cancelled' && (
+        {state !== 'cancelled' && (manage || message) && (
           <div className="flex gap-2.5">
-            <Button variant="outline" className="h-[46px] flex-1 rounded-[16px] border-0 bg-[#eeff00] lg:h-[46px]" onClick={onNext}>
-              <Icon src={calendarAdd} />
-              {copy.bookNext}
-            </Button>
+            {manage && (
+              <Button variant="outline" className="h-[46px] flex-1 rounded-[16px] border-0 bg-[#eeff00] lg:h-[46px]" onClick={onNext}>
+                <Icon src={calendarAdd} />
+                {copy.bookNext}
+              </Button>
+            )}
             {message}
           </div>
         )}
@@ -402,7 +406,7 @@ function Details({
   }
 
   return (
-    <Shell layout={layout} back={copy.back} onBack={onBack} panelTitle={JOB_STATES.includes(state) && !actionable ? jobCopy.panelTitle : undefined}>
+    <Shell layout={layout} back={copy.back} onBack={onBack} panelTitle={manage && JOB_STATES.includes(state) && !actionable ? jobCopy.panelTitle : undefined}>
       <div className="flex items-center gap-3.5">
         <Avatar name={visit.customer.name} className="h-12 w-12 text-[18px]" />
         <div className="min-w-0 flex-1">
@@ -425,7 +429,7 @@ function Details({
       </div>
       {body}
       {/* M-40.3 has no drawn way in yet: a quiet link under the visit */}
-      {state !== 'waiting' && (
+      {messages && state !== 'waiting' && (
         <button type="button" onClick={onMessages} className="flex items-center gap-2 self-start rounded-[8px] text-[14px] font-semibold text-[#0e7c86] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#070b19] focus-visible:outline-none">
           <Icon src={chat} className="h-4 w-4" />
           {messageCopy.sent.link(name)}
