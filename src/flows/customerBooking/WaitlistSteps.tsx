@@ -44,7 +44,7 @@ export function WaitlistDetailsStep({ service, choice, personName }: { service: 
     try {
       const sent = await waitlistApi.startJoin(
         business.slug,
-        { serviceId: service.id, memberId: choice.memberId, date: choice.date, parts: choice.parts, nextDayToo: choice.nextDayToo, name: draft.name.trim(), phone: checked.e164 },
+        { serviceId: service.id, memberId: choice.memberId, date: choice.date, parts: choice.parts, name: draft.name.trim(), phone: checked.e164 },
         'whatsapp',
       );
       update({ waitlistCheck: sent });

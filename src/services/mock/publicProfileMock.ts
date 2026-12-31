@@ -1,5 +1,5 @@
 // the business's own details, services and calendar, with samples for what isn't filled in yet.
-// verified, jobs done and the sentence about the business are made up: the profile has no fields for them
+// jobs done and the sentence about the business are made up: the profile has no fields for them
 
 import { DEFAULT_HOURS, weekdayOf } from '@/flows/profile/profileRules';
 import { depositAmount } from '@/flows/services/serviceRules';
@@ -45,7 +45,6 @@ function build(): PublicProfile {
     trade,
     area: location?.area ?? 'Lekki, Lagos',
     logoUrl: logo?.kind === 'photo' ? logo.url : null,
-    verified: true,
     jobsDone: 124,
     about: 'Braids, wig installs and natural hair care in Lekki.',
     today: day.open ? { opens: day.opens, closes: day.closes } : null,

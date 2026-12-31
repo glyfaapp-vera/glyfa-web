@@ -11,8 +11,6 @@ import arrowLeft from '@/assets/icons/arrow-left.svg';
 import arrowRight from '@/assets/icons/solar-arrow-right.svg';
 import checkCircle from '@/assets/icons/solar-check-circle.svg';
 import info from '@/assets/icons/solar-info.svg';
-import shieldCheck from '@/assets/icons/solar-shield-check.svg';
-import verified from '@/assets/icons/verified.svg';
 
 /** the design's dark button: 46 tall, 16 round */
 export const bookingButton = cn(darkButtonClass, 'h-[46px] rounded-[16px] px-5 text-[15px] lg:h-[46px] lg:text-[15px]');
@@ -58,7 +56,6 @@ export function PhoneHeader({ business, onBack }: { business: BookingBusiness; o
       <BusinessLogo business={business} className="h-9 w-9" textClass="text-[14px]" />
       <p className="font-body flex min-w-0 items-center gap-1 text-[15px] font-semibold text-[#070b19]">
         <span className="truncate">{business.name}</span>
-        {business.verified && <img src={verified} alt={copy.verified} title={copy.verified} className="h-4 w-4 shrink-0" />}
       </p>
     </div>
   );
@@ -73,7 +70,6 @@ export function DesktopTopBar({ business }: { business: BookingBusiness }) {
         <div className="font-body min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[17px] font-semibold text-[#070b19]">
             <span className="truncate">{business.name}</span>
-            {business.verified && <img src={shieldCheck} alt={copy.verified} title={copy.verified} className="h-[18px] w-[18px] shrink-0" />}
           </p>
           <p className="mt-0.5 truncate text-[13px] text-[#666666]">{businessLine(business)}</p>
         </div>

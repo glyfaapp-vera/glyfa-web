@@ -3,7 +3,6 @@
 
 export const customerBookingCopy = {
   back: 'Back',
-  verified: 'Verified business',
   bookingsBy: 'Bookings by glyfa',
   /** "Tailor · Lekki, Lagos · open today 9am to 6pm" */
   openToday: (opens: string, closes: string) => `open today ${opens} to ${closes}`,

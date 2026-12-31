@@ -1,6 +1,6 @@
 // M-17's profile card and the owner's view of it, on the public endpoints the booking steps use:
 // GET /business/public/{slug} for the business, /customer-booking/{slug}/services and /members.
-// TODO(backend): no "about" line, verified flag or WhatsApp number on the public profile yet
+// TODO(backend): no "about" line or WhatsApp number on the public profile yet
 
 import { apiRequest } from '../http';
 import type { PublicProfile, PublicProfileApi, PublicService } from '../publicProfileTypes';
@@ -23,7 +23,6 @@ export function toPublicProfile(api: ApiPublicProfile, services: PublicService[]
     trade: business.trade,
     area: business.area,
     logoUrl: business.logoUrl,
-    verified: business.verified,
     jobsDone: api.jobsDone ?? 0,
     about: null,
     today: business.today,

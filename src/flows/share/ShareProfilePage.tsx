@@ -17,7 +17,7 @@ import { publicProfileApi, type PublicProfile } from '@/services/publicProfileAp
 import { LoadFailed } from '../customers/LoadFailed';
 import { useLoad } from '../customers/useLoad';
 import { hoursLine, jobsLabel } from './profileFacts';
-import { aboutLine, GLOW, placeLine, ProfileInfo, ProfilePhoto, ProfileStats, VerifiedBadge } from './ProfileParts';
+import { aboutLine, GLOW, placeLine, ProfileInfo, ProfilePhoto, ProfileStats } from './ProfileParts';
 import { ShareStep } from './ShareStep';
 import { useShareActions } from './useShareActions';
 import arrowRight from '@/assets/icons/arrow-right.svg';
@@ -124,7 +124,6 @@ function Hero({ profile }: { profile: PublicProfile }) {
       <div className="mt-3.5 min-w-0 flex-1 lg:mt-0">
         <div className="flex items-center gap-2">
           <h1 className="font-head min-w-0 text-[24px] font-semibold leading-[1.5] break-words lg:text-[30px]">{profile.name}</h1>
-          {profile.verified && <VerifiedBadge tone="yellow" className="h-[22px] w-[22px] lg:h-6 lg:w-6" />}
         </div>
         <p className="font-body mt-0.5 text-[13px] leading-4 break-words text-white/70 lg:hidden">{[link, jobs].filter(Boolean).join(' · ')}</p>
         <p className="font-body mt-1.5 hidden text-[15px] leading-[18px] text-white/75 lg:block">{[placeLine(profile), jobs].filter(Boolean).join(' · ')}</p>

@@ -64,7 +64,6 @@ export const shareCopy = {
 /** the customer's side: the link's front door */
 export const publicProfileCopy = {
   documentTitle: (name: string) => `${name}, book online`,
-  verified: 'Verified by glyfa',
   jobsDone: 'jobs done',
   services: (count: number) => (count === 1 ? 'service' : 'services'),
   from: 'from',

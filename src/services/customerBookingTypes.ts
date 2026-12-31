@@ -10,7 +10,6 @@ export interface BookingBusiness {
   trade: string | null;
   /** "Lagos" */
   area: string | null;
-  verified: boolean;
   /** 24h "HH:MM" in the business's time. null = closed today */
   today: { opens: string; closes: string } | null;
 }

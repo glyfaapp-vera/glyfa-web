@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { gooeyLabel, GooeyPill } from '@/components/ui/GooeyPill';
-import { Switch } from '@/components/ui/Switch';
 import { customerBookingCopy } from '@/data/customerBookingCopy';
 import { waitlistCopy as copy } from '@/data/waitlistCopy';
 import { cn } from '@/lib/cn';
-import { formatDayKey, formatDayShortKey, weekdayOf } from '@/lib/lagosTime';
+import { formatDayKey, formatDayShortKey } from '@/lib/lagosTime';
 import { formatNaira } from '../services/serviceRules';
 import type { BookableService, Provider } from '@/services/customerBookingTypes';
-import { waitlistApi, type DayPart } from '@/services/waitlistApi';
+import type { DayPart } from '@/services/waitlistApi';
 import { useBooking, type WaitlistChoice } from './bookingDraft';
 import { BookingSheet, DarkButton, Icon, type SummaryRow } from './BookingParts';
 import history from '@/assets/icons/solar-history.svg';
@@ -24,12 +23,11 @@ const chip = (on: boolean) =>
   );
 
 /** M-21.1's picks for one full day, shared by the phone's sheet and the desktop card */
-export function useWaitlistChoice(date: string, nextOpen: string | null) {
+export function useWaitlistChoice(date: string) {
   const { draft, update, go } = useBooking();
   const [parts, setParts] = useState<DayPart[]>(['morning', 'afternoon']);
   const [memberId, setMemberId] = useState<string | null>(draft.memberId);
-  const [nextDayToo, setNextDayToo] = useState(Boolean(nextOpen) && waitlistApi.support.nextDay);
-  const choice: WaitlistChoice = { date, parts: parts.length === PARTS.length ? [] : parts, memberId, nextDayToo: nextDayToo && Boolean(nextOpen) };
+  const choice: WaitlistChoice = { date, parts: parts.length === PARTS.length ? [] : parts, memberId };
 
   // 30 Dec: name and number come next, on Your details, then a code checks the number
   function continueToDetails() {
@@ -41,10 +39,9 @@ export function useWaitlistChoice(date: string, nextOpen: string | null) {
   function reset() {
     setParts(['morning', 'afternoon']);
     setMemberId(draft.memberId);
-    setNextDayToo(Boolean(nextOpen) && waitlistApi.support.nextDay);
   }
 
-  return { parts, setParts, memberId, setMemberId, nextDayToo, setNextDayToo, choice, continueToDetails, reset };
+  return { parts, setParts, memberId, setMemberId, choice, continueToDetails, reset };
 }
 
 export type WaitlistPicks = ReturnType<typeof useWaitlistChoice>;
@@ -61,8 +58,8 @@ export function waitlistRows(service: BookableService, choice: WaitlistChoice, p
   ];
 }
 
-function WaitlistFields({ service, date, nextOpen, people, picks, heading }: { service: BookableService; date: string; nextOpen: string | null; people: Provider[]; picks: WaitlistPicks; heading: 'sheet' | 'card' }) {
-  const { parts, setParts, memberId, setMemberId, nextDayToo, setNextDayToo } = picks;
+function WaitlistFields({ service, date, people, picks, heading }: { service: BookableService; date: string; people: Provider[]; picks: WaitlistPicks; heading: 'sheet' | 'card' }) {
+  const { parts, setParts, memberId, setMemberId } = picks;
   const day = formatDayShortKey(date);
   const anyTime = parts.length === 0 || parts.length === PARTS.length;
 
@@ -111,17 +108,6 @@ function WaitlistFields({ service, date, nextOpen, people, picks, heading }: { s
         </div>
       )}
 
-      {/* TODO(backend): the API has no next-day option yet, so it's left out where it can't be kept */}
-      {nextOpen && waitlistApi.support.nextDay && (
-        <div className="flex items-center gap-3 rounded-[20px] bg-[#f4f5f7] px-4 py-3.5">
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-[#070b19] lg:text-[16px]">{copy.nextDay(formatDayShortKey(nextOpen))}</p>
-            <p className="mt-0.5 text-[13px] text-[#666666] lg:text-[15px]">{copy.nextDayLine(weekdayOf(date))}</p>
-          </div>
-          <Switch checked={nextDayToo} onChange={setNextDayToo} label={copy.nextDay(formatDayShortKey(nextOpen))} size="xl" whiteKnob className="shrink-0" />
-        </div>
-      )}
-
       <DarkButton fullWidth onClick={picks.continueToDetails}>
         <Icon src={history} className="h-[18px] w-[18px] invert" />
         {copy.continue}
@@ -130,7 +116,7 @@ function WaitlistFields({ service, date, nextOpen, people, picks, heading }: { s
   );
 }
 
-type FormProps = { service: BookableService; date: string; nextOpen: string | null; people: Provider[]; picks: WaitlistPicks };
+type FormProps = { service: BookableService; date: string; people: Provider[]; picks: WaitlistPicks };
 
 // M-21.1 on phones: a sheet over the day
 export function WaitlistSheet({ onClose, ...props }: FormProps & { onClose: () => void }) {

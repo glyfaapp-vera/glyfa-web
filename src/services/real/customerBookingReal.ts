@@ -53,7 +53,6 @@ export interface ApiPublicBusiness {
   trade: { name: string } | null;
   alternateTrade: string | null;
   location: { state?: string | null; area?: string | null; city?: string | null } | null;
-  verified?: boolean;
   openingHours: Record<string, { enabled: boolean; openingTime: string | null; closingTime: string | null }> | null;
 }
 
@@ -98,7 +97,6 @@ export function toBusiness(api: ApiPublicBusiness, now = new Date()): BookingBus
     logoUrl: api.logo,
     trade: api.trade?.name ?? api.alternateTrade ?? null,
     area: [location?.area ?? location?.city, location?.state].filter(Boolean).join(', ') || null,
-    verified: api.verified ?? false,
     today: day?.enabled && opens && closes ? { opens, closes } : null,
   };
 }

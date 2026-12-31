@@ -60,7 +60,7 @@ describe('waitlist mock', () => {
   it('joins only once the code is checked (30 Dec)', async () => {
     const { mockServiceCatalog } = await import('./serviceMock');
     const serviceId = mockServiceCatalog()[0]!.id;
-    const check = await api.startJoin('ngozis-studio', { serviceId, memberId: null, date: today(), parts: ['morning'], nextDayToo: false, name: 'Amaka Eze', phone: '+2348062217730' }, 'whatsapp');
+    const check = await api.startJoin('ngozis-studio', { serviceId, memberId: null, date: today(), parts: ['morning'], name: 'Amaka Eze', phone: '+2348062217730' }, 'whatsapp');
     expect(await api.verifyJoin(check, '000000')).toEqual({ status: 'wrong', triesLeft: null });
     const joined = await api.verifyJoin(check, '123456');
     expect(joined).toMatchObject({ status: 'ok', entry: { id: check.entryId, customerFirstName: 'Amaka', status: 'waiting' } });

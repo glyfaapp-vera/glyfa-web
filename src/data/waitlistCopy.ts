@@ -42,8 +42,6 @@ export const waitlistCopy = {
   parts: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' } satisfies Record<DayPart, string>,
   with: 'With',
   anyone: 'Anyone',
-  nextDay: (day: string) => `Also tell me about ${day}`,
-  nextDayLine: (day: string) => `If ${day} stays full`,
   /** M-21.1 (30 Dec): the sheet's button, then Your details and the code */
   continue: 'Continue',
   // M-21.1a

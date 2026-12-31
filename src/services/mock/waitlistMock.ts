@@ -143,7 +143,7 @@ function ownerOnly() {
 const codeOf = (id: string) => `GLY-${String(1000 + ([...id].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 11) % 9000)).padStart(4, '0')}`;
 
 export const mockWaitlistApi: WaitlistApi = {
-  support: { nextDay: true, leave: true, readEntry: true },
+  support: { leave: true, readEntry: true },
 
   async startJoin(slug, request, channel) {
     await wait(600);

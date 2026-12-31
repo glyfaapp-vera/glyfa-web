@@ -14,7 +14,6 @@ export interface WaitlistChoice {
   parts: DayPart[];
   /** null = anyone */
   memberId: string | null;
-  nextDayToo: boolean;
 }
 
 /** kept per tab, so a refresh or the payment page's return picks up where it was */
