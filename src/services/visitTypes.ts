@@ -75,6 +75,11 @@ export interface NextVisitInput {
 }
 
 export interface VisitApi {
+  /**
+   * what the backend can do. manage = moving, cancelling, marking, the job and a next visit; their
+   * buttons are left out where it can't. messages = what was sent about the visit (M-40.3)
+   */
+  support: { manage: boolean; messages: boolean };
   /** owner only. 'not-found' for a visit that isn't there */
   getVisit(id: string): Promise<OwnerVisit>;
   /** free starts for a service length, with one person or anyone; leaves this visit's own time free */

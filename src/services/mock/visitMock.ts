@@ -94,6 +94,7 @@ function startedYet(booking: CalendarBooking) {
 }
 
 export const mockVisitApi: VisitApi = {
+  support: { manage: true, messages: true },
   async getVisit(id) {
     await wait(300);
     ownerOnly();

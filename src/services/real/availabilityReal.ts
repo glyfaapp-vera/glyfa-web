@@ -18,6 +18,7 @@ import type {
 } from '../availabilityTypes';
 import { WEEKDAYS, type Weekday } from '../businessTypes';
 import { apiRequest } from '../http';
+import { rememberEvents, type ApiCalendarEvent } from './calendarEvents';
 import { call } from './authReal';
 import { API_DAYS, fromApiTime, toApiTime } from './businessReal';
 import { readStaffServices } from './serviceReal';
@@ -65,23 +66,6 @@ interface ApiStaffMember {
 // what a closed day shows if it's opened again, as with opening hours
 const CLOSED_DAY = { start: '09:00', end: '18:00' };
 
-/** one event from GET /business/calendar. breaks, days off and closed days come from the member's own calendar */
-export interface ApiCalendarEvent {
-  eventId: string;
-  type: 'booking' | 'break' | 'day_off' | 'closed' | string;
-  bookingId?: string;
-  memberId: string;
-  memberName: string;
-  startsAt?: string;
-  endsAt?: string;
-  /** the end plus the time kept free after it */
-  blockedUntil?: string;
-  status?: 'scheduled' | 'completed' | string;
-  serviceName?: string;
-  customerName?: string | null;
-  customerPhoneNumber?: string | null;
-}
-
 /** the backend reads 31 days at most */
 const CALENDAR_DAYS = 31;
 
@@ -114,6 +98,7 @@ async function readCalendarBookings(from: string, to: string, memberId: string |
     const query = new URLSearchParams({ from: start, to: end });
     if (memberId) query.set('memberId', memberId);
     const { events } = await apiRequest<{ events: ApiCalendarEvent[] }>(`/business/calendar?${query}`);
+    rememberEvents(events);
     for (const event of events) {
       const booking = toCalendarBooking(event, busy);
       const day = booking && dateKey(new Date(booking.startsAt));
