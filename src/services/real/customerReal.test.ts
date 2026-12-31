@@ -54,11 +54,33 @@ describe('customer list', () => {
     expect(result.items[0]).toMatchObject({ phone: '+2348035550142', source: 'import', consent: null });
   });
 
-  it('searches every page', async () => {
-    routes[`GET ${BASE}?page=1&limit=100`] = () => page([customer()], 101, 2);
-    routes[`GET ${BASE}?page=2&limit=100`] = () => page([customer({ id: 'c2', name: 'Tola', phoneNumber: '+2348052229090' })], 101, 2);
-    const { items } = await api.listCustomers({ page: 1, search: '0805 222', filter: 'all' });
+  it('leaves searching to the backend', async () => {
+    routes[`GET ${BASE}?page=1&limit=10&search=0805+222`] = () => ({ customers: [customer({ id: 'c2' })], pagination: { page: 1, limit: 10, total: 1, totalPages: 1 } });
+    const { items } = await api.listCustomers({ page: 1, search: ' 0805 222 ', filter: 'all' });
     expect(items.map((item) => item.id)).toEqual(['c2']);
+  });
+
+  it('filters regulars, new and not seen lately with the backend tags', async () => {
+    const one = () => ({ customers: [customer()], pagination: { page: 1, limit: 10, total: 1, totalPages: 1 } });
+    routes[`GET ${BASE}?page=1&limit=10&tag=regular`] = one;
+    routes[`GET ${BASE}?page=1&limit=10&tag=new`] = one;
+    routes[`GET ${BASE}?page=1&limit=10&tag=not_seen_lately`] = one;
+    for (const filter of ['regulars', 'new', 'lapsed'] as const) expect((await api.listCustomers({ page: 1, search: '', filter })).total).toBe(1);
+  });
+
+  it('reads visits, last visit and the note', () => {
+    expect(toCustomer(customer({ visitCount: 12, lastVisitAt: '2026-12-15T10:00:00.000Z', note: ' Prefers Joy ' }) as Parameters<typeof toCustomer>[0])).toMatchObject({
+      visitCount: 12,
+      lastVisitAt: '2026-12-15T10:00:00.000Z',
+      note: 'Prefers Joy',
+      spent: null,
+      usualGapDays: null,
+    });
+  });
+
+  it('takes spend and the usual gap from the summary', () => {
+    const one = customer({ visitCount: 3, summary: { visitCount: 12, totalSpentNaira: 96000, averageGapDays: 42 } }) as Parameters<typeof toCustomer>[0];
+    expect(toCustomer(one)).toMatchObject({ visitCount: 12, spent: 96000, usualGapDays: 42 });
   });
 
   it('keeps customers added by hand out of Imported, in the list and the count', async () => {
@@ -67,8 +89,11 @@ describe('customer list', () => {
     routes[`GET ${BASE}?page=1&limit=1`] = () => page([], 5);
     routes[`GET ${BASE}?page=1&limit=1&tag=agreed`] = () => page([], 3);
     routes[`GET ${BASE}?page=1&limit=1&tag=not_agreed`] = () => page([], 2);
+    routes[`GET ${BASE}?page=1&limit=1&tag=not_seen_lately`] = () => page([], 2);
+    routes[`GET ${BASE}?page=1&limit=100&tag=not_seen_lately`] = () => page([customer(), customer({ id: 'c3', agreedToMarketing: true })]);
     expect((await api.listCustomers({ page: 1, search: '', filter: 'imported' })).items).toHaveLength(1);
-    expect(await api.getStats()).toEqual({ customers: 5, agreedToMarketing: 3, notAgreed: 2, imported: 1, lapsed: null, lapsedWithOffers: null });
+    expect(await api.getStats()).toEqual({ customers: 5, agreedToMarketing: 3, notAgreed: 2, imported: 1, lapsed: 2, lapsedWithOffers: 1 });
+    expect((await api.listLapsedWithOffers()).map((one) => one.id)).toEqual(['c3']);
   });
 });
 
@@ -238,6 +263,21 @@ describe("a customer's photo (M-06.5)", () => {
     const added = await api.addCustomer({ name: 'Ada Okafor', phone: '+2348035550142', note: '', agreed: false, photo });
     expect(added.photoUrl).toBe('https://res.cloudinary.com/x/c1.webp');
     expect(sent!.get('image')).toBeInstanceOf(Blob);
+  });
+
+  it('saves the note with the customer, and leaves an empty one out', async () => {
+    const sent: unknown[] = [];
+    routes[`POST ${BASE}`] = (init) => {
+      sent.push(bodyOf(init));
+      return customer({ source: 'manual', note: 'Prefers Joy' });
+    };
+    const added = await api.addCustomer({ name: 'Ada Okafor', phone: '+2348035550142', note: ' Prefers Joy ', agreed: false });
+    await api.addCustomer({ name: 'Ada Okafor', phone: '+2348035550142', note: '  ', agreed: false });
+    expect(sent).toEqual([
+      { name: 'Ada Okafor', phoneNumber: '+2348035550142', note: 'Prefers Joy' },
+      { name: 'Ada Okafor', phoneNumber: '+2348035550142' },
+    ]);
+    expect(added.note).toBe('Prefers Joy');
   });
 
   it('still saves the customer when the photo does not go up', async () => {

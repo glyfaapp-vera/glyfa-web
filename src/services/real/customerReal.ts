@@ -1,14 +1,13 @@
 // shapes from staging Swagger at /api/v1/docs (customers). owner only
 //
+// visits, last visit, spend, usual gap and the Regulars / New / Not seen lately tags come from the
+// backend, which works them out from bookings. so does search
+//
 // TODO(backend): not in the API yet
-//   visits, last visit, spend and usual gap (M-06): come back empty until bookings exist, so the
-//   Regulars, New and Not seen lately filters are empty too
-//   a note when adding someone (M-06.5): not saved
-//   search: every customer is read and searched here
 //   undo of a consent entry: left out, the screen hides its Undo button
 //   consent from a booking (staff): customerApi.ts keeps it on the mock, with the bookings
 
-import { matchesSearch, PAGE_SIZE, pageOf } from '@/lib/paging';
+import { PAGE_SIZE, pageOf } from '@/lib/paging';
 import { dataUrlToBlob } from '@/lib/photo';
 import { AuthApiError } from '../authTypes';
 import type { ConsentEvent, ConsentMethod, Customer, CustomerApi, CustomerDetail, CustomerVisit, CustomerFilter, ImportAnalysis, ImportSkipReason } from '../customerTypes';
@@ -17,7 +16,7 @@ import { call } from './authReal';
 import { readAllPages, type ApiPage } from './readAllPages';
 
 type ApiMethod = 'in_person' | 'in_chat' | 'in_writing';
-type Tag = 'added' | 'agreed' | 'not_agreed' | 'self_booked';
+type Tag = 'added' | 'agreed' | 'not_agreed' | 'self_booked' | 'new' | 'regular' | 'not_seen_lately';
 
 interface ApiCustomer {
   id: string;
@@ -29,6 +28,11 @@ interface ApiCustomer {
   marketingConsentGivenAt: string | null;
   marketingConsentMethod: ApiMethod | null;
   profilePicture?: string | null;
+  note?: string | null;
+  visitCount?: number | null;
+  lastVisitAt?: string | null;
+  /** only on a single customer */
+  summary?: { visitCount?: number | null; totalSpentNaira?: number | null; averageGapDays?: number | null } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -74,15 +78,15 @@ export const toCustomer = (customer: ApiCustomer): Customer => ({
   photoUrl: customer.profilePicture ?? null,
   source: SOURCE[customer.source],
   addedAt: customer.createdAt,
-  lastVisitAt: null,
+  lastVisitAt: customer.lastVisitAt ?? null,
   consent: customer.agreedToMarketing
     ? { agreedAt: customer.marketingConsentGivenAt ?? customer.updatedAt, method: toMethod(customer.marketingConsentMethod) }
     : null,
   withdrewAt: null,
-  visitCount: null,
-  spent: null,
-  usualGapDays: null,
-  note: null,
+  visitCount: customer.summary?.visitCount ?? customer.visitCount ?? null,
+  spent: customer.summary?.totalSpentNaira ?? null,
+  usualGapDays: customer.summary?.averageGapDays ?? null,
+  note: customer.note?.trim() || null,
 });
 
 // the history also has the customer being added and edited. what the entry changed says which
@@ -97,10 +101,12 @@ export function toConsentEvents(history: readonly ApiHistoryEntry[]): ConsentEve
   });
 }
 
-const listAll = async (tag?: Tag) => (await readAllPages<ApiCustomerPage, ApiCustomer>(BASE, (page) => page.customers, tag ? { tag } : {})).all;
+const query = (tag?: Tag, search = '') => ({ ...(tag ? { tag } : {}), ...(search.trim() ? { search: search.trim() } : {}) });
 
-function listPage(page: number, limit: number, tag?: Tag) {
-  return apiRequest<ApiCustomerPage>(`${BASE}?${new URLSearchParams({ page: String(page), limit: String(limit), ...(tag ? { tag } : {}) })}`);
+const listAll = async (tag?: Tag, search?: string) => (await readAllPages<ApiCustomerPage, ApiCustomer>(BASE, (page) => page.customers, query(tag, search))).all;
+
+function listPage(page: number, limit: number, tag?: Tag, search?: string) {
+  return apiRequest<ApiCustomerPage>(`${BASE}?${new URLSearchParams({ page: String(page), limit: String(limit), ...query(tag, search) })}`);
 }
 
 const countOf = async (tag?: Tag) => (await listPage(1, 1, tag)).pagination.total;
@@ -108,9 +114,10 @@ const countOf = async (tag?: Tag) => (await listPage(1, 1, tag)).pagination.tota
 // 'added' also has the ones typed in by hand (the mobile app can), so imports are picked out here
 const isImported = (customer: ApiCustomer) => customer.source === 'imported';
 
-const TAGS: Record<CustomerFilter, Tag | undefined> = { all: undefined, regulars: undefined, new: undefined, lapsed: undefined, agreed: 'agreed', 'not-agreed': 'not_agreed', imported: 'added' };
-/** filters that need visits, which the backend doesn't have yet */
-const NEEDS_VISITS: readonly CustomerFilter[] = ['regulars', 'new', 'lapsed'];
+const TAGS: Record<CustomerFilter, Tag | undefined> = { all: undefined, regulars: 'regular', new: 'new', lapsed: 'not_seen_lately', agreed: 'agreed', 'not-agreed': 'not_agreed', imported: 'added' };
+
+/** not seen lately and happy to get offers */
+const lapsedWithOffers = async () => (await listAll('not_seen_lately')).filter((customer) => customer.agreedToMarketing);
 
 interface ApiCustomerBooking {
   id: string;
@@ -126,8 +133,8 @@ const DAY_MS = 24 * 3_600_000;
 
 /**
  * GET /business/customers/{id}/bookings as M-06's visits: what's still booked, then what happened,
- * newest first. cancelled and no-show bookings aren't visits. TODO(backend): no prices, so spent
- * stays unknown
+ * newest first. cancelled and no-show bookings aren't visits. the counts are only a fallback: the
+ * backend's own summary comes first
  */
 export function toCustomerVisits(bookings: readonly ApiCustomerBooking[], now = Date.now()): Pick<CustomerDetail, 'visits' | 'visitCount' | 'lastVisitAt' | 'usualGapDays'> {
   const visits = bookings
@@ -158,11 +165,16 @@ async function readCustomer(id: string): Promise<CustomerDetail> {
   ]);
   const history = toConsentEvents(all);
   const latest = history[0];
+  const visits = toCustomerVisits(bookings.all);
+  const known = toCustomer(customer);
   return {
-    ...toCustomer(customer),
+    ...known,
     withdrewAt: !customer.agreedToMarketing && latest?.kind === 'withdrew' ? latest.at : null,
     history,
-    ...toCustomerVisits(bookings.all),
+    visits: visits.visits,
+    visitCount: known.visitCount ?? visits.visitCount,
+    lastVisitAt: known.lastVisitAt ?? visits.lastVisitAt,
+    usualGapDays: known.usualGapDays ?? visits.usualGapDays,
   };
 }
 
@@ -232,8 +244,15 @@ const ANALYSIS_GONE = { 409: 'conflict', 410: 'conflict' } as const;
 export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisitConsent' | 'undoVisitConsent'> = {
   getStats: () =>
     call(async () => {
-      const [customers, agreedToMarketing, notAgreed, added] = await Promise.all([countOf(), countOf('agreed'), countOf('not_agreed'), listAll('added')]);
-      return { customers, agreedToMarketing, notAgreed, imported: added.filter(isImported).length, lapsed: null, lapsedWithOffers: null };
+      const [customers, agreedToMarketing, notAgreed, added, lapsed, withOffers] = await Promise.all([
+        countOf(),
+        countOf('agreed'),
+        countOf('not_agreed'),
+        listAll('added'),
+        countOf('not_seen_lately'),
+        lapsedWithOffers(),
+      ]);
+      return { customers, agreedToMarketing, notAgreed, imported: added.filter(isImported).length, lapsed, lapsedWithOffers: withOffers.length };
     }),
 
   // the file goes as it is: the backend reads it, matches the columns and tidies the numbers
@@ -263,15 +282,14 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
 
   listCustomers: ({ page, search, filter, sort = 'recent' }) =>
     call(async () => {
-      if (NEEDS_VISITS.includes(filter)) return pageOf<Customer>([], page);
       const tag = TAGS[filter];
-      if (search || filter === 'imported' || sort === 'name') {
-        const all = await listAll(tag);
-        const matching = all.filter((customer) => (filter !== 'imported' || isImported(customer)) && matchesSearch(search, [customer.name, customer.phoneNumber]));
+      // imports are picked out of 'added', and the backend has no name order, so those read every page
+      if (filter === 'imported' || sort === 'name') {
+        const matching = (await listAll(tag, search)).filter((customer) => filter !== 'imported' || isImported(customer));
         if (sort === 'name') matching.sort((a, b) => a.name.localeCompare(b.name));
         return pageOf(matching.map(toCustomer), page);
       }
-      const { customers, pagination } = await listPage(page, PAGE_SIZE, tag);
+      const { customers, pagination } = await listPage(page, PAGE_SIZE, tag, search);
       return { items: customers.map(toCustomer), page: pagination.page, totalPages: Math.max(1, pagination.totalPages), total: pagination.total };
     }),
 
@@ -279,10 +297,10 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
 
   canPhoto: true,
 
-  addCustomer: ({ name, phone, agreed, photo }) =>
+  addCustomer: ({ name, phone, note, agreed, photo }) =>
     call(
       async () => {
-        const created = await apiRequest<ApiCustomer>(BASE, { method: 'POST', body: { name, phoneNumber: phone } });
+        const created = await apiRequest<ApiCustomer>(BASE, { method: 'POST', body: { name, phoneNumber: phone, ...(note.trim() ? { note: note.trim() } : {}) } });
         const photoUrl = photo ? await uploadPhoto(created.id, photo) : null;
         const customer = { ...toCustomer(created), photoUrl };
         if (!agreed) return customer;
@@ -293,7 +311,7 @@ export const realCustomerApi: Omit<CustomerApi, 'getVisitConsent' | 'recordVisit
       { 409: 'already-registered' },
     ),
 
-  listLapsedWithOffers: () => Promise.resolve([]),
+  listLapsedWithOffers: () => call(async () => (await lapsedWithOffers()).map(toCustomer)),
 
   recordConsent: (id, method) => call(() => setConsent(id, 'agree', { consentMethod: METHOD_TO_API[method] })),
 
