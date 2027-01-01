@@ -56,8 +56,44 @@
 [data-in] .launch-stop-bus { transform: none; transition: transform 2400ms cubic-bezier(0.16, 0.84, 0.3, 1) 150ms; }
 [data-in] .launch-stop-boarder { opacity: 1; transform: none; transition: opacity 450ms ease 2100ms, transform 700ms cubic-bezier(0.22, 1, 0.36, 1) 2100ms; }
 
+/* the street builds itself when it's first seen: road, ground, buildings, people, then the traffic */
+.street-piece { transition: opacity 360ms ease var(--wait), transform 620ms cubic-bezier(0.34, 1.45, 0.64, 1) var(--wait); transform-origin: 50% 100%; }
+.street:not([data-open]) .street-piece { opacity: 0; }
+.street:not([data-open]) .street-ground { transform: translateY(30px) scale(0.82); }
+.street:not([data-open]) .street-building { transform: translateY(-54px); }
+.street:not([data-open]) .street-person { transform: scale(0.3); }
+.street-road { clip-path: inset(0 0 0 0); transition: clip-path 1000ms cubic-bezier(0.5, 0, 0.25, 1); }
+.street:not([data-open]) .street-road { clip-path: inset(0 100% 0 0); }
+.street-traffic { transition: opacity 450ms ease; }
+.street:not([data-moving]) .street-traffic { opacity: 0; }
+
+/* the layers follow the mouse by a few px */
+.street-plane { position: absolute; inset: 0; transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+.street svg { display: block; overflow: visible; }
+.street svg .head, .street svg .arm, .street svg .flap, .street svg .card, .street svg .row, .street svg .wheel { transform-box: fill-box; }
+.street svg .wheel { transform-origin: center; }
+.street svg .pulse-screen { opacity: 0; }
+.street svg .pulse-screen path { fill: #eeff00; }
+
+/* people look up, nod and lift their phones now and then, each to their own time */
+.street-person .head { transform-origin: 50% 90%; animation: street-nod var(--beat) ease-in-out calc(var(--beat) * -0.35) infinite; }
+.street-person .arm { transform-origin: var(--elbow) 100%; animation: street-wave calc(var(--beat) * 1.3) ease-in-out calc(var(--beat) * -0.8) infinite; }
+.street:not([data-moving]) :is(.head, .arm, .launch-bus), .street[data-away] :is(.head, .arm, .launch-bus) { animation-play-state: paused; }
+@keyframes street-nod {
+  0%, 52%, 100% { transform: none; }
+  60%, 78% { transform: rotate(var(--nod)); }
+  86% { transform: rotate(calc(var(--nod) * -0.5)); }
+}
+@keyframes street-wave {
+  0%, 48%, 100% { transform: none; }
+  56%, 72% { transform: rotate(var(--lift)); }
+  64% { transform: rotate(calc(var(--lift) * 0.35)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .launch-sticker, .launch-mark, .launch-rise-in, .launch-bus { animation: none; }
+  .launch-sticker, .launch-mark, .launch-rise-in, .launch-bus, .street-person .head, .street-person .arm { animation: none; }
+  .street-piece, .street-road, .street-traffic, .street-plane { transition: none; }
   .launch-reveal, .launch-item, .launch-bar, .launch-stop-bus, .launch-stop-boarder,
   [data-in] .launch-stop-bus, [data-in] .launch-stop-boarder { opacity: 1; transform: none; transition: none; }
 }

@@ -9,20 +9,14 @@ import stopBack from '@/assets/launch/stop-back.svg';
 import stopBoarder from '@/assets/launch/stop-boarder.svg';
 import stopBus from '@/assets/launch/stop-bus.svg';
 import stopFront from '@/assets/launch/stop-front.svg';
-import tradeBarber from '@/assets/launch/trade-barber.webp';
-import tradeBraider from '@/assets/launch/trade-braider.webp';
-import tradeHair from '@/assets/launch/trade-hair.webp';
-import tradeLash from '@/assets/launch/trade-lash.webp';
-import tradeMakeup from '@/assets/launch/trade-makeup.webp';
-import tradeNails from '@/assets/launch/trade-nails.webp';
-import tradeTailor from '@/assets/launch/trade-tailor.webp';
 import { BlurText } from '@/components/effects/BlurText';
 import { CountUp } from '@/components/effects/CountUp';
 import { LaunchShell } from '@/components/launch/LaunchShell';
 import { PhoneForm } from '@/components/launch/PhoneForm';
-import { BlurHeading, Reveal } from '@/components/launch/Reveal';
+import { BlurHeading } from '@/components/launch/Reveal';
 import { StepsSection } from '@/components/launch/StepsSection';
 import { StreetScene } from '@/components/launch/StreetScene';
+import { TradesSection } from '@/components/launch/TradesSection';
 import { useInView } from '@/components/launch/useInView';
 import { WhySection } from '@/components/launch/WhySection';
 import { launchCopy } from '@/data/launchCopy';
@@ -36,17 +30,6 @@ import { scrollToTarget } from '@/lib/smoothScroll';
 
 const HERO_FIELD = 'join';
 const FACES = [face1, face2, face3, face4, face5];
-
-// the seven photos hang in an arch on desktop and scroll sideways on phones
-const TRADES = [
-  { name: 'hair', photo: tradeHair, drop: 0 },
-  { name: 'barber', photo: tradeBarber, drop: 44 },
-  { name: 'lash', photo: tradeLash, drop: 76 },
-  { name: 'braider', photo: tradeBraider, drop: 92 },
-  { name: 'makeup', photo: tradeMakeup, drop: 76 },
-  { name: 'tailor', photo: tradeTailor, drop: 44 },
-  { name: 'nails', photo: tradeNails, drop: 0 },
-] as const;
 
 /** the landing page's business count */
 function Count() {
@@ -100,34 +83,9 @@ function Hero() {
           <PhoneForm id={HERO_FIELD} className="mx-auto mt-6 max-w-[480px] lg:mt-10 lg:max-w-[640px]" />
         </div>
       </div>
-      <div className="launch-rise-in mt-7 lg:mt-10" style={{ animationDelay: '1150ms' }}>
+      <div className="mt-7 lg:mt-10">
         <StreetScene />
       </div>
-    </section>
-  );
-}
-
-function Trades() {
-  const copy = launchCopy.trades;
-  return (
-    <section id="who-its-for" className="mx-auto max-w-[1440px] py-16 lg:py-[120px]">
-      <div className="px-5 lg:text-center">
-        <BlurHeading text={copy.title} className="mx-auto text-[40px] leading-[1.05] tracking-[-0.01em] lg:max-w-[900px] lg:text-[72px] lg:tracking-[-0.015em]" />
-        <p className="mx-auto mt-5 text-[15px] leading-[1.6] text-[#4c5b73] lg:mt-4 lg:max-w-[640px] lg:text-[18px]">{copy.body}</p>
-      </div>
-      <ul className="mt-6 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:mt-14 lg:h-[328px] lg:justify-center lg:gap-4 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden">
-        {TRADES.map(({ name, photo, drop }, index) => (
-          <li key={name} className="shrink-0 snap-start lg:pt-(--drop)" style={{ ['--drop' as string]: `${drop}px` }}>
-            <Reveal wait={index * 70} className="group relative h-[206px] w-[150px] overflow-hidden rounded-[24px] lg:h-[236px] lg:w-[172px]">
-              <img src={photo} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none" />
-              <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 pl-2 text-[12px] leading-[15px] font-semibold">
-                <span aria-hidden="true" className={cn('size-2 rounded-full border border-[#070b19]', index % 2 ? 'bg-[#007782]' : 'bg-[#eeff00]')} />
-                {copy.names[name]}
-              </span>
-            </Reveal>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
@@ -178,7 +136,7 @@ export function LaunchWaitlistPage() {
     <LaunchShell onJoin={goToField}>
       <main>
         <Hero />
-        <Trades />
+        <TradesSection />
         <WhySection />
         <StepsSection />
         <FinalCta />

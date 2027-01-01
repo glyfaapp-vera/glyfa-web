@@ -4,10 +4,11 @@ import stepJoin from '@/assets/launch/step-join.svg';
 import stepPaid from '@/assets/launch/step-paid.svg';
 import stepText from '@/assets/launch/step-text.svg';
 import { launchCopy } from '@/data/launchCopy';
-import { makeRoad } from '@/lib/roadRide';
+import { distanceAtX, makeRoad, placeAt, pointAt, rideKeyframes, steadyRide, timeAt } from '@/lib/roadRide';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { BlurHeading, Reveal } from './Reveal';
-import { RoadRider } from './RoadRider';
 import { useInView } from './useInView';
+import { useLoops } from './useLoops';
 
 const copy = launchCopy.steps;
 
@@ -17,16 +18,24 @@ const ROAD = makeRoad([[-60, 112.5], [187, 254.7], [208, 264.7], [223, 268], [23
 // the coin is the street's, drawn at 71%
 const COIN_SCALE = 0.708;
 const COIN_ANCHOR = [16.5, 18] as const;
+const COIN_START = distanceAtX(ROAD, 317.2);
+const COIN_RIDE = steadyRide(ROAD, 52);
+
+const rollCoin = (element: HTMLElement) => {
+  const roll = element.animate(rideKeyframes(ROAD, COIN_RIDE, COIN_ANCHOR), { duration: COIN_RIDE.duration, iterations: Infinity });
+  roll.currentTime = timeAt(COIN_RIDE, COIN_START);
+  return [roll];
+};
 
 function JoinArt() {
   const ref = useRef<HTMLDivElement>(null);
-  const playing = useInView(ref);
+  const coinRef = useRef<HTMLImageElement>(null);
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)');
+  useLoops(coinRef, still ? null : rollCoin, useInView(ref));
   return (
     <div ref={ref} className="relative h-[324px] w-[405px]">
       <img src={stepJoin} alt="" loading="lazy" className="absolute top-0 left-[-52px] max-w-none" />
-      <RoadRider road={ROAD} anchor={COIN_ANCHOR} startX={317.2} speed={52} playing={playing}>
-        <img src={coin} alt="" className="max-w-none" style={{ width: 46.6 * COIN_SCALE }} />
-      </RoadRider>
+      <img ref={coinRef} src={coin} alt="" className="absolute top-0 left-0 max-w-none will-change-transform" style={{ width: 46.6 * COIN_SCALE, transform: placeAt(pointAt(ROAD, COIN_START), COIN_ANCHOR) }} />
     </div>
   );
 }
