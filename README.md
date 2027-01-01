@@ -299,6 +299,17 @@ A plan is `{ id, audience, name, tagline, monthlyPrice, priceLabel?, quarterlyDi
 
 The app works out the quarterly price (three months less the discount, rounded to whole naira), the saving, the "Save 10% quarterly" pill and the switch label from these numbers, so a price change needs no app release.
 
+**Launch waitlist (proposed)**
+
+`/waitlist` is the public page where business owners leave a number before glyfa opens. Until these exist it runs on [launchWaitlistMock.ts](src/services/mock/launchWaitlistMock.ts), which keeps no numbers and sends no texts, behind the `launchWaitlist` switch in [backendLive.ts](src/services/backendLive.ts). Don't put the page on glyfaapp.com before the switch is on. Client code is in [launchWaitlistReal.ts](src/services/real/launchWaitlistReal.ts). This isn't the customers' waitlist for a full day (M-21).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/launch-waitlist` | `{ phone }` (E.164) | `{ id, phone, alreadyJoined }`. Public. Sends the "You're on the list" text, except when the number had already joined |
+| PATCH | `/launch-waitlist/:id` | `{ trade, area }` | Public, optional step. `trade` is `hair`, `barbing`, `tailoring`, `makeup`, `nails`, `other` or null; `area` is free text. `id` must be hard to guess |
+
+`POST` should be rate limited, since anyone can enter any number and each new one is sent a text.
+
 **Every request sends**
 
 - `Accept-Language` with the user's language (`en` for now; `ig`, `yo`, `ha` later)

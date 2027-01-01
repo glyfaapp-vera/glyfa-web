@@ -39,6 +39,8 @@ export const BACKEND_LIVE = {
   stats: true,
   /** the landing page's plans (GET /plans, proposed; not in the API yet) */
   pricing: false,
+  /** joining the launch waitlist (/waitlist). proposed; not in the API yet */
+  launchWaitlist: false,
 } as const;
 
 export type BackendPart = keyof typeof BACKEND_LIVE;

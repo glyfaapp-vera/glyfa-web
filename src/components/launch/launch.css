@@ -1,0 +1,63 @@
+/* the waitlist page's own motion. everything rests in its drawn place under reduced motion */
+
+/* the yellow "Build proof" sticker drops on and settles at the design's tilt */
+.launch-sticker {
+  --tilt: 3deg;
+  transform: rotate(var(--tilt));
+  animation: launch-sticker-in 900ms cubic-bezier(0.22, 1, 0.36, 1) 650ms both;
+}
+@media (min-width: 1024px) {
+  .launch-sticker { --tilt: 3.5deg; }
+}
+@keyframes launch-sticker-in {
+  0% { opacity: 0; transform: translateY(-70px) rotate(-9deg) scale(1.22); }
+  45% { opacity: 1; transform: translateY(0) rotate(calc(var(--tilt) + 2.5deg)) scale(0.96); }
+  70% { transform: translateY(0) rotate(calc(var(--tilt) - 1deg)) scale(1.015); }
+  100% { opacity: 1; transform: rotate(var(--tilt)); }
+}
+
+.launch-mark { animation: launch-turn 16s linear infinite; }
+@keyframes launch-turn {
+  to { transform: rotate(360deg); }
+}
+
+.launch-rise-in { animation: launch-rise-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes launch-rise-in {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* the engine's small shake while it drives */
+.launch-bus { animation: launch-engine 420ms ease-in-out infinite alternate; }
+@keyframes launch-engine {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.4px); }
+}
+
+/* sections and cards come up as they scroll into view */
+.launch-reveal {
+  opacity: 0;
+  transform: translateY(36px);
+  transition:
+    opacity 800ms cubic-bezier(0.22, 1, 0.36, 1) var(--wait, 0ms),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--wait, 0ms);
+}
+.launch-reveal[data-in] { opacity: 1; transform: none; }
+
+/* inside the cards, once the card is in: jobs confirm one by one, the profit bar fills */
+.launch-item { opacity: 0; transform: translateX(-10px); transition: opacity 500ms ease var(--wait, 0ms), transform 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--wait, 0ms); }
+.launch-bar { transform: scaleX(0); transform-origin: left; transition: transform 1200ms cubic-bezier(0.22, 1, 0.36, 1) 700ms; }
+[data-in] .launch-item { opacity: 1; transform: none; }
+[data-in] .launch-bar { transform: none; }
+
+/* the last bus pulls up at the stop, then its passenger gets on */
+.launch-stop-bus { transform: translate3d(-430px, -248px, 0); }
+.launch-stop-boarder { opacity: 0; transform: translate(-14px, 10px); }
+[data-in] .launch-stop-bus { transform: none; transition: transform 2400ms cubic-bezier(0.16, 0.84, 0.3, 1) 150ms; }
+[data-in] .launch-stop-boarder { opacity: 1; transform: none; transition: opacity 450ms ease 2100ms, transform 700ms cubic-bezier(0.22, 1, 0.36, 1) 2100ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-sticker, .launch-mark, .launch-rise-in, .launch-bus { animation: none; }
+  .launch-reveal, .launch-item, .launch-bar, .launch-stop-bus, .launch-stop-boarder,
+  [data-in] .launch-stop-bus, [data-in] .launch-stop-boarder { opacity: 1; transform: none; transition: none; }
+}
