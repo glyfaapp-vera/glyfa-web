@@ -114,6 +114,9 @@ export const router = createBrowserRouter([
       // where a business's link opens (M-17), then picking a time (M-15). no sign-in
       { path: 'book/:slug/:step?', lazy: screen(() => import('@/flows/book/BusinessPage'), 'BusinessPage') },
       // the customer's own booking from their WhatsApp link (C-10, C-12)
+      // the public list for business owners waiting for glyfa to open. not the M-21 waitlist below
+      { path: 'waitlist', lazy: screen(() => import('@/pages/launch/LaunchWaitlistPage'), 'LaunchWaitlistPage') },
+      { path: 'waitlist/joined', lazy: screen(() => import('@/pages/launch/LaunchJoinedPage'), 'LaunchJoinedPage') },
       // the customer's place on a full day's waitlist (M-21)
       { path: 'waitlist/:entryId', lazy: screen(() => import('@/flows/waitlist/WaitlistPage'), 'WaitlistPage') },
       // the waitlist offer message's link (M-21.3), with the offer's one-use token

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { CountUp } from '@/components/effects/CountUp';
 import { GlassHeading } from '@/components/effects/GlassHeading';
-import { landingStats, pictureCopy, type LandingStat } from '@/data/landingCopy';
-import { fetchPublicStats } from '@/services/statsApi';
+import { pictureCopy } from '@/data/landingCopy';
 import { cn } from '@/lib/cn';
+import { formatStat, useLandingStats } from '@/lib/landingStats';
 import { zoomOf } from '@/lib/landingZoom';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { FitBox } from './FitBox';
@@ -42,27 +42,6 @@ const PILLS_MIDDLE = 420;
 const STAGE_H = 968;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-
-const formatStat = (short: boolean) => (value: number) => {
-  if (short && value >= 1000) return `${Math.round(value / 100) / 10}K+`;
-  return `${value}+`;
-};
-
-/** the landing figures, with the backend's counts swapped in once they arrive */
-function useLandingStats(): readonly LandingStat[] {
-  const [stats, setStats] = useState(landingStats);
-  useEffect(() => {
-    let current = true;
-    void fetchPublicStats().then((live) => {
-      if (!current || !live) return;
-      setStats(landingStats.map((stat) => ('live' in stat && stat.live ? { ...stat, value: live[stat.live] } : stat)));
-    });
-    return () => {
-      current = false;
-    };
-  }, []);
-  return stats;
-}
 
 function Stats({ className, numberClass, labelClass }: { className?: string; numberClass: string; labelClass: string }) {
   const stats = useLandingStats();

@@ -4,6 +4,11 @@ export const metaCopy = {
   landing: {
     title: 'glyfa · Keep proof of your work',
   },
+  launch: {
+    title: 'Join the waitlist · glyfa',
+    joinedTitle: 'You’re on the list · glyfa',
+    description: 'The booking and records app for businesses that run on word of mouth. Join the waitlist and we’ll text you when your spot opens.',
+  },
   terms: {
     description: 'The terms for using glyfa to run your business, take bookings and deposits, and keep a record of your work.',
   },

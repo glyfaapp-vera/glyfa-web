@@ -388,6 +388,8 @@ export const footerCopy = {
   builtFor: 'Built for the people building businesses across Africa.',
   rights: (year: number) => `© ${year} glyfa. All rights reserved.`,
   home: 'glyfa home',
+  soon: 'Soon',
+  soonLong: 'Coming soon',
 } as const;
 
 // glyfaapp.com until launch (staging.glyfaapp.com keeps the full site)

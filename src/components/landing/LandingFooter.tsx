@@ -5,6 +5,7 @@ import { GLYFA_WORDMARK_URL } from '@/data/assets';
 import { footerCopy } from '@/data/landingCopy';
 import starWhite from '@/assets/landing/footer-star-white.svg';
 import starYellow from '@/assets/landing/footer-star-yellow.svg';
+import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 
 // sizes from "Footer" in the landing .fig (1440 x 820)
@@ -13,14 +14,30 @@ const STAR_PATHS = /^\/(sign(up|in)|contact)(\/|$)/;
 
 const linkClass = 'text-[15px] leading-[18px] text-[#282828] transition-colors hover:text-[#007782]';
 
-function FooterLink({ label, to }: { label: string; to: string | null }) {
+export interface FooterColumn {
+  title: string;
+  links: readonly { label: string; to: string | null; soon?: boolean }[];
+}
+
+export function FooterLink({ label, to, soon = false, className = linkClass }: { label: string; to: string | null; soon?: boolean; className?: string }) {
   const { pathname } = useLocation();
+  if (soon) {
+    return (
+      <span className={cn(className, 'inline-flex items-center gap-1.5 whitespace-nowrap hover:text-inherit')}>
+        {label}
+        <span className="rounded-full bg-[#007782] px-1.5 text-[10px] leading-4 font-semibold text-white">
+          <span aria-hidden="true">{footerCopy.soon}</span>
+          <span className="sr-only">{footerCopy.soonLong}</span>
+        </span>
+      </span>
+    );
+  }
   // TODO(partners): partner enquiries has no page yet
-  if (!to) return <span className={linkClass}>{label}</span>;
+  if (!to) return <span className={className}>{label}</span>;
   // section links glide on the landing page; from other pages they go back to it first
   if (to.startsWith('#') && pathname === '/') {
     return (
-      <a href={to} className={linkClass}>
+      <a href={to} className={className}>
         {label}
       </a>
     );
@@ -28,7 +45,7 @@ function FooterLink({ label, to }: { label: string; to: string | null }) {
   return (
     <Link
       to={to.startsWith('#') ? `/${to}` : to}
-      className={linkClass}
+      className={className}
       onClick={(event) => {
         // sign-up, sign-in and contact get the star hand-off; new-tab clicks are left alone
         if (!STAR_PATHS.test(to) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -41,16 +58,16 @@ function FooterLink({ label, to }: { label: string; to: string | null }) {
   );
 }
 
-function Columns({ className }: { className?: string }) {
+function Columns({ columns, className }: { columns: readonly FooterColumn[]; className?: string }) {
   return (
     <nav aria-label="Footer" className={className}>
-      {footerCopy.columns.map((column) => (
+      {columns.map((column) => (
         <div key={column.title}>
           <h2 className="text-[16px] leading-5 font-semibold text-[#070b19]">{column.title}</h2>
           <ul className="mt-4 flex flex-col gap-4">
             {column.links.map((link) => (
               <li key={link.label} className="h-[18px]">
-                <FooterLink label={link.label} to={link.to} />
+                <FooterLink {...link} />
               </li>
             ))}
           </ul>
@@ -75,7 +92,7 @@ function MobileFooter() {
         <p className="mt-4 text-[20px] leading-[25px] font-semibold text-[#070b19]">{footerCopy.tagline}</p>
         <p className="mt-2 max-w-[320px] text-[16px] leading-6 font-light text-[#282828]">{footerCopy.description}</p>
 
-        <Columns className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4" />
+        <Columns columns={footerCopy.columns} className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4" />
 
         <Button
           variant="outline"
@@ -98,9 +115,8 @@ function MobileFooter() {
   );
 }
 
-export function LandingFooter() {
-  const desktop = useIsDesktop();
-  if (!desktop) return <MobileFooter />;
+/** the desktop footer. the waitlist page brings its own links and home */
+export function DesktopFooter({ columns = footerCopy.columns, home = '/', gridClass = 'grid-cols-[137px_171px_178px_121px]' }: { columns?: readonly FooterColumn[]; home?: string; gridClass?: string }) {
   return (
     <footer className="overflow-hidden bg-[#f0fdff]">
       <div className="relative left-1/2 h-[820px] w-[1440px] -translate-x-1/2">
@@ -114,13 +130,13 @@ export function LandingFooter() {
         <img src={starYellow} alt="" width={190} height={150} className="absolute top-[190px] left-[720px] max-w-none" />
 
         <div className="font-montserrat absolute top-[330px] left-[60px] h-[440px] w-[1320px] rounded-[32px] bg-white">
-          <Link to="/" aria-label={footerCopy.home} className="absolute top-14 left-14 block h-[52px] w-[134px] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]">
+          <Link to={home} aria-label={footerCopy.home} className="absolute top-14 left-14 block h-[52px] w-[134px] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]">
             <img src={GLYFA_WORDMARK_URL} alt="" className="size-full object-contain object-left" />
           </Link>
           <p className="absolute top-[122px] left-14 text-[22px] leading-[27px] font-semibold text-[#070b19]">{footerCopy.tagline}</p>
           <p className="absolute top-[163px] left-14 w-[300px] text-[16px] leading-6 font-light text-[#282828]">{footerCopy.description}</p>
 
-          <Columns className="absolute top-14 left-[388px] grid grid-cols-[137px_171px_178px_121px]" />
+          <Columns columns={columns} className={cn('absolute top-14 left-[388px] grid', gridClass)} />
 
           <Button
             variant="outline"
@@ -141,4 +157,8 @@ export function LandingFooter() {
       </div>
     </footer>
   );
+}
+
+export function LandingFooter() {
+  return useIsDesktop() ? <DesktopFooter /> : <MobileFooter />;
 }
