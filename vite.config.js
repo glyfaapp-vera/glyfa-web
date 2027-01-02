@@ -1,8 +1,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
+import { metaCopy } from './src/data/metaCopy';
 
 const SITE_URL = 'https://glyfaapp.com';
 // public pages worth listing for search engines. /contact joins once it is live
@@ -43,6 +46,37 @@ function searchEngines(allow) {
   };
 }
 
+// link previews need a full address for their picture, on a site that has it. glyfaapp.com
+// builds use their own; every other build uses staging's
+function linkPreviews(origin) {
+  let outDir = '';
+  return {
+    name: 'glyfa-link-previews',
+    apply: 'build',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    transformIndexHtml: (html) => html.replaceAll(`${SITE_URL}/og-`, `${origin}/og-`),
+    // WhatsApp and the others read the page's html without running the app, so the waitlist gets
+    // its own copy with its own card. nginx serves waitlist.html for /waitlist
+    async closeBundle() {
+      const { title, description, imageAlt } = metaCopy.launch;
+      let html = await readFile(join(outDir, 'index.html'), 'utf8');
+      const swap = (from, to) => {
+        if (!from.test(html)) throw new Error(`link previews: ${from} isn't in index.html`);
+        html = html.replace(from, (_match, before, after) => before + to + after);
+      };
+      swap(/(<title>)[^<]*(<\/title>)/, title);
+      swap(/(<meta\s+name="description"\s+content=")[^"]*(")/, description);
+      swap(/(property="og:title" content=")[^"]*(")/, title);
+      swap(/(property="og:description" content=")[^"]*(")/, description);
+      swap(/(property="og:image" content=")[^"]*(")/, `${origin}/og-waitlist.jpg`);
+      swap(/(property="og:image:alt" content=")[^"]*(")/, imageAlt);
+      await writeFile(join(outDir, 'waitlist.html'), html);
+    },
+  };
+}
+
 function preloadFonts(base) {
   return {
     name: 'glyfa-preload-fonts',
@@ -64,12 +98,14 @@ function preloadFonts(base) {
   };
 }
 
+const live = process.env.ALLOW_INDEXING === 'true';
+
 // pages build sets this to /glyfa-web/preview/
 const base = process.env.VITE_BASE || '/';
 
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss(), searchEngines(process.env.ALLOW_INDEXING === 'true'), preloadFonts(base)],
+  plugins: [react(), tailwindcss(), searchEngines(live), linkPreviews(live ? SITE_URL : 'https://staging.glyfaapp.com'), preloadFonts(base)],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

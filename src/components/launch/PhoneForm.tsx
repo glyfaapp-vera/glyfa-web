@@ -9,6 +9,7 @@ import { requestErrorMessage } from '@/lib/requestErrorMessage';
 import { launchWaitlistApi } from '@/services/launchWaitlistApi';
 import { saveJoined } from './joinedStore';
 import { LockIcon } from './LockIcon';
+import { NumberWalker } from './NumberWalker';
 
 const copy = launchCopy.form;
 
@@ -61,23 +62,27 @@ export function PhoneForm({ id, onTeal = false, className }: { id?: string; onTe
           {copy.dial}
         </span>
         <span aria-hidden="true" className="mx-[18px] h-7 w-0.5 shrink-0 bg-[#dce2eb]" />
-        <input
-          ref={inputRef}
-          id={id ?? fieldId}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          aria-label={copy.label}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={noteId}
-          placeholder={copy.label}
-          value={phone}
-          onChange={(event) => {
-            setPhone(event.target.value);
-            setError(null);
-          }}
-          className="h-full min-w-0 flex-1 rounded-r-[14px] bg-transparent pr-4 text-[16px] lg:pr-0 text-[#070b19] outline-none placeholder:text-[#8c99ab]"
-        />
+        <span className="relative h-full min-w-0 flex-1">
+          <input
+            ref={inputRef}
+            id={id ?? fieldId}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            aria-label={copy.label}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={noteId}
+            placeholder={copy.label}
+            value={phone}
+            onChange={(event) => {
+              setPhone(event.target.value);
+              setError(null);
+            }}
+            // room at the end for the walker, so a long number never runs under them
+            className={cn('h-full w-full rounded-r-[14px] bg-transparent text-[16px] text-[#070b19] outline-none placeholder:text-[#8c99ab]', phone && 'pr-9')}
+          />
+          <NumberWalker value={phone} done={checkNigerianPhone(phone).ok} />
+        </span>
       </div>
       <Button
         type="submit"

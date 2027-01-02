@@ -56,7 +56,8 @@ export function StarTransition() {
       void navigate(path);
       return;
     }
-    target.current = path;
+    // just the page: a link to a section (/waitlist#how-it-works) has arrived once its page has
+    target.current = path.split(/[?#]/)[0] || '/';
     setPhase('covering');
     later(COVER_MS, () => {
       void navigate(path);

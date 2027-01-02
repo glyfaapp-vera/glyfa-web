@@ -21,8 +21,18 @@ const LINKS = [
   { label: landingNavCopy.links.pricing, href: '#pricing' },
   // a page of its own, not a section
   { label: landingNavCopy.links.contact, href: '/contact' },
-] as const;
+];
 
+// before launch there's the waitlist, and the rest is on its way
+const PRELAUNCH_LINKS = [
+  { label: landingNavCopy.links.howItWorks, href: '/waitlist#how-it-works' },
+  { label: landingNavCopy.links.whoItsFor, href: '/waitlist#who-its-for' },
+  { label: landingNavCopy.links.forLenders, href: '#for-lenders', soon: true },
+  { label: landingNavCopy.links.pricing, href: '#pricing', soon: true },
+  { label: landingNavCopy.links.contact, href: '/contact' },
+];
+
+// the last link in both lists
 const CONTACT = LINKS.length - 1;
 
 // scrolled past this many px, the bar folds into the island
@@ -31,8 +41,10 @@ const FOLD_AT = 80;
 const READING_LINE = 0.45;
 
 // full-width bar at the top of the page; once you scroll it folds into a floating pill
-// (logo, Get started, menu). the menu pours out of the pill through a goo filter
-export function LandingHeader() {
+// (logo, Get started, menu). the menu pours out of the pill through a goo filter.
+// `prelaunch`: no Sign in or Get started, and it leads to the waitlist
+export function LandingHeader({ prelaunch = false }: { prelaunch?: boolean }) {
+  const links = prelaunch ? PRELAUNCH_LINKS : LINKS;
   const [scrolledDown, setScrolledDown] = useState(false);
   // below this the five links and two buttons don't fit in one bar, so phones, tablets and
   // small laptops get the island from the start
@@ -103,12 +115,12 @@ export function LandingHeader() {
 
   // the menu closes straight away; the page glides to the section
   const pick = (index: number, event: MouseEvent<HTMLAnchorElement>) => {
-    const href = LINKS[index]?.href;
+    const href = links[index]?.href;
     if (!href) return;
     event.preventDefault();
     setOpen(false);
     if (!href.startsWith('#')) {
-      if (!onContact) starNavigate(href);
+      if (!onContact || href !== '/contact') starNavigate(href);
       return;
     }
     setActive(index);
@@ -126,8 +138,8 @@ export function LandingHeader() {
         data-folded={folded || undefined}
         data-open={open || undefined}
         className="island pointer-events-auto relative"
-        // the menu's rows: every section link, plus Sign in
-        style={{ ['--island-menu-rows' as string]: LINKS.length + 1 }}
+        // the menu's rows: every link, plus Sign in
+        style={{ ['--island-menu-rows' as string]: links.length + (prelaunch ? 0 : 1) }}
       >
         {/* shapes only, under a goo filter so the menu panel melts out of the pill */}
         <svg aria-hidden="true" className="absolute h-0 w-0">
@@ -150,7 +162,7 @@ export function LandingHeader() {
         <span aria-hidden="true" className="island-rule pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[#edf1f6]" />
 
         <div className="island-row relative flex items-center">
-          <Link to="/" state={LANDING_STATE} aria-label={landingNavCopy.home} className="island-logo shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]">
+          <Link to={prelaunch ? '/waitlist' : '/'} state={LANDING_STATE} aria-label={landingNavCopy.home} className="island-logo shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b0f19]">
             {/* Figma's two layers: yellow-star logo, wordmark laid over it at x=56 */}
             <span className="relative block aspect-[150.211/58] h-full">
               <img src={navLogo} alt="" className="absolute inset-0 size-full" />
@@ -159,18 +171,22 @@ export function LandingHeader() {
           </Link>
 
           <nav aria-label={landingNavCopy.label} className="island-links" inert={folded || undefined}>
-            <GooeyLinks links={LINKS} active={active} onPick={pick} />
+            <GooeyLinks links={links} active={active} onPick={pick} />
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-5">
-            <div className="island-signin" inert={folded || undefined}>
-              <Button variant="outline" className="border-2 px-10" onClick={() => starNavigate('/signin')}>
-                {landingNavCopy.signIn}
-              </Button>
-            </div>
-            <Button className="island-cta px-10 shadow-[0_3px_0_#0b0f19]" onClick={() => starNavigate('/signup')}>
-              {landingNavCopy.getStarted}
-            </Button>
+            {!prelaunch && (
+              <>
+                <div className="island-signin" inert={folded || undefined}>
+                  <Button variant="outline" className="border-2 px-10" onClick={() => starNavigate('/signin')}>
+                    {landingNavCopy.signIn}
+                  </Button>
+                </div>
+                <Button className="island-cta px-10 shadow-[0_3px_0_#0b0f19]" onClick={() => starNavigate('/signup')}>
+                  {landingNavCopy.getStarted}
+                </Button>
+              </>
+            )}
             <button
               type="button"
               aria-expanded={open}
@@ -191,19 +207,21 @@ export function LandingHeader() {
         <nav id={menuId} aria-label={landingNavCopy.label} className="island-menu relative" inert={!open || undefined}>
           <GooeyLinks
             vertical
-            links={LINKS}
+            links={links}
             active={active}
             onPick={pick}
             itemClassName="island-menu-item h-12 rounded-xl px-4 text-[17px]"
             itemStyle={(index) => ({ transitionDelay: open ? `${140 + index * 50}ms` : '0ms' })}
           />
-          <Link
-            to="/signin"
-            style={{ transitionDelay: open ? `${140 + LINKS.length * 50}ms` : '0ms' }}
-            className="island-menu-item flex h-12 items-center rounded-xl px-4 text-[17px] text-[#34415a] transition-colors hover:bg-[#fdffe3] hover:text-[#0b0f19]"
-          >
-            {landingNavCopy.signIn}
-          </Link>
+          {!prelaunch && (
+            <Link
+              to="/signin"
+              style={{ transitionDelay: open ? `${140 + LINKS.length * 50}ms` : '0ms' }}
+              className="island-menu-item flex h-12 items-center rounded-xl px-4 text-[17px] text-[#34415a] transition-colors hover:bg-[#fdffe3] hover:text-[#0b0f19]"
+            >
+              {landingNavCopy.signIn}
+            </Link>
+          )}
         </nav>
       </div>
     </header>

@@ -62,9 +62,13 @@ function ShortFooter() {
   );
 }
 
+/** also on the contact page until launch */
+export function LaunchFooter() {
+  return useIsDesktop() ? <DesktopFooter columns={launchFooterColumns} home="/waitlist" gridClass="grid-cols-[144px_188px_194px_121px]" /> : <ShortFooter />;
+}
+
 /** the waitlist pages' bar and footer. `onJoin` shows the bar's button */
 export function LaunchShell({ children, onJoin }: { children: ReactNode; onJoin?: () => void }) {
-  const desktop = useIsDesktop();
   const [zoom, setZoom] = useState(() => landingZoomFor(document.documentElement.clientWidth));
   useEffect(() => {
     const onResize = () => setZoom(landingZoomFor(document.documentElement.clientWidth));
@@ -108,7 +112,7 @@ export function LaunchShell({ children, onJoin }: { children: ReactNode; onJoin?
         </div>
       </header>
       {children}
-      {desktop ? <DesktopFooter columns={launchFooterColumns} home="/waitlist" gridClass="grid-cols-[144px_188px_194px_121px]" /> : <ShortFooter />}
+      <LaunchFooter />
     </div>
   );
 }

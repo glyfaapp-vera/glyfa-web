@@ -67,6 +67,26 @@
 .street-traffic { transition: opacity 450ms ease; }
 .street:not([data-moving]) .street-traffic { opacity: 0; }
 
+/* the little person in the phone field. they walk along behind the last digit */
+.number-walker { transform: translate3d(var(--x), 0, 0); transition: transform 340ms cubic-bezier(0.3, 0.7, 0.4, 1), opacity 200ms ease; }
+.number-walker:not([data-shown]) { opacity: 0; }
+.number-walker svg { display: block; height: 100%; width: auto; overflow: visible; transform-origin: 50% 100%; transition: transform 340ms cubic-bezier(0.34, 1.5, 0.64, 1); }
+.number-walker:not([data-shown]) svg { transform: translateY(70%) scale(0.6); }
+.number-walker[data-back] .number-walker-turn { transform: scaleX(-1); }
+.number-walker :is(.leg, .arm, .head) { transform-box: fill-box; }
+.number-walker .leg { transform-origin: 50% 0; }
+.number-walker .arm { transform-origin: 0 100%; }
+.number-walker .head { transform-origin: 50% 90%; }
+.number-walker[data-walking] .leg { animation: number-walker-step 340ms ease-in-out infinite alternate; }
+.number-walker[data-walking] .leg + .leg { animation-direction: alternate-reverse; }
+.number-walker[data-walking] .number-walker-turn > svg { animation: number-walker-bob 170ms ease-in-out infinite alternate; }
+.number-walker[data-done]:not([data-walking]) svg { animation: number-walker-jump 520ms ease-out 2; }
+.number-walker[data-done]:not([data-walking]) .arm { animation: number-walker-wave 260ms ease-in-out 8 alternate; }
+@keyframes number-walker-step { from { transform: rotate(20deg); } to { transform: rotate(-20deg); } }
+@keyframes number-walker-bob { to { transform: translateY(-3%); } }
+@keyframes number-walker-jump { 0%, 100% { transform: none; } 15% { transform: scale(1.06, 0.92); } 50% { transform: translateY(-16%); } 85% { transform: scale(1.04, 0.95); } }
+@keyframes number-walker-wave { from { transform: rotate(-22deg); } to { transform: rotate(14deg); } }
+
 /* the layers follow the mouse by a few px */
 .street-plane { position: absolute; inset: 0; transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1); }
 
@@ -93,7 +113,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .launch-sticker, .launch-mark, .launch-rise-in, .launch-bus, .street-person .head, .street-person .arm { animation: none; }
-  .street-piece, .street-road, .street-traffic, .street-plane { transition: none; }
+  .street-piece, .street-road, .street-traffic, .street-plane, .number-walker, .number-walker svg { transition: none; }
+  .number-walker :is(svg, .leg, .arm) { animation: none !important; }
   .launch-reveal, .launch-item, .launch-bar, .launch-stop-bus, .launch-stop-boarder,
   [data-in] .launch-stop-bus, [data-in] .launch-stop-boarder { opacity: 1; transform: none; transition: none; }
 }

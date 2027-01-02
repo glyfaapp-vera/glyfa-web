@@ -8,6 +8,8 @@ export const metaCopy = {
     title: 'Join the waitlist · glyfa',
     joinedTitle: 'You’re on the list · glyfa',
     description: 'The booking and records app for businesses that run on word of mouth. Join the waitlist and we’ll text you when your spot opens.',
+    /** the picture in link previews */
+    imageAlt: 'Get booked. Know your profit. Build proof. A street of shops with a phone and a yellow bus',
   },
   terms: {
     description: 'The terms for using glyfa to run your business, take bookings and deposits, and keep a record of your work.',
