@@ -1,9 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { GOO_SUPPORTED } from '@/lib/goo';
 import { cn } from '@/lib/cn';
+import { footerCopy } from '@/data/landingCopy';
 
 interface GooeyLinksProps {
-  links: readonly { label: string; href: string }[];
+  /** `soon` ones aren't open yet: a tag, and no link */
+  links: readonly { label: string; href: string; soon?: boolean }[];
   /** -1 when no section is in view */
   active: number;
   onPick: (index: number, event: MouseEvent<HTMLAnchorElement>) => void;
@@ -166,7 +168,19 @@ export function GooeyLinks({ links, active, onPick, vertical = false, className,
           />
         ))}
       </div>
-      {links.map((link, index) => (
+      {links.map((link, index) => link.soon ? (
+        <span
+          key={link.href}
+          style={itemStyle?.(index)}
+          className={cn('relative flex items-center gap-1.5 text-[#34415a]', itemClassName ?? 'h-10 rounded-full px-[15px] text-[18px] leading-7')}
+        >
+          {link.label}
+          <span className="rounded-full bg-[#007782] px-1.5 text-[10px] leading-4 font-semibold text-white">
+            <span aria-hidden="true">{footerCopy.soon}</span>
+            <span className="sr-only">{footerCopy.soonLong}</span>
+          </span>
+        </span>
+      ) : (
         <a
           key={link.href}
           ref={(element) => {

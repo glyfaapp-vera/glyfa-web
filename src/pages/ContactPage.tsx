@@ -8,8 +8,8 @@ import { BlurText } from '@/components/effects/BlurText';
 import { ConfettiCannon } from '@/components/effects/ConfettiCannon';
 import { ProgressiveBlur } from '@/components/effects/ProgressiveBlur';
 import { FaqSection } from '@/components/landing/FaqSection';
-import { LandingFooter } from '@/components/landing/LandingFooter';
 import { LandingHeader } from '@/components/landing/LandingHeader';
+import { LaunchFooter } from '@/components/launch/LaunchShell';
 import { AdaptiveStepper } from '@/components/ui/AdaptiveStepper';
 import { Button } from '@/components/ui/Button';
 import { FloatingInput } from '@/components/ui/FloatingInput';
@@ -257,7 +257,8 @@ export function ContactPage() {
       {/* at the page root, so it fires from the bottom corners of the window, not inside the steps */}
       {booked && <ConfettiCannon fireOnMount />}
 
-      <LandingHeader />
+      {/* TODO(launch): drop prelaunch, and go back to LandingFooter, when the full site opens */}
+      <LandingHeader prelaunch />
 
       {/* the glass star in the sky frames the booking: the white card sits in the middle with sky
           all the way round. on phones the photo is just the top, fading into the sky blue. clip, not hidden, so the card can still stick while you scroll */}
@@ -403,7 +404,7 @@ export function ContactPage() {
       <div style={{ zoom }}>
         <FaqSection onTalkToUs={toTop} />
         <div className="mt-2.5">
-          <LandingFooter />
+          <LaunchFooter />
         </div>
       </div>
       <ProgressiveBlur />
